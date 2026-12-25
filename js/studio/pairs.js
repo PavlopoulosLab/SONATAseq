@@ -1,5 +1,5 @@
 'use strict';
-// Related gene pairs and quick start buttons.
+// Related gene pairs, and two quick ways to compare for the scientist view.
 $('remote').insertAdjacentHTML('afterend', '<hr><h2>Play a pair of related genes</h2><p>Ensembl orthologs · aligned pairs from different species. Try a stored human and mouse comparison or look up a human gene symbol. Select one returned pair if a gene has several matches. Coding DNA is cDNA, not genomic coordinates.</p><div id="pairshelf" class="row"></div><div class="fields"><label>Human gene symbol<input id="symbol" value="ACTB"></label><label>Compare with<select id="target">' + opts(['Mouse', 'Rat', 'Chicken', 'Cow', 'Zebrafish']) + '</select></label><label>Aligned molecule<select id="molecule">' + opts(['Protein', 'Coding DNA', 'Coding RNA']) + '</select></label></div><div class="row compact"><button class="primary" id="homolog">Find orthologs</button><select hidden id="listPair" aria-label="Ortholog matches"></select><button hidden id="loadPair">Play this pair</button></div><p id="pairInfo"></p>');
 
 function openPair(h, mode, title) {
@@ -52,7 +52,7 @@ $('homolog').onclick = async function() {
         this.disabled = false
     }
 };
-$('desc').insertAdjacentHTML('afterend', '<div class="row compact" id="easy"><span class="hint">Quick start</span><button class="music-only" data-do="preset 1">Calm</button><button class="music-only" data-do="preset 6">Dance</button><button class="music-only" data-do="preset 2">Jazz</button><button class="science-only" data-do="compareRows">Compare rows</button><button class="science-only" data-do="differences">Hear differences</button></div>');
+$('desc').insertAdjacentHTML('afterend', '<div class="row compact science-only" id="easy"><span class="hint">Quick start</span><button data-do="compareRows">Compare rows</button><button data-do="differences">Hear differences</button></div>');
 
 function resetCuts() {
     $('rare').value = 0;

@@ -72,7 +72,8 @@ test('comparing palettes leaves the sound as it was', () => {
     const { run, $ } = openStudio({ url: '?lib=0' });
     run("(map.A = 61, refresh(), 1)");
     const before = run('[map, events(), A, B, val("scale"), val("mapBy")]');
-    $('comparePalettes').click();
+    $('paletteBox').open = true;
+    $('paletteBox').ontoggle();
     assert.deepEqual(run('[map, events(), A, B, val("scale"), val("mapBy")]'), before);
     assert.ok($('paletteTable').innerHTML.includes('Major pentatonic'));
     run("(usePalette('scale', 'Whole tone'), 1)");

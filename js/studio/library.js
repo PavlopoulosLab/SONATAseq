@@ -83,7 +83,6 @@ function leaveLibrary() {
     if (chosenThere) window.scrollTo(0, 0)
 }
 for (const [button, box] of Object.entries(sources)) $(button).onclick = () => openSource($(box).open ? null : box);
-$('save').onclick = () => tab(6, true);
 $('load').onclick = () => {
     try {
         load(val('input'), 'Local alignment');

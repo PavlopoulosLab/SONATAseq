@@ -64,7 +64,7 @@ test('Help on the live score shows it to a scientist too', () => {
 });
 
 test('both views open on Listen, and a link can still open any other panel', () => {
-    for (const [url, shown] of [['', 'Listen'], ['?lib=0&view=science', 'Listen'], ['?lib=0&view=science&tab=9', 'Compare'], ['?tab=0', 'Styles']]) {
+    for (const [url, shown] of [['', 'Listen'], ['?lib=0&view=science', 'Listen'], ['?lib=0&view=science&tab=9', 'Compare'], ['?tab=0', 'Key & harmony']]) {
         const { run } = openStudio({ url });
         assert.equal(run('pages[page]'), shown, url);
         assert.deepEqual(run("pages.filter((_, i) => !$('p' + i).hidden)"), [shown], url)
@@ -102,21 +102,21 @@ test('the alignment tools are in labelled sets', () => {
 test('extra tools are folded away at first, and stay open for those who use them', () => {
     const page = openStudio(),
         { $, run } = page;
-    for (const id of ['toolsBox', 'scoreMore', 'forecastBox', 'mapBox']) assert.equal($(id).open, false, id);
+    for (const id of ['toolsBox', 'paletteBox', 'forecastBox', 'mapBox']) assert.equal($(id).open, false, id);
     for (const id of ['motif', 'palette', 'from', 'blast']) assert.ok(inside(run, 'toolsBox', id), id);
-    for (const id of ['sheetPdf', 'sheet', 'midiConnect', 'midiOut']) assert.ok(inside(run, 'scoreMore', id), id);
     for (const id of ['zoom', 'enlarge', 'grid']) assert.ok(!inside(run, 'toolsBox', id), id);
     $('toolsBox').open = true;
     $('toolsBox').ontoggle();
     $('pianoBox').open = false;
     $('pianoBox').ontoggle();
     const again = openStudio({ localStorage: page.localStorage }).$;
-    assert.deepEqual(['toolsBox', 'scoreMore', 'pianoBox', 'scoreBox'].map(id => again(id).open), [true, false, false, true])
+    assert.deepEqual(['toolsBox', 'treeBox', 'pianoBox', 'scoreBox'].map(id => again(id).open), [true, false, false, true])
 });
 
-test('quick start does not repeat the tabs', () => {
+test('quick start is two ways to compare, for the scientist view', () => {
     const { run } = openStudio();
-    assert.deepEqual(run("$('easy').querySelectorAll('button').map(b => b.textContent)"), ['Calm', 'Dance', 'Jazz', 'Compare rows', 'Hear differences'])
+    assert.deepEqual(run("$('easy').querySelectorAll('button').map(b => b.textContent)"), ['Compare rows', 'Hear differences']);
+    assert.ok(run("$('easy').classList.contains('science-only')"))
 });
 
 test('every tab and every panel button has an icon, and a tab has the color of its purpose', () => {
@@ -147,11 +147,11 @@ test('no text in the Studio is set smaller than 13 pixels, and running text is 1
 
 const names = (run, id) => run("Array.from($('" + id + "').children).filter(e => !e.hidden).map(e => e.textContent)");
 
-test('there are five tabs for a musician and six for a scientist', () => {
+test('there are four tabs for a musician and five for a scientist', () => {
     const { run } = openStudio();
-    assert.deepEqual(names(run, 'tabs'), ['Listen', 'Sound', 'Analyze', 'Export', 'Guide']);
+    assert.deepEqual(names(run, 'tabs'), ['Listen', 'Sound', 'Analyze', 'Export']);
     run("(setView('science'), 1)");
-    assert.deepEqual(names(run, 'tabs'), ['Listen', 'Analyze', 'Protein', 'Sound', 'Export', 'Guide'])
+    assert.deepEqual(names(run, 'tabs'), ['Listen', 'Analyze', 'Protein', 'Sound', 'Export'])
 });
 
 test('a tab that holds several panels names them above the open one', () => {
@@ -160,7 +160,7 @@ test('a tab that holds several panels names them above the open one', () => {
     assert.equal($('sections').hidden, true, 'Listen is a single panel');
     open('Sound');
     assert.equal($('sections').hidden, false);
-    assert.deepEqual(names(run, 'sections'), ['Styles', 'Band mixer', 'Rhythm & stops', 'Effects & filters', 'Note map']);
+    assert.deepEqual(names(run, 'sections'), ['Key & harmony', 'Band mixer', 'Rhythm & stops', 'Effects & filters', 'Note map']);
     assert.equal($('paneTitle').textContent, 'Sound');
     run("(setView('science'), 1)");
     open('Analyze');
@@ -170,8 +170,9 @@ test('a tab that holds several panels names them above the open one', () => {
 });
 
 test('no panel is left without a tab, and none is in two', () => {
+    // Number 7 was the Guide. It is kept so that the numbers in links and saved work stay the same.
     const { run } = openStudio(),
-        all = run('pages.length');
+        all = run('pages.length - 1');
     for (const view of ['music', 'science']) assert.equal(run("new Set(VIEW_TABS." + view + ").size === VIEW_TABS." + view + ".length"), true, view);
     assert.equal(run('new Set([...VIEW_TABS.music, ...VIEW_TABS.science]).size'), all)
 });
@@ -200,18 +201,7 @@ test('the overview button is in sight, and the rest is under one fold', () => {
     const { run, $ } = openStudio();
     assert.equal($('moreBox').open, false);
     assert.ok(!inside(run, 'moreBox', 'glide'));
-    for (const id of ['glideList', 'hearBox', 'treeBox', 'toolsBox', 'mapBox']) assert.ok(inside(run, 'moreBox', id), id)
-});
-
-test('silenced rows are named beside the overview button, even with the fold closed', () => {
-    const { run, $ } = openStudio({ url: '?lib=0' }),
-        n = run('rows.length');
-    assert.equal($('hearSome').hidden, true);
-    run('(toggleRow(0), 1)');
-    assert.equal($('hearSome').hidden, false);
-    assert.equal($('hearSome').textContent, `You hear ${n - 1} of ${n} rows`);
-    $('hearSome').click();
-    assert.equal($('moreBox').open && $('hearBox').open, true)
+    for (const id of ['glideList', 'treeBox', 'toolsBox', 'mapBox']) assert.ok(inside(run, 'moreBox', id), id)
 });
 
 test('codon settings are beside the listening mode, only while it reads codons', () => {
@@ -235,9 +225,10 @@ test('Play along comes before the piano, in a fold of its own', () => {
 test('the mixer and Rows you hear say that they are the same switches', () => {
     const { run, $ } = openStudio();
     assert.match(run("$('p1').textContent"), /Rows you hear/);
-    assert.match(run("$('hearBox').textContent"), /Band mixer/);
+    assert.match(run("$('rowsBox').textContent"), /Band mixer/);
+    $('rowsBox').open = false;
     run("(document.querySelectorAll('#p1 [data-do]').find(b => b.dataset.do === 'rows').click(), 1)");
-    assert.equal($('hearBox').open, true)
+    assert.equal($('rowsBox').open, true)
 });
 
 test('in Science a column of five letters is five notes, each on the instrument of its row', () => {
@@ -260,12 +251,12 @@ test('on small screens the file and help buttons sit in a menu that closes after
     const studio = openStudio(),
         { $ } = studio,
         inside = $('menu').querySelectorAll('[id]').map(e => e.id);
-    for (const id of ['restore', 'project', 'share', 'save', 'helpLaunch']) assert.ok(inside.includes(id), id);
+    for (const id of ['restore', 'project', 'share', 'helpLaunch']) assert.ok(inside.includes(id), id);
     for (const id of ['undo', 'redo']) assert.ok(!inside.includes(id), id);
     $('menuOpen').click();
     assert.equal($('menuOpen').getAttribute('aria-expanded'), 'true');
     assert.ok($('menu').classList.contains('open'));
-    studio.run("document.dispatchEvent({ type: 'click', target: $('save') })");
+    studio.run("document.dispatchEvent({ type: 'click', target: $('share') })");
     assert.equal($('menuOpen').getAttribute('aria-expanded'), 'false');
     $('menuOpen').click();
     studio.fire('keydown', { key: 'Escape', code: 'Escape', target: { tagName: 'BODY' }, preventDefault() {} });

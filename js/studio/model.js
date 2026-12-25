@@ -260,7 +260,6 @@ function preset(i) {
     let v = presetValues(i);
     for (let k in v) $(k).value = v[k];
     $('desc').textContent = styles[i][7];
-    $('p0').querySelectorAll('.choices button').forEach((x, j) => x.classList.toggle('sel', i === j));
     assign();
     remap();
     refresh()

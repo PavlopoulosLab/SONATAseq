@@ -3,11 +3,11 @@
 // A tab holds the panels that serve one purpose. The numbers are the panels, which links and saved sessions use too.
 const LISTEN = 11;
 const VIEW_GROUPS = {
-    music: [['Listen', [LISTEN]], ['Sound', [0, 1, 2, 3, 5]], ['Analyze', [13, 10]], ['Export', [6]], ['Guide', [7]]],
-    science: [['Listen', [LISTEN]], ['Analyze', [4, 13, 9, 8]], ['Protein', [12, 10]], ['Sound', [1, 3, 5]], ['Export', [6]], ['Guide', [7]]]
+    music: [['Listen', [LISTEN]], ['Sound', [0, 1, 2, 3, 5]], ['Analyze', [13, 10]], ['Export', [6]]],
+    science: [['Listen', [LISTEN]], ['Analyze', [4, 13, 9, 8]], ['Protein', [12, 10]], ['Sound', [1, 3, 5]], ['Export', [6]]]
 };
 // The color of each tab in css/studio.css, and the panel that lends it an icon.
-const GROUP_LOOK = { Listen: ['play', LISTEN], Analyze: ['analyze', 4], Protein: ['protein', 10], Sound: ['shape', 1], Export: ['save', 6], Guide: ['learn', 7] };
+const GROUP_LOOK = { Listen: ['play', LISTEN], Analyze: ['analyze', 4], Protein: ['protein', 10], Sound: ['shape', 1], Export: ['save', 6] };
 const VIEW_TABS = {
     music: VIEW_GROUPS.music.flatMap(g => g[1]),
     science: VIEW_GROUPS.science.flatMap(g => g[1])

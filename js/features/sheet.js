@@ -40,7 +40,12 @@ function saveScore() {
     SS.download('sonataseq-score.musicxml', scoreText(), 'application/vnd.recordare.musicxml+xml');
     tell('Score saved. Open it in MuseScore, Sibelius, Finale or Dorico.')
 }
-$('musicxml').onclick = $('sheet').onclick = saveScore;
+$('musicxml').onclick = saveScore;
+// The live score leads to the buttons in Export.
+$('scoreSave').onclick = () => {
+    tab(6, true);
+    $('pdfScore').focus({ preventScroll: true })
+};
 
 /* the engraved pages */
 let engraved = null,
@@ -167,13 +172,13 @@ async function savePdf() {
     }
 }
 $('engravingStop').onclick = () => engraving = false;
-$('pdfScore').onclick = $('sheetPdf').onclick = savePdf;
+$('pdfScore').onclick = savePdf;
 
-// Lists the folds that are not as they are at first: these three start open, the others closed.
+// Lists the folds that are not as they are at first: these four start open, the others closed.
 const FOLDED = 'ss-folded';
-for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'moreBox', 'glideBox', 'hearBox', 'treeBox', 'toolsBox', 'scoreMore']) {
+for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'moreBox', 'glideBox', 'treeBox', 'toolsBox']) {
     const folded = () => (stored('localStorage', FOLDED) ?? '').split(' ').filter(Boolean);
-    const atFirst = ['scoreBox', 'alongBox', 'pianoBox'].includes(id);
+    const atFirst = ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox'].includes(id);
     $(id).open = folded().includes(id) !== atFirst;
     $(id).ontoggle = () => {
         const rest = folded().filter(x => x !== id);

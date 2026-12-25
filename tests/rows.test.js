@@ -50,7 +50,7 @@ test('the choice is undone with undo and kept in a session', () => {
 test('one sequence alone needs no boxes', () => {
     const { run, $ } = openStudio({ url: '?lib=7' });
     assert.equal(run('rows.length'), 1);
-    assert.equal($('hearBox').hidden, true)
+    assert.equal($('rowsBox').hidden, true)
 });
 
 test('the library lists single sequences apart from alignments', () => {

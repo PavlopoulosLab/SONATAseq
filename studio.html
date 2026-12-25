@@ -30,7 +30,6 @@
       <label class="file">Load session<input class="vh" type="file" id="restore" accept=".json,application/json"></label>
       <button id="project">Save session</button>
       <button id="share">Share settings</button>
-      <button id="save">Export</button>
       <button id="helpLaunch" aria-haspopup="dialog" aria-keyshortcuts="?">Help</button>
     </div>
     <button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button>
@@ -68,16 +67,13 @@
 </section>
 <div id="notes" role="group" aria-label="Live score">
   <details id="scoreBox" open><summary><h2>Live score</h2></summary>
-  <div class="row compact"><div class="views" role="group" aria-label="How to show the score"><button id="showMoving" aria-pressed="true">Moving notes</button><button id="showSheet" aria-pressed="false">Sheet music</button></div><label>Tempo <input type="number" id="bpm" min="40" max="320" step="1" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select></div>
-  <p id="midiStatus" role="status"></p>
+  <div class="row compact"><div class="views" role="group" aria-label="How to show the score"><button id="showMoving" aria-pressed="true">Moving notes</button><button id="showSheet" aria-pressed="false">Sheet music</button></div><button id="scoreSave">Save the score</button></div>
   <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
   <div id="sheetView" hidden>
     <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button><span class="push"></span><label>Paper <select id="sheetColor" title="The PDF is always black on white, for printing"><option>Same as the app</option><option value="Light page">Light</option><option value="Dark page">Dark</option></select></label></div>
     <div id="sheetScroll" tabindex="0" role="group" aria-label="Sheet music"><div id="sheetPaper"><img id="sheetPage" alt=""><div id="sheetCursor" hidden></div></div></div>
   </div>
   <p id="scoreNote"></p>
-  <details id="scoreMore" class="fold"><summary>Save the score or connect MIDI</summary><div class="row compact"><button id="sheetPdf">Save score as PDF</button><button id="sheet" title="Saves MusicXML for MuseScore, Sibelius, Finale and Dorico">Save for notation programs</button><button id="midiConnect">Connect MIDI</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
-  </details>
   </details>
 </div>
 <section id="aligncard" class="card">
@@ -88,15 +84,14 @@
   <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
   <p id="knownNow" hidden></p>
   <p id="paletteKey"></p>
-  <div class="row compact" id="hearRow"><button id="glide" aria-describedby="glideNote">▶︎ Preview in 8 seconds</button><span class="hint" id="glideNote"><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. To hear the music, press Play at the bottom.</span><span class="push"></span><button id="hearSome" data-do="rows" hidden></button></div>
-  <details id="moreBox" class="fold"><summary>More: conserved stretches, rows you hear, tree, tools, folded map</summary>
+  <details id="rowsBox" class="fold" open><summary>Rows you hear <span id="hearNow"></span></summary>
+  <div id="hearList" role="group" aria-label="Rows you hear"></div>
+  <div class="row compact" id="hearTools"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><button data-do="open 1">Band mixer</button></div>
+  </details>
+  <div class="row compact" id="hearRow"><button id="glide" aria-describedby="glideNote">▶︎ Preview in 8 seconds</button><span class="hint" id="glideNote"><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. To hear the music, press Play at the bottom.</span></div>
+  <details id="moreBox" class="fold"><summary>More: conserved stretches, tree, tools, folded map</summary>
   <details id="glideBox" class="fold"><summary>Conserved stretches</summary>
   <div id="glideList"></div>
-  </details>
-  <details id="hearBox" class="fold"><summary>Rows you hear <span id="hearNow"></span></summary>
-  <div class="row compact"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><span class="hint">Clear a box to silence that sequence. You can also click its name beside the letters.</span></div>
-  <p class="hint">These are the same switches as Mute in the Band mixer. <button data-do="open 1">Open the Band mixer</button></p>
-  <div id="hearList" role="group" aria-label="Rows you hear"></div>
   </details>
   <details id="treeBox" class="fold"><summary>Tree of the rows</summary>
   <p id="treeNote"></p>
@@ -123,26 +118,29 @@
 <div id="panes"></div>
 <div id="listen">
 <section class="card" id="listenSetup">
-  <div class="row compact"><label class="music-only">Style <select id="style"></select></label><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><button id="recommend" class="music-only">Suggest a mix</button><button id="instruments">Choose instruments</button><span class="push hint" id="length"></span></div>
+  <div class="row compact"><span class="pair music-only"><label>Style <select id="style"></select></label><button id="recommend">Suggest a style</button></span><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><span class="pair"><label>Tempo <input type="number" id="tempo" min="40" max="320" step="1" value="80" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select></span><button id="instruments">Choose instruments</button><span class="push hint" id="length"></span></div>
   <p id="desc"></p>
 <div class="row compact" id="findRow"><button id="findNotes" class="primary" aria-describedby="findHint">Find the best notes</button><span class="hint" id="findHint"></span></div>
   <div id="schemes"></div>
+  <details id="paletteBox" class="fold"><summary>Compare palettes and letter orders yourself</summary>
+  <div id="paletteTable"></div>
+  </details>
 <details id="forecastBox">
   <summary><h3>Sound forecast</h3> <span id="forecastLine"></span></summary>
   <p>Calculated from the notes, before you press Play. 0 is what random notes score, 100 is as smooth as it gets.</p>
   <div id="forecast" class="forecast"></div>
   <ul id="forecastFacts"></ul>
-  <div class="row compact"><button id="comparePalettes">Compare palettes and letter orders</button><label><input type="checkbox" id="askFirst2" checked> Show the scores before playing</label></div>
-  <div id="paletteTable"></div>
+  <div class="row compact"><label><input type="checkbox" id="askFirst2" checked> Show the scores before playing</label></div>
   <details><summary>How the forecast is calculated</summary><p>In key is the share of the sound that fits one major key or its relative minor. The key that fits best is found first. No note is out of tune: these are notes that do not belong to the key.</p><p>Harmony rates every pair of notes that overlap with a published index of tonal consonance (Huron, 1994). Fifths and thirds rate high, semitones lowest. A level of 100 is as consonant as a major chord.</p><p>Melody rewards small moves from note to note. Moves up to a major third count in full, moves of an octave or more count as nothing.</p><p>Each one is counted up from what random notes would get, and the score is their average. Equal weights are our choice.</p><p>The forecast measures how smooth the sound is by the habits of Western tonal music. It does not measure beauty: blues, whole tone and chromatic palettes score lower on purpose, and tension can be what you want. It also says nothing about how well the sound carries the data. For that, see the fit score in Note map.</p></details>
 </details>
 </section>
 <div id="stage" role="group" aria-label="Keyboard">
   <details id="alongBox" open><summary><h3>Play along</h3></summary>
   <p>Play over the music with the piano below, your computer keys or a MIDI keyboard, and keep what you play as a part of the piece.</p>
-  <div class="row compact"><button id="takeRecord" aria-pressed="false">● Record what I play</button><button id="takeClear" disabled>Delete my part</button><button id="midiIn">Connect a MIDI keyboard</button></div>
+  <div class="row compact"><button id="takeRecord" aria-pressed="false">● Record what I play</button><button id="takeClear" disabled>Delete my part</button><button id="midiIn">Connect a MIDI keyboard</button><button id="midiConnect">Play on a MIDI instrument</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
   <div class="row compact"><label>Your instrument <select id="takeSound"></select></label><label><input type="checkbox" id="takeFit" checked> Keep me in key</label><label>Notes <select id="takeGrid"><option>As played</option><option>On the beat grid</option></select></label><label>Count-in <select id="countIn"><option>Off</option><option>1 bar</option><option>2 bars</option></select></label><label><input type="checkbox" id="click"> Click track</label></div>
   <p id="takeStatus" role="status"></p>
+  <p id="midiStatus" role="status"></p>
   </details>
   <details id="pianoBox" open><summary><h3>Piano</h3></summary>
   <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>

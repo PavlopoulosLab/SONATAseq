@@ -136,7 +136,7 @@ test('the score is saved as a PDF page by page, with progress, and can be stoppe
             await new Promise(setImmediate)
         }
     };
-    $('sheetPdf').click();
+    $('pdfScore').click();
     assert.equal($('engraving').hidden, false);
     await tick();
     const pages = run('engravedScore().count');
@@ -144,7 +144,7 @@ test('the score is saved as a PDF page by page, with progress, and can be stoppe
     assert.equal($('engraving').hidden, true);
     assert.equal(downloads.length, 1);
     assert.equal(downloads[0].type, 'application/pdf');
-    $('sheetPdf').click();
+    $('pdfScore').click();
     $('engravingStop').click();
     await tick();
     assert.equal(downloads.length, 1)
@@ -161,8 +161,8 @@ test('a PDF of several pages has a correct cross-reference table', () => {
 test('the tempo can be typed or chosen by name, and stays inside its limits', () => {
     const { run, $ } = openStudio({ url: '?lib=0' }),
         type = x => {
-            $('bpm').value = x;
-            $('bpm').onchange();
+            $('tempo').value = x;
+            $('tempo').onchange();
             return run("num('tempo')")
         };
     assert.equal(type('133'), 133);
@@ -170,11 +170,11 @@ test('the tempo can be typed or chosen by name, and stays inside its limits', ()
     assert.equal(type('9999'), 320);
     assert.equal(type('1'), 40);
     assert.equal(type(''), 40);
-    assert.equal($('bpm').value, '40');
+    assert.equal($('tempo').value, '40');
     $('pace').value = '120';
     $('pace').onchange();
     assert.equal(run("num('tempo')"), 120);
-    assert.equal($('bpm').value, '120');
+    assert.equal($('tempo').value, '120');
     run("($('tempo').value = 90, refresh(), 1)");
     assert.equal($('pace').value, '90')
 });

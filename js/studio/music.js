@@ -232,7 +232,7 @@ function prepare() {
     $('musicHelp').textContent = mode === 'Arranged' ? 'Chord order · ' + [...prog].map(z => {
         let y = +z - 1;
         return names[degree(y) % 12] + (degree(y + 2) - degree(y) === 3 ? 'm' : '')
-    }).join('  →  ') + '. Click beat buttons under Rhythm & stops to insert rests.' : 'The band is off in this mode. Row notes follow the mapping rules in Guide.';
+    }).join('  →  ') + '. Click beat buttons under Rhythm & stops to insert rests.' : 'The band is off in this mode. Row notes follow the mapping rules in Help.';
 }
 
 // What the visitor played along: [{ at, length, p, v, sound }], in columns. Replaced, never changed.

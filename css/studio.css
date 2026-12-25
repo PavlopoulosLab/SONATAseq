@@ -1,12 +1,11 @@
 /* What a feature is for has a color of its own: on its tab, its heading and its panel. */
-:root { --play: #00756a; --analyze: #1d5bb8; --shape: #a84e08; --save: #6a43c4; --learn: #4a5d7c; --protein: #a8326b; }
-:root[data-theme="dark"] { --play: #36d3c0; --analyze: #86b8ff; --shape: #ffab6b; --save: #b99bff; --learn: #a7b9d8; --protein: #ff9cc7; }
+:root { --play: #00756a; --analyze: #1d5bb8; --shape: #a84e08; --save: #6a43c4; --protein: #a8326b; }
+:root[data-theme="dark"] { --play: #36d3c0; --analyze: #86b8ff; --shape: #ffab6b; --save: #b99bff; --protein: #ff9cc7; }
 [data-group=play] { --group: var(--play); }
 [data-group=analyze] { --group: var(--analyze); }
 [data-group=protein] { --group: var(--protein); }
 [data-group=shape] { --group: var(--shape); }
 [data-group=save] { --group: var(--save); }
-[data-group=learn] { --group: var(--learn); }
 
 /* nothing that is jumped to or focused hides behind the header, the tabs or the transport */
 html { overflow-x: clip; scroll-padding: calc(var(--top, 60px) + var(--tabs, 66px) + 14px) 0 calc(var(--bar, 75px) + var(--tabs, 66px) + 14px); }
@@ -257,14 +256,15 @@ body:has(#manual[open]) { overflow: hidden; }
 #manualBottom #manualGo { margin-left: auto; }
 #manualCount { font-size: 14px; color: var(--muted); padding: 6px 10px 10px; }
 #manualMenu { display: none; }
-.helpTopic { font: 500 14px var(--sans); color: var(--accent); float: right; padding: 4px 10px; margin-left: 10px; }
+.helpTopic { font: 700 14px var(--sans); color: var(--accent); float: right; width: 28px; height: 28px; padding: 0; border-radius: 50%; margin-left: 10px; }
 
 #menuOpen { display: none; }
 #menu { display: contents; }
 #keysBox { overflow-x: auto; overscroll-behavior-x: contain; }
 
 @media (pointer: coarse) {
-    .helpTopic, .figureLink { min-height: 36px; }
+    .figureLink { min-height: 36px; }
+    .helpTopic { width: 36px; height: 36px; }
     #used summary { padding-block: 14px; }
     td select, .fields select { min-width: 110px; }
 }
@@ -297,7 +297,6 @@ body:has(#manual[open]) { overflow: hidden; }
     #aligncard h2 ~ :is(.helpTopic, .figureLink, .badge), #trackKey { display: none; }
     #place { font-size: 15px; }
     #notes .views { flex: 1 0 100%; }
-    #pace { flex: 1 1 90px; width: 90px; }
     #explorerLink { order: 1; padding-inline: 10px; }
     .card, details { padding: 12px; }
     .dock { gap: 6px; padding: 8px 3%; }
@@ -461,10 +460,19 @@ body:has(#manual[open]) { overflow: hidden; }
 
 /* Rows you hear */
 #hearNow { color: var(--muted); font-weight: 400; }
+#hearNow.some { padding: 2px 9px; border-radius: 9px; background: color-mix(in srgb, var(--orange) 20%, transparent); color: var(--text); font-weight: 650; }
 #hearRow { margin: 10px 0 0; }
 #hearRow[hidden] { display: none; }
 #moreBox > .fold { margin: 6px 0 0 14px; }
-#hearList { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; max-height: 260px; overflow: auto; margin-top: 8px; }
+#hearList { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0 18px; max-height: 148px; overflow: auto; }
+#rowsBox #hearTools { margin: 4px 0 0; gap: 6px; }
+#hearTools button { padding: 4px 10px; font-size: 14px; }
+#glideNote { flex: 1 1 300px; }
+@media (max-width: 760px) {
+    #listenSetup .pair { flex-wrap: wrap; white-space: normal; max-width: 100%; }
+    #style { min-width: 0; max-width: 270px; }
+}
+@media (pointer: coarse) { #hearTools button { min-height: 36px; } }
 #hearList label { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 2px; color: var(--text); }
 #hearList label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #library h4 { margin: 14px 0 6px; font-size: 15px; color: var(--muted); }

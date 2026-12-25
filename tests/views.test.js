@@ -142,7 +142,7 @@ test('every panel card with a help topic has its Help button', () => {
 
 test('each Research lab card opens the help topic written for it', () => {
     const { run } = openStudio(),
-        cards = run("document.querySelectorAll('#p8 section h2').map(h => h.textContent.replace('? Help', '') + ' > ' + h.querySelector('.helpTopic')?.getAttribute('aria-label'))");
+        cards = run("document.querySelectorAll('#p8 section h2').map(h => h.textContent.replace('?', '') + ' > ' + h.querySelector('.helpTopic')?.getAttribute('aria-label'))");
     assert.deepEqual(cards, ['Listen to molecular properties > Help for Research mappings I to V', 'Letter groups > Help for Research mappings I to V', 'Find regions to audition > Help for Find and replay regions', 'Listening experiment > Help for Listening experiment', 'User study kit > Help for User study kit']);
     for (const t of ['Find and replay regions', 'Listening experiment', 'User study kit']) assert.match(run("(t => document.querySelector(t.selector + ' h2').textContent)(SS_DOCS.find(t => t.title === '" + t + "'))"), /Find regions|Listening experiment|User study kit/)
 });

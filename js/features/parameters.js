@@ -22,7 +22,7 @@ const always = () => true,
     percent = v => v + '%';
 // Group, control, label, how to write the value, and when it matters.
 const PARAMETERS = [
-    ['Timing', 'tempo', 'Speed', unit('BPM'), m => m.plain],
+    ['Timing', 'tempo', 'Tempo', unit('BPM'), m => m.plain],
     ['Timing', 'bioSpeed', 'Columns per second', null, m => !m.plain],
     ['Timing', 'meter', 'Beats per bar', null, m => m.plain],
     ['Timing', 'step', 'One column lasts', null, m => m.plain],

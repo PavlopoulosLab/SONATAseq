@@ -12,7 +12,7 @@ $('panes').insertAdjacentHTML('beforeend', '<div id="p11" hidden></div>');
 
 // One entry per page: the lines of its icon on a 20 by 20 grid, and what the panel is for.
 const PANELS = [
-    ['M10 3a7 7 0 0 0 0 14c1.7 0 1.4-1.4.8-2.2-.6-1 0-2 1.2-2h2a3 3 0 0 0 3-3C17 6 14 3 10 3ZM6.5 9h.01M9 6.3h.01M13 7h.01', 'Start from a ready-made sound, then change speed, key and harmony.'],
+    ['M10 3a7 7 0 0 0 0 14c1.7 0 1.4-1.4.8-2.2-.6-1 0-2 1.2-2h2a3 3 0 0 0 3-3C17 6 14 3 10 3ZM6.5 9h.01M9 6.3h.01M13 7h.01', 'Choose the key and the chords, and how the notes and the band behave.'],
     ['M5 3v14M10 3v14M15 3v14M3 12h4M8 7h4M13 13h4', 'Give each sequence its own instrument, level and place.'],
     ['M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM10 6v4l3 2', 'Set the beat, the bars and where the music rests.'],
     ['M2 10c1.3-6 3-6 4.3 0s3 6 4.3 0 3-6 4.3 0 2.4 4 3.1 2', 'See the sound, and choose which frequencies and letters you hear.'],
@@ -37,10 +37,16 @@ function reachPanel() {
     scrollTo({ top: scrollY + top - under, behavior: stillness.matches ? 'auto' : 'smooth' })
 }
 
+const GUIDE = 7;
 let pianoPlaced = false,
     sectionsOf = null;
 const showPlainTab = tab;
 tab = function(i, scroll) {
+    // Older links and saved work can still ask for the Guide, which is now part of Help.
+    if (i === GUIDE) {
+        i = LISTEN;
+        $('helpLaunch').click()
+    }
     showPlainTab(i, scroll);
     const at = VIEW_GROUPS[view].findIndex(g => g[1].includes(i)),
         [title, list] = VIEW_GROUPS[view][at],

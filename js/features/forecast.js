@@ -62,7 +62,8 @@ function showForecast() {
 const refreshBeforeForecast = refresh;
 refresh = function() {
     refreshBeforeForecast();
-    showForecast()
+    showForecast();
+    if ($('paletteBox').open) comparePalettes()
 };
 
 // Tries every palette and letter order on the first part of the sequence, then puts everything back.
@@ -93,10 +94,11 @@ function usePalette(id, value) {
     if (!['scale', 'mapBy'].includes(id)) return;
     putControl($(id), value);
     remap();
-    refresh();
-    comparePalettes()
+    refresh()
 }
-$('comparePalettes').onclick = comparePalettes;
+$('paletteBox').ontoggle = () => {
+    if ($('paletteBox').open) comparePalettes()
+};
 $('paletteTable').addEventListener('click', e => {
     const b = e.target.closest?.('[data-palette]');
     if (b) usePalette(b.dataset.palette, b.dataset.value)

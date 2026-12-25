@@ -25,7 +25,7 @@ test('a session file is readable JSON and brings every parameter back in a fresh
         saved = JSON.parse(text);
     assert.equal(saved.app, 'SONATAseq');
     assert.ok(text.includes('\n  "'));
-    assert.equal(saved.summary.Timing.Speed, '143 BPM');
+    assert.equal(saved.summary.Timing.Tempo, '143 BPM');
     const second = openStudio();
     await open(second, text);
     assert.deepEqual(state(second), state(first));
@@ -91,7 +91,7 @@ test('undo catches a change made a moment ago, names it, and a new change drops 
     studio.run('(refresh(), 1)');
     studio.$('undo').click();
     assert.equal(studio.run("val('tempo')"), before);
-    assert.match(studio.$('notice').textContent, /Speed/);
+    assert.match(studio.$('notice').textContent, /Tempo/);
     assert.equal(studio.$('redo').disabled, false);
     change(studio, 'tempo', 120);
     assert.equal(studio.$('redo').disabled, true)
@@ -148,7 +148,7 @@ test('playing shows the parameters in use, and later changes show there too', as
     studio.run("(pick(0), setView('science'), $('mode').value = 'Direct', $('mode').onchange(), showUsed(), 1)");
     assert.equal(studio.$('used').hidden, false);
     const text = studio.$('usedBody').textContent;
-    for (const word of ['Alpha globins', 'Direct', 'Steel pan', 'Speed', 'Notes']) assert.ok(text.includes(word), word);
+    for (const word of ['Alpha globins', 'Direct', 'Steel pan', 'Tempo', 'Notes']) assert.ok(text.includes(word), word);
     change(studio, 'tempo', 177);
     assert.match(studio.$('usedBody').textContent, /177 BPM/)
 });

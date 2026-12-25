@@ -63,7 +63,7 @@ The bundled examples work without an internet connection. Fetching records and B
 - Live score on a wavy five-line staff, and a three-octave keyboard that lights up
 - Studio effects: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
 - Play along on the piano, the computer keys or a MIDI keyboard, kept in key if you like, and record it as a part of the piece. Count-in and click track
-- Tempo by number or by name, and live MIDI output
+- Tempo by number or by name, in both views, and live MIDI output
 - Stereo WAV, separate tracks in one ZIP, MIDI, spectrogram and video export
 - A full score on real staves that follows the music, on a dark or a light page, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
 - A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
@@ -72,7 +72,7 @@ The bundled examples work without an internet connection. Fetching records and B
 **I am a BioMedical Scientist**
 - Opens arranged, like the musician view. In the Direct listening mode, all sequences sound together, every letter plays its own note, in its own column, with no band or effects
 - A preview of the whole alignment in 8 seconds, as one tone for the rows you hear, then its conserved stretches one by one
-- Choice of the rows you hear, and a neighbor joining tree beside the alignment to hear one branch against another
+- Choice of the rows you hear, right under the letters, and a neighbor joining tree beside the alignment to hear one branch against another
 - Domains, sites, folds and disease variants from UniProt and AlphaMissense predictions, seen and heard, with any listed variant played beside the normal protein
 - Repeats by self-similarity, local rhythm by wavelets, rows compared as melodies, and three-base word signatures
 - Consensus share, Shannon entropy, low complexity, sequence periodicity
