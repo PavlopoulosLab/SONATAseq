@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo-light.svg" alt="Sequence Sonifier logo: a treble clef holding a DNA ladder, beside two notes spelled A, C, G on a wavy staff" width="420">
+    <img src="assets/logo-light.svg" alt="Sequence Sonifier logo: a treble clef holding a DNA ladder and the letters A, C, G and T on a wavy staff" width="340">
   </picture>
 </p>
 
@@ -20,15 +20,18 @@ Sequence Sonifier is a web app that runs entirely in the browser. Each row of an
 - Stereo WAV and MIDI export
 
 **Science view**
+- Opens with the direct mapping: every letter plays its own note, in its own column, with no band or effects
 - Consensus share, Shannon entropy, low complexity, sequence periodicity
 - Single nucleotide variants from VCF, CSV or TSV
 - Two-sequence comparison: identity, difference list, one sequence per ear
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
+- Print-ready figures (alignment, column profile, periodicity, notes): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
 - CSV, FASTA and project export
 
 **Everywhere**
-- Paste, drop or fetch data (UniProt, ENA, NCBI, RNAcentral, Ensembl orthologs)
+- Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, RNAcentral, Ensembl orthologs)
 - Share links that carry settings, never sequences
+- Work survives a refresh
 - Light theme by default, dark on request
 - Searchable help with worked examples
 
@@ -48,11 +51,11 @@ Copy the files to any static host that serves HTTPS. All paths are relative, so 
 
 ## Input
 
-Aligned FASTA or one sequence per line. `.` and `-` are gaps, `*` is a silent stop. Short rows are padded at the end; the app does not align sequences. Limits: 64 sequences, 20,000 columns, 500,000 cells, 5 MB per file. Example files are in [`samples/`](samples/).
+Aligned FASTA, Clustal, Stockholm, or one sequence per line. `.` and `-` are gaps, `*` is a silent stop. Short rows are padded at the end; the app does not align sequences. Limits: 64 sequences, 20,000 columns, 500,000 cells, 5 MB per file. Example files are in [`samples/`](samples/).
 
 ## Privacy
 
-No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser. Fetching a record sends only the identifier or gene symbol to the chosen database. The theme choice is kept in local storage.
+No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser. Fetching a record sends only the identifier or gene symbol to the chosen database. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme choice is kept in local storage too.
 
 ## NAR Web Server Issue checklist
 
@@ -76,15 +79,17 @@ Measured against the [submission guidelines](https://academic.oup.com/nar/pages/
 npm test
 ```
 
+The tests need a current Node.js (written on version 26) and no packages. They run the shipped `studio.html` in a small stand-in for a browser page (`tests/helpers/`) and compare results with definitions, the published mapping table and a snapshot of the notes every example plays (`tests/playback.json`). Sound, drawing on screen and image export need a real browser.
+
 | Path | Contents |
 | --- | --- |
 | `index.html`, `studio.html`, `help.html` | The three pages |
 | `js/core/` | Pure logic with tests in `tests/` |
 | `js/studio/` | Alignment model, music planner, synth, drawings, exports |
-| `js/features/` | Views, keyboard, score, MIDI, drag and drop, comparison, sharing |
+| `js/features/` | Views, keyboard, score, MIDI, drag and drop, comparison, sharing, figures, autosave |
 | `js/data/` | Bundled public records and help topics |
 | `css/`, `assets/` | Themes and logo |
-| `tools/make_logo.py` | Regenerates the logo SVG files |
+| `tools/make_logo.py` | Traces `tools/logo-source.webp` into the logo SVG files (needs Pillow) |
 
 ## Data sources
 

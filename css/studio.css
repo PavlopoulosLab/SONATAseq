@@ -11,7 +11,7 @@ select { width: 100%; text-overflow: ellipsis; }
     padding: 8px max(3%, calc((100% - 1300px) / 2)); background: var(--surface); border-bottom: 1px solid var(--line);
 }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
-.brand .logo { width: 52px; }
+.brand .logo { width: 44px; }
 .brand h1 { font-size: 21px; white-space: nowrap; }
 .views { display: flex; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 11px; }
 .views button { border: 0; background: none; font-weight: 650; padding: 6px 18px; }
@@ -72,8 +72,10 @@ td button { padding: 4px 8px; }
 .meter div { background: var(--accent); height: 100%; border-radius: 4px; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 5px 0 12px; }
 
+/* what each view leaves out */
+body[data-view=science] :is(#stage, #desc, .music-only), body[data-view=music] #soundNote { display: none; }
+
 /* performance stage (Music view) */
-body[data-view=science] #stage { display: none; }
 #score { height: 230px; background: var(--cv-bg); }
 #keys { position: relative; height: 112px; margin-top: 10px; user-select: none; touch-action: manipulation; }
 #keys button { position: absolute; top: 0; padding: 0 0 6px; border: 1px solid #8a99b3; border-radius: 0 0 6px 6px;
@@ -94,6 +96,12 @@ body[data-view=science] #stage { display: none; }
 #notice:empty { display: none; }
 #drop { position: fixed; inset: 10px; z-index: 20; display: grid; place-items: center; border: 3px dashed var(--accent);
     border-radius: 18px; background: var(--cv-shade); font: 600 22px var(--serif); pointer-events: none; }
+label:has(#keepWork) { display: block; margin-top: 14px; }
+#autosaveNote { margin-bottom: 0; }
+#figBox { margin-top: 14px; max-height: 560px; overflow: auto; }
+#figPreview { display: block; width: 100%; max-width: 860px; height: auto; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.figureLink { font-size: 12px; padding: 4px 10px; }
+#panes .figureLink { margin-top: 8px; }
 footer { margin: 22px 0; color: var(--muted); font-size: 12px; }
 
 dialog { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 18px; padding: 24px; width: min(940px, 96vw); }

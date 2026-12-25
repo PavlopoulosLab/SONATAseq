@@ -32,13 +32,13 @@
 <section id="hero" class="card">
   <div class="row compact"><div><div class="sub">Now loaded</div><h2 id="dataLabel"></h2></div><select class="push" id="example" aria-label="Synthetic example"></select><button id="demo">Load example</button></div>
   <div class="stats" id="stats"></div>
-  <div class="row compact"><label>Style <select id="style"></select></label><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option></select></label><button id="recommend">Suggest a mix</button><span class="push hint" id="length"></span></div>
+  <div class="row compact"><label class="music-only">Style <select id="style"></select></label><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option></select></label><button id="recommend" class="music-only">Suggest a mix</button><span class="push hint" id="length"></span></div>
   <p id="desc"></p>
 </section>
 <details id="importer">
   <summary>Alignment and variant files</summary>
-  <p>Paste aligned FASTA or one sequence per line, or drop a file anywhere on the page. Dots and dashes are gaps. Asterisks are silent stops. Short rows receive trailing gaps. This app does not align sequences.</p>
-  <div class="row compact"><label class="file">FASTA or RNA JSON<input class="vh" type="file" id="fasta"></label><label>Alphabet <select id="type"><option>Auto</option><option>DNA</option><option>RNA</option><option>Protein</option></select></label><button id="load" class="primary">Load alignment</button><button id="clear">Clear text</button></div>
+  <p>Paste an alignment in FASTA, Clustal or Stockholm format, or one sequence per line. You can also drop a file anywhere on the page. Dots and dashes are gaps. Asterisks are silent stops. Short rows receive trailing gaps. This app does not align sequences.</p>
+  <div class="row compact"><label class="file">Choose alignment file<input class="vh" type="file" id="fasta"></label><label>Alphabet <select id="type"><option>Auto</option><option>DNA</option><option>RNA</option><option>Protein</option></select></label><button id="load" class="primary">Load alignment</button><button id="clear">Clear text</button></div>
   <textarea id="input" rows="5" aria-label="Alignment text"></textarea>
   <div id="msg" role="status"></div>
   <hr>
@@ -71,12 +71,15 @@
 </main>
 <div id="bar"><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="notice" role="status"></div>
-<div id="drop" hidden>Drop a FASTA, VCF, CSV or project file</div>
+<div id="drop" hidden>Drop an alignment, VCF, CSV or project file</div>
 <dialog id="manual" aria-labelledby="manualTitle"><div id="manualTop"><h2 id="manualTitle">Studio help</h2><button id="manualMenu">Topics</button><input id="manualSearch" type="search" aria-label="Search help" placeholder="Search topics, controls or examples" autocomplete="off"><button id="manualClose" aria-label="Close help">Close ×</button></div><div id="manualBody"><div id="manualNav" role="navigation" aria-label="Help topics"></div><article tabindex="-1" id="manualArticle"></article></div><div id="manualBottom"><button id="manualPrev">Previous</button><span id="manualPlace"></span><button id="manualNext">Next</button><button class="primary" id="manualGo"></button></div></dialog>
 <script src="js/core/share.js"></script>
 <script src="js/core/tap.js"></script>
 <script src="js/core/compare.js"></script>
 <script src="js/core/validate.js"></script>
+<script src="js/core/formats.js"></script>
+<script src="js/core/figures.js"></script>
+<script src="js/core/images.js"></script>
 <script src="js/core/midiout.js"></script>
 <script src="js/studio/base.js"></script>
 <script src="js/studio/model.js"></script>
@@ -90,7 +93,6 @@
 <script src="js/studio/pairs.js"></script>
 <script src="js/studio/research.js"></script>
 <script src="js/data/manual.js"></script>
-<script src="js/studio/manual.js"></script>
 <script src="js/features/views.js"></script>
 <script src="js/features/keyboard.js"></script>
 <script src="js/features/score.js"></script>
@@ -99,6 +101,9 @@
 <script src="js/features/dnd.js"></script>
 <script src="js/features/compare.js"></script>
 <script src="js/features/share.js"></script>
+<script src="js/features/figures.js"></script>
+<script src="js/features/autosave.js"></script>
+<script src="js/studio/manual.js"></script>
 <script src="js/features/boot.js"></script>
 </body>
 </html>

@@ -79,6 +79,7 @@ function applyMix(mix) {
 
 function applyState(state) {
     if (state?.v !== 1 || !state.c) return false;
+    setView(state.view === 'science' ? 'science' : 'music', false);
     const s = state.s;
     let loaded = false;
     if (s?.t === 'demo' && within(s.i, demos)) loaded = (demo(s.i), true);
@@ -105,7 +106,7 @@ function applyState(state) {
     }
     mixer();
     refresh();
-    setView(state.view === 'science' ? 'science' : 'music');
+    setView(view);
     if (within(state.tab, pages)) tab(state.tab);
     return true
 }

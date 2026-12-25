@@ -1,5 +1,5 @@
 'use strict';
-// Start the studio, then apply a sample link (?lib=0&view=science) or a share link (#s=...).
+// Start the studio, then bring back earlier work or apply a sample link (?lib=0&view=science) or share link (#s=...).
 tab(0);
 demo(0);
 setView('music');
@@ -24,6 +24,8 @@ function openShareLink() {
     if (!location.hash.startsWith('#s=')) return;
     if (!applyState(SS.decodeSettings(location.hash.slice(3)))) tell('That share link is damaged, so the current settings are kept.')
 }
-openSampleLink();
-openShareLink();
+if (!restoreWork()) {
+    openSampleLink();
+    openShareLink()
+}
 window.addEventListener('hashchange', openShareLink);

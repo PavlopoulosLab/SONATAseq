@@ -60,7 +60,7 @@ $('manualGo').onclick=()=>{
 dialog.onkeydown=e=>e.stopPropagation();
 window.addEventListener('keydown',e=>{if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!dialog.open&&!$('studyBox').open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();open()}});
 $('helpLaunch').onclick=()=>open();
-const links=[['#hero .sub',0],['#library h2',2],['#importer h2',4],['#p0 h2',1],['#p0 section:nth-child(2) h2',7],['#p1 h2',8],['#p2 h2',9],['#p3 h2',10],['#p4 h2',12],['#p4 section:nth-child(2) h2',11],['#p5 h2',6],['#p6 h2',16],['#p7 h2',0],['#p8 h2',13],['#p8 section:nth-child(2) h2',14],['#p8 section:nth-child(3) h2',15],['#stage h2',19],['#p9 h2',20]];
+const links=[['#hero .sub',0],['#library h2',2],['#importer h2',4],['#p0 h2',1],['#p0 section:nth-child(2) h2',7],['#p1 h2',8],['#p2 h2',9],['#p3 h2',10],['#p4 h2',12],['#p4 section:nth-child(2) h2',11],['#p5 h2',6],['#p6 h2',16],['#p7 h2',0],['#p8 h2',13],['#p8 section:nth-child(2) h2',14],['#p8 section:nth-child(3) h2',15],['#stage h2',19],['#p9 h2',20],['#p6 section:nth-child(3) h2',21]];
 function helpButton(i){let btn=document.createElement('button');btn.className='helpTopic';btn.textContent='? Help';btn.setAttribute('aria-label','Help for '+docs[i].title);btn.onclick=()=>open(i);return btn}
 for(let [selector,i] of links){let el=document.querySelector(selector);if(el&&!selector.includes('hero'))el.prepend(helpButton(i))}
 $('clear').after(helpButton(3));$('overview').parentElement.querySelector('h2').after(helpButton(5));

@@ -89,24 +89,8 @@ function chooseBio(id) {
         tell(proteinTip);
         return
     }
-    $('mode').value = bioModes[id];
-    for (let [k, v] of Object.entries({
-            swing: 0,
-            human: 0,
-            space: 0,
-            random: 0,
-            mask: 'Every column',
-            stops: '',
-            drop: 0,
-            breath: 0,
-            site: 'All',
-            lcMode: 'Highlight',
-            accent: 0,
-            oct: 0,
-            rare: 0,
-            common: 100
-        })) $(k).value = v;
-    $('bypass').checked = true;
+    if (view !== 'science') setView('science', false);
+    putSound({ mode: bioModes[id], ...PLAIN });
     refresh()
 }
 
@@ -420,6 +404,7 @@ $('mode').onchange = () => {
     if (id < 0) return refresh();
     if (kind !== 'Protein' && id !== 3) {
         $('mode').value = 'Direct';
+        refresh();
         tell(proteinTip);
         return
     }

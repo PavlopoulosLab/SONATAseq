@@ -52,7 +52,7 @@ $('homolog').onclick = async function() {
         this.disabled = false
     }
 };
-$('desc').insertAdjacentHTML('afterend', '<div class="row compact" id="easy"><span class="hint">Quick start</span><button onclick="preset(1)">Calm</button><button onclick="preset(6)">Dance</button><button onclick="preset(2)">Jazz</button><button onclick="preset(13);$(\'same\').click();resetCuts()">Compare rows</button><button onclick="preset(14);resetCuts()">Hear differences</button><button onclick="tab(3,true)">See the sound</button><button onclick="tab(4,true)">Analyze repeats</button></div>');
+$('desc').insertAdjacentHTML('afterend', '<div class="row compact" id="easy"><span class="hint">Quick start</span><button class="music-only" onclick="preset(1)">Calm</button><button class="music-only" onclick="preset(6)">Dance</button><button class="music-only" onclick="preset(2)">Jazz</button><button onclick="preset(13);$(\'same\').click();resetCuts()">Compare rows</button><button onclick="preset(14);resetCuts()">Hear differences</button><button onclick="tab(3,true)">See the sound</button><button onclick="tab(4,true)">Analyze repeats</button></div>');
 
 function resetCuts() {
     $('rare').value = 0;

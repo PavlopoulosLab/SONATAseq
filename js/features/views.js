@@ -10,7 +10,51 @@ const lastTab = {
 };
 let view = 'music';
 
+// With these settings nothing but the listening mode decides what sounds, and when.
+const PLAIN = {
+    swing: 0,
+    human: 0,
+    space: 0,
+    random: 0,
+    mask: 'Every column',
+    stops: '',
+    drop: 0,
+    breath: 0,
+    site: 'All',
+    lcMode: 'Highlight',
+    accent: 0,
+    oct: 0,
+    rare: 0,
+    common: 100,
+    bypass: true
+};
+// Each view keeps its own listening mode and effects. Science starts from the plain ones.
+let sounds = { music: null, science: null },
+    musicMode = 'Arranged';
+
+function putControl(e, value) {
+    if (e.type === 'checkbox') e.checked = !!value;
+    else if (e.tagName !== 'SELECT' || Array.from(e.options).some(o => o.value === value)) e.value = value
+}
+
+function putSound(sound) {
+    for (const id of ['mode', ...Object.keys(PLAIN)])
+        if (sound[id] != null) putControl($(id), sound[id])
+}
+
+function takeSound() {
+    return {
+        ...Object.fromEntries(Object.keys(PLAIN).map(id => [id, id === 'bypass' ? $(id).checked : val(id)])),
+        mode: view === 'music' ? musicMode : val('mode')
+    }
+}
+
 function setView(name, showPanel = true) {
+    const changed = view !== name;
+    if (changed) {
+        sounds[view] = takeSound();
+        putSound(sounds[name] ?? { mode: 'Direct', ...PLAIN })
+    }
     view = name;
     document.body.dataset.view = name;
     for (const b of document.querySelectorAll('[data-view-button]')) b.setAttribute('aria-pressed', String(b.dataset.viewButton === name));
@@ -19,7 +63,7 @@ function setView(name, showPanel = true) {
         b.style.order = VIEW_TABS[name].indexOf(i)
     });
     if (showPanel) tab(VIEW_TABS[name].includes(page) ? page : lastTab[name]);
-    if (cols.length) draw()
+    if (cols.length) changed ? refresh() : draw()
 }
 
 // Opening a panel that belongs to the other view switches view first.
@@ -43,3 +87,37 @@ document.addEventListener('themechange', () => {
     if (page === 4) analysis();
     if (page === 8) lab()
 });
+
+// Loading an example or picking a style arranges a band. In Science that waits for the Music view.
+const arrange = preset;
+preset = function(i) {
+    arrange(i);
+    musicMode = val('mode');
+    if (view === 'music') return;
+    sounds.music = { ...takeSound(), mode: musicMode };
+    if (musicMode !== 'Arranged') return;
+    putSound({ mode: 'Direct', ...PLAIN });
+    refresh()
+};
+const loadRowsIntoView = load;
+load = function(src, title) {
+    loadRowsIntoView(src, title);
+    if (view === 'music') sounds.science = null
+};
+
+const MODE_NOTES = {
+    Arranged: 'Arranged: a generated band and shifted pitches. Enjoy it, but do not read data from it.',
+    Direct: 'Direct: each letter plays its note from the Note map, in its own column. No band is added.',
+    Consensus: 'Consensus: one note per column, for its most common letter.',
+    Differences: 'Differences: only letters that differ from the reference row sound.',
+    Entropy: 'Entropy: one note per column. The more mixed the letters, the higher the pitch.',
+    'Imported SNVs': 'Imported SNVs: only the alternate bases you mapped sound.'
+};
+$('desc').insertAdjacentHTML('afterend', '<p id="soundNote"></p>');
+const refreshSound = refresh;
+refresh = function() {
+    if (view === 'music' && bioID() < 0) musicMode = val('mode');
+    refreshSound();
+    const altered = Object.keys(PLAIN).some(id => id === 'bypass' ? !$(id).checked : val(id) !== String(PLAIN[id]));
+    $('soundNote').textContent = (MODE_NOTES[val('mode')] ?? explanations[bioID()]) + (altered ? ' Rest, timing, filter or echo settings are on and change what you hear.' : '')
+};

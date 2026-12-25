@@ -1,0 +1,56 @@
+// Opens the real studio.html in a fresh context and returns a way to run code in it.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { Page, Option, Storage } from './dom.js';
+
+const root = new URL('../../', import.meta.url);
+export const read = path => readFileSync(new URL(path, root), 'utf8');
+
+export function openStudio({ url = '', sessionStorage = new Storage(), localStorage = new Storage(), navigation = 'navigate' } = {}) {
+    const document = new Page(read('studio.html')),
+        [, search, hash] = /^(\?[^#]*)?(#.*)?$/.exec(url).map(x => x ?? ''),
+        listeners = {},
+        downloads = [];
+    const page = {
+        document, sessionStorage, localStorage, Option, console, URLSearchParams, TextEncoder, TextDecoder,
+        btoa, atob, AbortSignal, structuredClone,
+        location: { search, hash, origin: 'http://localhost', pathname: '/studio.html' },
+        performance: { now: () => performance.now(), getEntriesByType: () => [{ type: navigation }] },
+        navigator: {},
+        NodeFilter: { SHOW_TEXT: 4 },
+        CustomEvent: class { constructor(type) { this.type = type } },
+        Image: class {},
+        Blob: class { constructor(parts, options) { this.text = parts.join(''); this.type = options?.type } },
+        URL: { createObjectURL: blob => (downloads.push(blob), 'blob:test'), revokeObjectURL() {} },
+        getComputedStyle: () => ({ getPropertyValue: () => '#123456' }),
+        matchMedia: () => ({ matches: false, addEventListener() {} }),
+        addEventListener: (type, f) => (listeners[type] ??= []).push(f),
+        setTimeout: () => 0,
+        clearTimeout() {},
+        setInterval: () => 0,
+        clearInterval() {},
+        requestAnimationFrame: () => 0,
+        cancelAnimationFrame() {},
+        scrollTo() {},
+        devicePixelRatio: 1,
+        innerWidth: 1200
+    };
+    page.window = page;
+    vm.createContext(page);
+    for (const script of document.querySelectorAll('script[src]')) {
+        vm.runInContext(read(script.attrs.src), page, { filename: script.attrs.src })
+    }
+    return {
+        // Results come back as plain JSON, so values from the page compare cleanly.
+        run: code => {
+            const value = vm.runInContext(code, page);
+            return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
+        },
+        // Runs what an onclick or onchange attribute would.
+        fire: (type, event = {}) => (listeners[type] ?? []).forEach(f => f(event)),
+        $: id => document.getElementById(id),
+        downloads,
+        sessionStorage,
+        localStorage
+    }
+}

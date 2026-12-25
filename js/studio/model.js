@@ -74,6 +74,8 @@ function entropy(a) {
 }
 
 function load(src, title) {
+    let read = SS.toFasta(src);
+    src = read.text;
     let rec = [],
         f = src.trim().startsWith('>');
     for (let line of src.trim().split(/\r?\n/)) {
@@ -91,12 +93,11 @@ function load(src, title) {
             seq: ''
         });
         let s = line.toUpperCase().replace(/\s/g, '');
-        if (rec.length > 64) throw Error('Choose up to 64 sequences.');
         if (!rec.length || /[^A-Z.*-]/.test(s)) throw Error('Use FASTA or one sequence per line. Only letters, gaps and stops are supported.');
         rec.at(-1).seq += s
     }
     if (!rec.length || rec.some(x => !x.seq)) throw Error('Provide at least one sequence and fill every FASTA record.');
-    if (rec.length > 64) throw Error('Choose up to 64 sequences.');
+    if (rec.length > 64) throw Error('Choose up to 64 sequences. This input has ' + rec.length + '.');
     let n = Math.max(...rec.map(x => x.seq.length));
     if (n > 20000 || n * rec.length > 500000) throw Error('Limit is 20,000 columns and 500,000 cells. Choose a smaller region.');
     stop();
@@ -112,7 +113,7 @@ function load(src, title) {
     raw = src;
     label = title;
     $('input').value = src;
-    $('msg').textContent = pad ? 'Unequal lengths. Shorter rows padded at the right.' : 'Loaded ' + rows.length + ' rows.';
+    $('msg').textContent = pad ? 'Unequal lengths. Shorter rows padded at the right.' : 'Loaded ' + rows.length + ' rows' + (read.format ? ' from ' + read.format + ' format' : '') + '.' + (read.note ? ' ' + read.note : '');
     $('dataLabel').textContent = title + (pad ? ' · right padded' : '');
     $('alphabet').textContent = kind;
     $('ref').innerHTML = rows.map((r, j) => '<option value="' + j + '">' + (j + 1) + ' · ' + esc(r.name) + '</option>').join('');

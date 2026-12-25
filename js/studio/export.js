@@ -28,10 +28,12 @@ $('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r
 $('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan]));
 
 function controls() {
-    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB'].includes(e.id))
+    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork'].includes(e.id))
 }
-$('project').onclick = () => download('sonifier.json', JSON.stringify({
+const projectState = () => ({
     version: 1,
+    view,
+    sounds: { ...sounds, [view]: takeSound() },
     marks,
     raw,
     label,
@@ -45,32 +47,39 @@ $('project').onclick = () => download('sonifier.json', JSON.stringify({
         name,
         ...rest
     }) => rest)
-}), 'application/json');
+});
+$('project').onclick = () => download('sonifier.json', JSON.stringify(projectState()), 'application/json');
+
+function openProject(x) {
+    if (x?.version !== 1 || !Array.isArray(x.rows) || !x.rows.every(r => instruments.includes(r.sound) && roles.includes(r.role) && ['octave', 'level', 'pan'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 100)) || !Object.entries(x.map).every(([k, n]) => /^[A-Z]$/.test(k) && Number.isInteger(n) && n >= -1 && n < 120)) throw Error('Invalid project');
+    // Files saved before the two views had their own sound carry no view.
+    let home = ['music', 'science'].includes(x.view) ? x.view : x.settings.mode === 'Arranged' ? 'music' : bioModes.includes(x.settings.mode) ? 'science' : view;
+    setView(home, false);
+    $('type').value = x.settings.type;
+    load(x.raw, String(x.label));
+    preset(styles.findIndex(s => s[0] === x.settings.style));
+    controls().forEach(e => {
+        if (x.settings[e.id] != null) putControl(e, x.settings[e.id])
+    });
+    let other = home === 'music' ? 'science' : 'music';
+    if (x.sounds?.[other]) sounds[other] = x.sounds[other];
+    rows.forEach((r, i) => {
+        for (let k of ['sound', 'role', 'level', 'mute', 'solo', 'octave', 'pan']) r[k] = x.rows[i][k]
+    });
+    marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);
+    map = x.map;
+    $('variants').value = x.variantText;
+    variants();
+    renderMap();
+    mixer();
+    $('from').value = x.A + 1;
+    $('to').value = x.B + 1;
+    range();
+    setView(home)
+}
 $('restore').onchange = async function() {
     try {
-        let x = JSON.parse(await this.files[0].text());
-        if (x.version !== 1 || !Array.isArray(x.rows) || !x.rows.every(r => instruments.includes(r.sound) && roles.includes(r.role) && ['octave', 'level', 'pan'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 100)) || !Object.entries(x.map).every(([k, n]) => /^[A-Z]$/.test(k) && Number.isInteger(n) && n >= -1 && n < 120)) throw Error('Invalid project');
-        $('type').value = x.settings.type;
-        load(x.raw, String(x.label));
-        preset(styles.findIndex(s => s[0] === x.settings.style));
-        controls().forEach(e => {
-            let v = x.settings[e.id];
-            if (v == null) return;
-            if (e.type === 'checkbox') e.checked = !!v;
-            else if (e.tagName !== 'SELECT' || Array.from(e.options).some(o => o.value === v)) e.value = v
-        });
-        rows.forEach((r, i) => {
-            for (let k of ['sound', 'role', 'level', 'mute', 'solo', 'octave', 'pan']) r[k] = x.rows[i][k]
-        });
-        marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);
-        map = x.map;
-        $('variants').value = x.variantText;
-        variants();
-        renderMap();
-        mixer();
-        $('from').value = x.A + 1;
-        $('to').value = x.B + 1;
-        range();
+        openProject(JSON.parse(await this.files[0].text()));
         tell('Project restored')
     } catch (e) {
         tell(e.message)

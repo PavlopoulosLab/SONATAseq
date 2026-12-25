@@ -88,6 +88,10 @@ $('load').onclick = () => {
     }
 };
 $('clear').onclick = () => $('input').value = '';
+// Examples set the alphabet menu too, so new text returns it to what the visitor last chose.
+let chosenAlphabet = 'Auto';
+$('type').onchange = () => chosenAlphabet = val('type');
+$('input').oninput = () => $('type').value = chosenAlphabet;
 for (let [id, dest] of [
         ['fasta', 'input'],
         ['vcf', 'variants']
