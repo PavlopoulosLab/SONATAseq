@@ -2,7 +2,7 @@
 // Undo and redo for everything that shapes the sound or the analysis.
 const UNDO_LIMIT = 100,
     // Where the visitor is looking or listening, rather than what they made.
-    NOT_UNDONE = ['volume', 'loop', 'zoom', 'jump', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'shapeColor', 'shapeCamera', 'folds', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'trialSeed', 'bioRef'];
+    NOT_UNDONE = ['volume', 'loop', 'click', 'countIn', 'takeSound', 'takeFit', 'takeGrid', 'zoom', 'jump', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'shapeColor', 'shapeCamera', 'folds', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'trialSeed', 'bioRef'];
 let past = [],
     future = [],
     present = null,
@@ -10,17 +10,18 @@ let past = [],
 
 // Sequences are kept apart: they can be large, and steps that do not change them share one copy.
 function snapshot() {
-    const { raw, variantText, shapes, ...rest } = projectState();
+    const { raw, variantText, shapes, known, ...rest } = projectState();
     rest.settings = Object.fromEntries(Object.entries(rest.settings).filter(([id]) => !NOT_UNDONE.includes(id)));
-    return { raw, variantText, shapes, source, text: JSON.stringify(rest) }
+    return { raw, variantText, shapes, known, source, text: JSON.stringify(rest) }
 }
-const same = (a, b) => a.text === b.text && a.raw === b.raw && a.variantText === b.variantText && a.shapes === b.shapes;
+const same = (a, b) => a.text === b.text && a.raw === b.raw && a.variantText === b.variantText && a.shapes === b.shapes && a.known === b.known;
 
 // What changed between two steps, in the words used on screen.
 function changed(a, b) {
     if (a.raw !== b.raw) return 'Sequence';
     if (a.variantText !== b.variantText) return 'Variants';
     if (a.shapes !== b.shapes) return 'Structures';
+    if (a.known !== b.known) return 'Annotations';
     const x = JSON.parse(a.text),
         y = JSON.parse(b.text),
         differs = k => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
@@ -29,7 +30,7 @@ function changed(a, b) {
     if (ids.includes('style')) return 'Style';
     if (ids.includes('mode')) return 'Listening mode';
     if (ids.length) return PARAMETERS.find(p => p.id === ids[0])?.label ?? 'Settings';
-    return differs('A') || differs('B') ? 'Range' : differs('rows') ? 'Band mixer' : differs('map') ? 'Note map' : differs('marks') ? 'Bookmarks' : 'Settings'
+    return differs('A') || differs('B') ? 'Range' : differs('rows') ? 'Band mixer' : differs('map') ? 'Note map' : differs('take') ? 'Your part' : differs('marks') ? 'Bookmarks' : 'Settings'
 }
 
 function showUndo() {
@@ -71,7 +72,7 @@ function bringBack(state) {
         at = pos,
         draft = val('input') === raw ? null : val('input'),
         table = val('variants') === variantText ? null : val('variants');
-    openProject({ ...JSON.parse(state.text), raw: state.raw, variantText: state.variantText, shapes: state.shapes });
+    openProject({ ...JSON.parse(state.text), raw: state.raw, variantText: state.variantText, shapes: state.shapes, known: state.known });
     source = state.source;
     if (draft !== null) $('input').value = draft;
     if (table !== null) $('variants').value = table;

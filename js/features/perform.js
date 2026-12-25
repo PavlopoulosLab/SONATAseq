@@ -1,0 +1,173 @@
+'use strict';
+// Playing along: keys, a MIDI keyboard, and a part of your own that becomes notes of the piece.
+$('takeSound').innerHTML = opts(['Same as the first row', ...instruments.slice(0, -1)]);
+let recording = false;
+const held = new Map();
+let liveChain = null,
+    liveTimer;
+
+// Live keys share one sound path, which is dropped a while after the last one.
+function liveOut() {
+    liveChain ??= routing(ctx);
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(() => {
+        if (held.size) return liveOut();
+        liveChain?.vol.disconnect();
+        liveChain = null
+    }, 6000);
+    return liveChain
+}
+const liveSound = () => val('takeSound') === 'Same as the first row' ? rows[0]?.sound === 'Drums' ? 'Piano' : rows[0]?.sound ?? 'Piano' : val('takeSound');
+
+// The nearest note of the chosen key and palette. Of two that are equally near, the lower one.
+function fitKey(p) {
+    const allowed = new Set(scales[val('scale')].map(s => (s + names.indexOf(val('key'))) % 12));
+    for (let d = 0; d < 12; d++)
+        for (const q of [p - d, p + d])
+            if (allowed.has((q % 12 + 12) % 12)) return q;
+    return p
+}
+
+// Where the listener is in the piece, in columns. What is heard lags a little behind what is sent.
+const columnNow = () => (ctx.currentTime - (ctx.outputLatency || 0) - start) / timing().dt;
+
+async function holdKey(p, v = .8) {
+    if (held.has(p)) letKey(p);
+    const note = $('takeFit').checked ? fitKey(p) : p,
+        entry = { note, v, from: playing && ctx ? columnNow() : null };
+    held.set(p, entry);
+    await audio();
+    // The key may be up again before the browser lets sound start.
+    entry.gain = sound(liveOut(), { sound: liveSound(), p: note, l: 6, v, pan: 0 }, ctx.currentTime);
+    entry.keep = recording && playing;
+    light(note, 0, 250);
+    if (!held.has(p)) quiet(entry)
+}
+function quiet({ gain }) {
+    if (!gain) return;
+    gain.cancelScheduledValues(ctx.currentTime);
+    gain.setTargetAtTime(0, ctx.currentTime, .06)
+}
+function letKey(p) {
+    const entry = held.get(p);
+    if (!entry) return;
+    held.delete(p);
+    quiet(entry);
+    if (recording && playing && entry.from !== null) keepNote(entry.note, entry.v, entry.from, columnNow() - entry.from)
+}
+
+/* the part */
+let fresh = [];
+function keepNote(p, v, from, length) {
+    if (val('takeGrid') === 'On the beat grid') {
+        from = Math.round(from);
+        length = Math.max(1, Math.round(length))
+    }
+    // Pressed just before the first note means on it.
+    if (from < 0 && from > -1) from = 0;
+    if (from < 0 || from >= plan.length || fresh.length >= 5000) return;
+    fresh.push({ at: A + from, length: Math.max(.1, Math.min(64, length)), p, v: Math.round(v * 100) / 100, sound: liveSound() });
+    $('takeStatus').textContent = 'Recording. ' + fresh.length + (fresh.length === 1 ? ' note' : ' notes') + ' so far.'
+}
+function showTake() {
+    $('takeRecord').setAttribute('aria-pressed', String(recording));
+    $('takeRecord').textContent = recording ? '■ Stop recording' : '● Record what I play';
+    $('takeClear').disabled = !take.length
+}
+$('takeRecord').onclick = () => {
+    if (recording) return stop();
+    if (playing) silence();
+    recording = true;
+    fresh = [];
+    pos = A;
+    showTake();
+    $('takeStatus').textContent = 'Recording. Play the keys, or type A W S E D F T G Y H U J K. Press Stop when you are done.';
+    play().catch(e => tell(e.message))
+};
+$('takeClear').onclick = () => {
+    take = [];
+    $('takeStatus').textContent = 'Your part was deleted. Undo brings it back.';
+    refresh()
+};
+silenceListeners.push(() => {
+    if (!recording || !playing) return;
+    for (const p of [...held.keys()]) letKey(p);
+    recording = false;
+    const added = fresh;
+    fresh = [];
+    showTake();
+    $('takeStatus').textContent = added.length ? 'Your part is in the piece now. It plays with it, and goes into the score, WAV, MIDI and separate tracks.' : 'Nothing was played, so nothing was kept.';
+    if (added.length) Promise.resolve().then(() => {
+        take = [...take, ...added].sort((a, b) => a.at - b.at);
+        refresh()
+    })
+});
+const refreshBeforeTake = refresh;
+refresh = function() {
+    // A change of settings starts the music again, so it ends a recording first.
+    refreshBeforeTake();
+    showTake()
+};
+const loadBeforeTake = load;
+load = function(src, title) {
+    const kept = take;
+    take = [];
+    try {
+        loadBeforeTake(src, title)
+    } catch (e) {
+        take = kept;
+        throw e
+    }
+    $('takeStatus').textContent = ''
+};
+
+/* typed keys: held as long as the key is down */
+window.addEventListener('keydown', e => {
+    const note = TYPED[e.code];
+    if (!note || view !== 'music' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    holdKey(note)
+});
+window.addEventListener('keyup', e => {
+    if (TYPED[e.code]) letKey(TYPED[e.code])
+});
+window.addEventListener('blur', () => [...held.keys()].forEach(letKey));
+// Clicking or tapping a key holds it too. A screen reader sends only the click.
+let pressed = null;
+$('keys').addEventListener('pointerdown', e => {
+    const n = e.target.dataset?.note;
+    if (!n) return;
+    pressed = +n;
+    holdKey(pressed)
+});
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => {
+    if (pressed !== null) letKey(pressed);
+    pressed = null
+});
+
+/* a MIDI keyboard */
+function hearMidi({ data }) {
+    const [status, p, strength] = data,
+        kind = status & 0xf0;
+    if (kind === 0x90 && strength) holdKey(p, Math.max(.15, strength / 127));
+    else if (kind === 0x80 || kind === 0x90) letKey(p)
+}
+function listMidiInputs() {
+    const inputs = [...midiAccess.inputs.values()];
+    for (const i of inputs) i.onmidimessage = hearMidi;
+    $('takeStatus').textContent = inputs.length ? 'Listening to ' + inputs.map(i => i.name).join(', ') + '. Play a key to test it.' : 'No MIDI keyboard found. Plug one in and it will be picked up.'
+}
+$('midiIn').onclick = async () => {
+    if (!navigator.requestMIDIAccess) return $('takeStatus').textContent = 'This browser has no Web MIDI support. Try Chrome, Edge or Firefox, or use the keys of your computer.';
+    try {
+        midiAccess ??= await navigator.requestMIDIAccess();
+        midiAccess.onstatechange = () => {
+            listMidiInputs();
+            if (!$('midiOut').hidden) listMidiPorts()
+        };
+        listMidiInputs()
+    } catch {
+        $('takeStatus').textContent = 'MIDI access was not allowed. Change the site permission and try again.'
+    }
+};

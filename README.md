@@ -61,25 +61,31 @@ The bundled examples work without an internet connection. Fetching records and B
 **I am a musician**
 - Fifteen styles, a band mixer, rhythm and pattern editor, and frequency filters
 - Live score on a wavy five-line staff, and a three-octave keyboard that lights up
+- Studio effects: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
+- Play along on the piano, the computer keys or a MIDI keyboard, kept in key if you like, and record it as a part of the piece. Count-in and click track
 - Tempo by number or by name, and live MIDI output
-- Stereo WAV, MIDI and spectrogram export
-- A full score on real staves that follows the music, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
+- Stereo WAV, separate tracks in one ZIP, MIDI, spectrogram and video export
+- A full score on real staves that follows the music, on a dark or a light page, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
 - A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
 
 **I am a BioMedical Scientist**
 - Opens arranged, like the musician view. In the Direct listening mode, all sequences sound together, every letter plays its own note, in its own column, with no band or effects
+- An overview of the whole alignment in 8 seconds, then its conserved stretches one by one
+- Choice of the rows you hear, and a neighbor joining tree beside the alignment to hear one branch against another
+- Domains, sites, folds and disease variants from UniProt and AlphaMissense predictions, seen and heard, with any listed variant played beside the normal protein
+- Repeats by self-similarity, local rhythm by wavelets, rows compared as melodies, and three-base word signatures
 - Consensus share, Shannon entropy, low complexity, sequence periodicity
 - Single nucleotide variants from VCF, CSV or TSV
 - Note mappings from molecular properties: water affinity and residue size for proteins, purines and pyrimidines or base pairing for DNA and RNA
 - A fit score for any mapping, against BLOSUM62 (with a Mantel test) or transitions and transversions
-- Codon listening in one or all three reading frames, and nearest-neighbor helix stability
+- Codon listening in one or all three reading frames, with an instrument for each frame, start and stop cues and frames that fall silent after a stop codon (after Temple 2017), and nearest-neighbor helix stability
 - Two-sequence comparison: identity, difference list, one sequence per ear
 - An alignment viewer with nine protein and five nucleotide palettes (Clustal X, Zappo, Taylor, hydrophobicity, BLOSUM62, identity, color-blind safe), sequence logo, row sorting, motif search in PROSITE style and a full-window view
 - A folded map of the whole alignment along a Hilbert curve, with more folds for longer sequences, and with the start, the end, the visible part and the current column marked
 - One press to open NCBI BLAST with a chosen sequence filled in
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
 - Letter groups of your own for the group mappings, or the published ones of Dayhoff and Murphy
-- Protein structures from PDB or mmCIF files, or by PDB code or UniProt accession: superposed in 3D, with a marker that walks along each chain as the music plays. Solvent exposure or the distance from a reference structure can set loudness or roughness. A structure without an alignment plays its own sequence
+- Protein structures from PDB or mmCIF files, or by PDB code or UniProt accession: superposed in 3D, with a marker that walks along each chain as the music plays. Solvent exposure or the distance from a reference structure can set loudness or roughness, and exposure also pitch. A structure without an alignment plays its own sequence
 - Uncertain letters such as X, B, Z or N heard as a rougher tone
 - A user study kit: two tasks after Martin, Meagher and Barker (2021), three presentations in balanced order, scored answers, NASA TLX workload and a results table. You recruit the people
 - Print-ready figures (alignment, column profile, periodicity, notes, spectrogram): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
@@ -87,7 +93,8 @@ The bundled examples work without an internet connection. Fetching records and B
 
 **Everywhere**
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
-- 26 real proteins, DNA and RNA records to start from, with links to their sources
+- 34 examples to start from: single proteins, DNA and RNA, and alignments of several species, with links to their sources
+- Guided tours: hear the sickle cell change, or make a song from insulin. Two listening lessons on mutations
 - The sound scores shown before anything plays, if you want them
 - A choice of 25 instruments for each sequence
 - Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, RNAcentral, Ensembl orthologs)
@@ -161,7 +168,7 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 | `index.html`, `studio.html`, `explore.html`, `help.html` | The four pages |
 | `js/core/` | Pure logic with tests in `tests/` |
 | `js/studio/` | Alignment model, music planner, synth, drawings, exports |
-| `js/features/` | Views, keyboard, score, MIDI, drag and drop, comparison, note mapping, sharing, sheet music, figures, autosave, undo |
+| `js/features/` | Views, keyboard, playing along, video, tours, score, MIDI, drag and drop, comparison, note mapping, sharing, sheet music, figures, autosave, undo |
 | `js/data/` | Bundled public records and help topics |
 | `css/`, `assets/` | Themes and logo |
 | `tools/make_logo.py` | Traces `tools/logo-source.webp` into the logo SVG files (needs Pillow) |
@@ -174,6 +181,10 @@ Protein records from [UniProtKB](https://www.uniprot.org/help/license) (CC BY 4.
 Palette rules: Clustal X as documented by Jalview, Taylor (1997), hydropathy from Kyte and Doolittle (1982), color-blind safe set by Okabe and Ito.
 
 Property values: BLOSUM62 (Henikoff and Henikoff 1992), residue volumes (Zamyatnin 1972, via IMGT), DNA stacking energies (SantaLucia 1998, unified set) and RNA stacking energies (Xia et al. 1998, from the Turner 2004 table of the Nearest Neighbor Database).
+
+Annotations come from UniProtKB, and predicted effects from AlphaMissense (Cheng et al. 2023, [doi:10.1126/science.adg7492](https://doi.org/10.1126/science.adg7492)) through the AlphaFold Protein Structure Database, when you ask for them. AlphaMissense Copyright (2023) DeepMind Technologies Limited, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A shortened beta globin entry with predictions for three positions is bundled for the tour.
+
+Ideas for sound: reading frames, cues and the mutation lessons after Temple (2017, [doi:10.1186/s12859-017-1632-x](https://doi.org/10.1186/s12859-017-1632-x)), fold as note length and loudness after Yu and Buehler (2020, [doi:10.1063/1.5133026](https://doi.org/10.1063/1.5133026)), exposure as pitch after Bywater and Middleton (2016, [doi:10.1016/j.heliyon.2016.e00175](https://doi.org/10.1016/j.heliyon.2016.e00175)), and the word signature after Medina Rodríguez et al. (DNA Symphony, 2013). None of their program code is used, and they have not endorsed this app.
 
 Letter groups: Murphy, Wallqvist and Levy (2000) as listed in Biopython, and Dayhoff's six classes. Roughness near 70 Hz after Fastl and Zwicker. Workload: NASA Task Load Index (Hart and Staveland 1988).
 

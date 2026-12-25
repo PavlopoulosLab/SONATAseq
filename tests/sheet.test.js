@@ -178,3 +178,27 @@ test('the tempo can be typed or chosen by name, and stays inside its limits', ()
     run("($('tempo').value = 90, refresh(), 1)");
     assert.equal($('pace').value, '90')
 });
+
+test('the sheet can be a dark or a light page, follows the app at first, and prints on white', async () => {
+    const page = openStudio({ url: '?lib=7' }), { run, $, downloads } = page,
+        picture = () => decodeURIComponent($('sheetPage').src.split(',').slice(1).join(',')),
+        ground = () => /<rect width="100%" height="100%" fill="(#\w+)"/.exec(picture())[1].toLowerCase();
+    run("document.documentElement.dataset.theme = 'dark'; 1");
+    $('showSheet').click();
+    assert.equal(ground(), '#0f1d33');
+    assert.doesNotMatch(picture(), /="#(04121f|4a5d7c|ffffff)"/i, 'no dark ink on a dark page');
+    $('sheetColor').value = 'Light page';
+    $('sheetColor').onchange();
+    assert.equal(ground(), '#ffffff');
+    assert.match(picture(), /="#04121f"/);
+    $('sheetColor').value = 'Same as the app';
+    $('sheetColor').onchange();
+    run("document.documentElement.dataset.theme = 'light'; document.dispatchEvent(new CustomEvent('themechange')); 1");
+    assert.equal(ground(), '#ffffff');
+    $('sheetColor').value = 'Dark page';
+    $('sheetColor').onchange();
+    assert.equal(ground(), '#0f1d33');
+    assert.equal(openStudio({ url: '?lib=7', localStorage: page.localStorage }).$('sheetColor').value, 'Dark page', 'remembered');
+    assert.doesNotMatch(run('sessionText()'), /sheetColor/);
+    assert.deepEqual(run('engravedScore().page(0).items.map(i => i.fill).filter(Boolean)').filter(c => c === '#e6efff'), [], 'the PDF is made from the page as it was, in black ink')
+});

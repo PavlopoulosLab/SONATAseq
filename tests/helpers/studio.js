@@ -50,6 +50,8 @@ export function openStudio({ file = 'studio.html', confirm = () => true, url = '
             const value = vm.runInContext(code, page);
             return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
         },
+        // Puts something the browser would have into the page.
+        give: (name, value) => page[name] = value,
         // Runs what an onclick or onchange attribute would.
         fire: (type, event = {}) => (listeners[type] ?? []).forEach(f => f(event)),
         $: id => document.getElementById(id),

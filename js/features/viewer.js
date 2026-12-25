@@ -8,7 +8,8 @@ let colors = [],
     motifHits = [],
     motifCells = [],
     motifAsked = '',
-    paletteKind = null;
+    paletteKind = null,
+    treeRoom = 0;
 const LOGO = 58;
 
 // The palette color of a letter in a column. Kept, because drawing asks for thousands at a time.
@@ -26,7 +27,7 @@ function colorOf(letter, i) {
 function viewOrder() {
     const key = val('rowOrder') + val('ref');
     if (orderFor?.rows !== rows || orderFor.key !== key) {
-        order = SS.orderRows(rows, val('rowOrder'), num('ref'));
+        order = treeShown() ? SS.treeLeaves(rowTree()) : SS.orderRows(rows, val('rowOrder'), num('ref'));
         orderFor = { rows, key }
     }
     return order
@@ -69,9 +70,12 @@ function drawGrid(o, w) {
         different = val('letters') === 'Only differences',
         plain = val('palette') === 'Letters',
         [head, width] = surface('gridHead', 24 + (logo ? LOGO + 4 : 0)),
+        audible = rows.map(isHeard),
         [g] = surface('grid', 1 + rows.length * step),
         base = 24 + LOGO;
-    left = Math.min(158, width * .3);
+    treeRoom = treeRoomFor(width);
+    left = Math.min(158, width * .3) + treeRoom;
+    drawTree(g, treeRoom, step);
     const count = Math.max(1, Math.floor((width - left) / z));
     first = clamp(pos - Math.floor(count * .33), 0, Math.max(0, L - count));
     const end = viewEnd = Math.min(L, first + count),
@@ -80,7 +84,11 @@ function drawGrid(o, w) {
     o.lineWidth = 1;
     o.strokeRect(w * first / L + .5, .5, Math.max(3, w * (end - first) / L - 1), 52);
     if (logo) text(head, 'Logo, ' + SS.logoTop(kind).toFixed(1) + ' bits', 0, base - 4, P.label);
-    names.forEach((j, line) => text(g, (j === reference ? '◆ ' : '') + rows[j].name.slice(0, Math.floor(left / 7) - 3), 0, step * line + (small ? 11 : 15), j === reference ? teal : P.label));
+    names.forEach((j, line) => {
+        g.globalAlpha = audible[j] ? 1 : .45;
+        text(g, (j === reference ? '◆ ' : '') + rows[j].name.slice(0, Math.floor((left - treeRoom) / 7) - 3), treeRoom, step * line + (small ? 11 : 15), j === reference ? teal : P.label);
+        g.globalAlpha = 1
+    });
     for (let i = first; i < end; i++) {
         const c = cols[i],
             x = left + (i - first) * z;
@@ -98,7 +106,7 @@ function drawGrid(o, w) {
                 y = 1 + step * line,
                 same = different && j !== reference && a === c.ref && !gap(a),
                 color = same ? null : gap(a) ? P.gap : plain ? themed(a) : colorOf(a, i);
-            g.globalAlpha = i < A || i > B ? .25 : motifHits.length && !motifCells[j]?.has(i) ? .3 : r.mute ? .36 : 1;
+            g.globalAlpha = i < A || i > B ? .25 : motifHits.length && !motifCells[j]?.has(i) ? .3 : !audible[j] ? .36 : 1;
             if (color) rect(g, color, small ? x : x + 1, y, small ? z : z - 2, tall);
             if (!small) text(g, same ? '·' : a, x + z / 2 - 4, y + 15, same || !color ? P.label : gap(a) ? P.gaptext : plain ? P.celltext : SS.inkOn(color));
             if (!small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, plain || !color ? P.mark : SS.inkOn(color), x + 2, y + 18, z - 4, 2);
@@ -106,6 +114,7 @@ function drawGrid(o, w) {
             g.globalAlpha = 1
         })
     }
+    drawKnown();
     const here = cols[pos],
         name = rows[reference].name.slice(0, 40);
     $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way. ' + name + ': ' + (here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.');

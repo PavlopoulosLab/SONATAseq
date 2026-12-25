@@ -1,7 +1,7 @@
 'use strict';
 // Shows how well the current note map keeps similar letters close in sound.
 const plainMapping = () => {
-    for (const id of ['mapBy', 'bright', 'charge', 'rough', 'frame', 'shapeLoud', 'shapeRough', 'shapeFit']) $(id).selectedIndex = 0;
+    for (const id of ['mapBy', 'bright', 'charge', 'rough', 'frame', 'frameStop', 'frameVoices', 'shapeLoud', 'shapePitch', 'shapeRough', 'shapeFit']) $(id).selectedIndex = 0;
     $('shapeFar').value = 3;
     $('groups').value = SS.DEFAULT_GROUPS
 };
@@ -31,7 +31,7 @@ function showFit() {
         many = unsure.reduce((s, x) => s + counts[x], 0);
     $('roughNote').textContent = many ? many + ' uncertain letter' + (many > 1 ? 's' : '') + ': ' + unsure.map(x => x + ' ' + counts[x]).join(', ') : 'No uncertain letters in this sequence.';
     $('proteinSound').hidden = $('chargeSound').hidden = kind !== 'Protein' && val('mode') !== 'Codons';
-    $('codonSound').hidden = kind === 'Protein';
+    $('codonSound').hidden = $('stopSound').hidden = kind === 'Protein';
     if (page !== 5) return;
     const mode = val('mode'),
         shifted = mode === 'Arranged' ? 'This describes Direct mode. Arranged moves notes to fit the chords, so the score does not hold there.' : ['Direct', 'Differences', 'Consensus'].includes(mode) ? '' : 'The current listening mode does not play this note map.';

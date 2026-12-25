@@ -26,12 +26,32 @@ const brightness = x => val('bright') === 'Residue size' ? SS.size(x) : undefine
     accent = x => val('charge') === 'Louder' && 'DEKR'.includes(x) ? 1.45 : 1;
 // How rough an uncertain letter sounds, or undefined for a plain note.
 const roughness = x => val('rough') === 'Rough tone' ? SS.uncertain(x, kind)?.depth : undefined;
+// How much of its loudness a column keeps when conservation is heard. Gaps count against it.
+const agreement = c => val('consLoud') === 'Conservation' && rows.length > 1 ? .12 + .88 * (c.share * c.n / rows.length) ** 2 : 1;
 const drumFor = x => [36, 38, 42, 45, 46, 49, 37][x.charCodeAt(0) % 7];
+
+const STOP_CUES = { TGA: 49, TAA: 52, TAG: 53 },
+    FRAME_VOICES = ['Piano', 'Guitar', 'Organ'];
+// A stop codon turns its reading frame off, and a start codon turns it on again (after Temple, 2017).
+function muteFrames(units) {
+    const how = val('frameStop');
+    if (how === 'Keep playing') return units;
+    let quiet = how === 'Silent until the first start codon' ? Infinity : 0;
+    return units.map(u => {
+        const starts = u.codon === 'ATG';
+        if (starts && how !== 'Silent for 10 codons') quiet = 0;
+        const silent = quiet > 0;
+        if (quiet) quiet--;
+        if (u.aa === '*' && !silent) quiet = how === 'Silent for 10 codons' ? 10 : Infinity;
+        // The cues sound whether or not the frame does, as in the original.
+        return { ...u, silent, cue: starts ? 40 : u.aa === '*' ? STOP_CUES[u.codon] ?? 49 : null }
+    })
+}
 
 // One entry per codon or base step of a row, by the column where it starts.
 function baseUnits(seq, mode) {
     const frames = mode === 'Codons' ? val('frame') === 'All three' ? [0, 1, 2] : [+val('frame') - 1] : null,
-        units = frames ? frames.flatMap(f => SS.codons(seq, f).map(u => ({ ...u, pan: frames.length > 1 ? [-.8, 0, .8][f] : null }))) : SS.helixSteps(seq, kind);
+        units = frames ? frames.flatMap(f => muteFrames(SS.codons(seq, f)).map(u => ({ ...u, voice: val('frameVoices') === 'Piano, guitar and organ' ? FRAME_VOICES[f] : null, pan: frames.length > 1 ? [-.8, 0, .8][f] : null }))) : SS.helixSteps(seq, kind);
     return new Map(units.map(u => [u.i, u]))
 }
 
@@ -103,6 +123,7 @@ function prepare() {
             if (ct > 510000) throw Error('Too many notes. Select a smaller range or reduce active tracks.')
         }
         if (bell && c.v.length) add('Bells', 88, .16, bell * .5, 0, 'Marker');
+        for (const p of knownMarks(i)) add('Bells', p, .3, .4, 0, 'Marker');
         if (studyID >= 0) {
             researchNotes(c, studyID, selected, add, du);
             continue
@@ -114,10 +135,12 @@ function prepare() {
                     shift = oct + 12 * r.octave,
                     pan = u?.pan ?? r.pan / 100;
                 if (!u || !Array.from(u.codon ?? u.step).every(x => inShare(kind === 'RNA' && x === 'T' ? 'U' : x))) return;
+                if (u.cue) add('Drums', u.cue, .13, v * .8, 0, u.aa === '*' ? 'Stop codon' : 'Start codon');
+                if (u.silent || u.cue && u.aa === '*') return;
                 if (mode === 'Helix stability') {
                     if (u.strength !== null) add(r.sound, r.sound === 'Drums' ? drumFor(u.step) : 48 + 24 * u.strength + shift, du * gate, v, pan, 'Step ' + u.step)
                 } else if (u.aa === '*') add('Drums', 37, .13, v, pan, 'Stop codon');
-                else if (u.aa) add(r.sound, r.sound === 'Drums' ? drumFor(u.aa) : residueNotes[u.aa] + shift, 3 * du * gate, v * accent(u.aa), pan, 'Codon ' + u.aa, brightness(u.aa))
+                else if (u.aa) add(u.voice ?? r.sound, !u.voice && r.sound === 'Drums' ? drumFor(u.aa) : residueNotes[u.aa] + shift, 3 * du * gate, v * accent(u.aa), pan, 'Codon ' + u.aa, brightness(u.aa))
             });
             continue
         }
@@ -130,6 +153,7 @@ function prepare() {
             continue
         }
         let main = 0;
+        const fold = foldNote(i);
         for (let [r, k] of selected) {
             let x = r.seq[i];
             if (!allowed(x) || mode === 'Differences' && (gap(c.ref) || x === c.ref)) continue;
@@ -162,8 +186,14 @@ function prepare() {
                 v *= lead ? 1 : .68;
                 main++
             }
+            const effect = knownRoughness(k, i);
+            if (fold) {
+                l *= fold.length;
+                v *= fold.level
+            }
             if (!arr) v /= Math.sqrt(Math.max(1, selected.length / 2));
-            add(r.sound, r.sound === 'Drums' ? drumFor(x) : p + oct + 12 * r.octave, l, (kind === 'Protein' ? v * accent(x) : v) * shapeLoudness(k, i), r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' ? brightness(x) : undefined, shapeRoughness(k, i))
+            const shaped = arr ? null : shapePitch(k, i);
+            add(r.sound, r.sound === 'Drums' ? drumFor(x) : shaped ?? p + oct + 12 * r.octave, l, (kind === 'Protein' ? v * accent(x) : v) * shapeLoudness(k, i) * knownLoudness(i) * agreement(c), r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' ? brightness(x) : undefined, effect === null ? shapeRoughness(k, i) : effect)
         }
         if (!arr || form === 'Rows only' || solo || !c.n || !selected.length) continue;
         let u = Math.floor(phase * 8),
@@ -187,6 +217,13 @@ function prepare() {
             if (j % phrase === phrase - 2) drum(45, .69)
         }
     }
+    // Your own part, kept in columns of the alignment so that it follows the tempo.
+    for (const n of take) {
+        const i = Math.floor(n.at);
+        if (i < A || i > B) continue;
+        plan[i - A].a.push({ sound: n.sound, p: n.p, l: Math.max(.025, n.length * dt), v: n.v * .8, pan: 0, src: 'You', at: (n.at - A) * dt, i });
+        ct++
+    }
     $('length').textContent = len + ' columns · ' + (len * dt).toFixed(1) + ' s · ' + ct.toLocaleString() + ' events';
     $('patternHint').textContent = ticks + ' columns per bar · ' + (dt * 1000).toFixed(0) + ' ms per column before swing. Column durations fit the chosen meter.';
     $('pattern').innerHTML = Array.from({
@@ -197,6 +234,10 @@ function prepare() {
         return names[degree(y) % 12] + (degree(y + 2) - degree(y) === 3 ? 'm' : '')
     }).join('  →  ') + '. Click beat buttons under Rhythm & stops to insert rests.' : 'The band is off in this mode. Row notes follow the mapping rules in Guide.';
 }
+
+// What the visitor played along: [{ at, length, p, v, sound }], in columns. Replaced, never changed.
+let take = [];
+const safeTake = list => (Array.isArray(list) ? list : []).filter(n => n && Number.isFinite(n.at) && n.at >= 0 && n.at < L && n.length > 0 && n.length <= 64 && Number.isInteger(n.p) && n.p >= 12 && n.p <= 119 && n.v > 0 && n.v <= 1 && n.sound !== 'Drums' && instruments.includes(n.sound)).slice(0, 5000).map(({ at, length, p, v, sound }) => ({ at, length, p, v, sound }));
 
 function toggleBeat(i) {
     let pat = patterns[$('mask').selectedIndex] || val('custom') || 'x',

@@ -149,9 +149,9 @@ td button { padding: 4px 8px; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 5px 0 12px; }
 
 /* what each view leaves out */
-body[data-view=science] :is(#stage, #desc, .music-only), body[data-view=music] :is(#soundNote, #info, .science-only) { display: none; }
+body[data-view=science] :is(#notes, #stage, #desc, .music-only), body[data-view=music] :is(#soundNote, #info, .science-only) { display: none; }
 
-/* performance stage (Music view) */
+/* the notes and the piano (musician view) */
 #score { height: 230px; background: var(--cv-bg); }
 #keys { position: relative; height: 112px; margin-top: 10px; user-select: none; touch-action: manipulation; }
 #keys button { position: absolute; top: 0; padding: 0 0 6px; border: 1px solid #8a99b3; border-radius: 0 0 6px 6px;
@@ -285,7 +285,8 @@ body:has(#manual[open]) { overflow: hidden; }
     #hero .stats { gap: 0 14px; }
     #aligncard h2 ~ :is(.helpTopic, .figureLink, .badge), #trackKey { display: none; }
     #place { font-size: 15px; }
-    #stage .views { flex: 1 0 100%; }
+    #notes .views { flex: 1 0 100%; }
+    #pace { flex: 1 1 90px; width: 90px; }
     #explorerLink { order: 1; padding-inline: 10px; }
     .card, details { padding: 12px; }
     .dock { gap: 6px; padding: 8px 3%; }
@@ -348,7 +349,7 @@ body:has(#manual[open]) { overflow: hidden; }
     #manualBottom span { display: none; }
 }
 
-#stage summary h3, #forecastBox summary h3 { display: inline; }
+#notes summary h2, #stage summary h3, #forecastBox summary h3 { display: inline; }
 
 /* Each letter in its own color; the bar underneath rises with its pitch. */
 #map .row { position: relative; overflow: hidden; padding: 8px 8px 13px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--letter) 55%, var(--line)); background: color-mix(in srgb, var(--letter) 20%, var(--surface)); }
@@ -385,8 +386,10 @@ body:has(#manual[open]) { overflow: hidden; }
 #paletteTable { overflow-x: auto; }
 #paletteTable table { margin-top: 14px; }
 
-/* Sheet music stays black on white in both themes, like paper. */
+/* The sheet is a light or a dark page, as chosen beside it. The PDF is always black on white. */
 #sheetScroll { max-height: 620px; overflow: auto; border-radius: 6px; background: #fff; border: 1px solid var(--line); }
+#sheetScroll.night { background: #0f1d33; }
+#sheetScroll.night #sheetCursor { background: #ffab6b; }
 #sheetPaper { position: relative; min-width: 640px; max-width: 1000px; margin: auto; }
 #sheetPage { display: block; width: 100%; height: auto; }
 #sheetCursor { position: absolute; width: 3px; margin-left: -1px; border-radius: 2px; background: #d9480f; opacity: .75; pointer-events: none; }
@@ -432,3 +435,34 @@ body:has(#manual[open]) { overflow: hidden; }
 #shapeStage, #shapeTable { margin: 12px 0; }
 /* once structures are in, the picture matters more than how to load them */
 #p10:has(#shapeHas:not([hidden])) > section:first-child p:not(#shapeMsg) { display: none; }
+
+/* Rows you hear */
+#hearNow { color: var(--muted); font-weight: 400; }
+#hearList { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; max-height: 260px; overflow: auto; margin-top: 8px; }
+#hearList label { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 2px; color: var(--text); }
+#hearList label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#library h4 { margin: 14px 0 6px; font-size: 15px; color: var(--muted); }
+
+/* Annotations */
+#knownLanes { display: block; width: 100%; }
+#knownLanes[hidden] { display: none; }
+#knownAll { width: 100%; cursor: pointer; margin-top: 8px; }
+#knownNow { margin: 6px 0 0; min-height: 1.4em; }
+
+/* Repeats and melody */
+#repeatSplit { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 18px; margin-top: 10px; }
+#repeatSplit canvas { width: 100%; max-width: 360px; }
+#rhythmMap, #wordMap { width: 100%; }
+#branch { max-width: min(420px, 100%); }
+@media (max-width: 760px) { #repeatSplit { grid-template-columns: minmax(0, 1fr); } }
+
+/* Tour and video: small panels above the transport */
+#tour, #videoBar { position: fixed; z-index: 30; right: 16px; bottom: calc(var(--bar, 70px) + 14px); width: min(440px, calc(100vw - 32px)); padding: 16px 18px; background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 12px 40px rgb(0 0 0 / .4); }
+#tour[hidden], #videoBar[hidden] { display: none; }
+#tour h2 { margin: 0; font-size: 18px; outline: none; }
+#tour p { margin: 10px 0 12px; font-size: 16px; line-height: 1.5; color: var(--text); }
+#tourCount { color: var(--muted); }
+#videoBar progress { width: 100%; margin: 10px 0; }
+#pianoBox h3 { margin: 16px 0 6px; }
+#takeRecord[aria-pressed="true"] { border-color: var(--cv-snv); }
+@media (max-width: 760px) { #tour, #videoBar { left: 8px; right: 8px; width: auto; padding: 12px 14px; } #tour p { font-size: 15px; margin: 6px 0 8px; } }

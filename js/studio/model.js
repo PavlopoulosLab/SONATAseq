@@ -182,6 +182,9 @@ function mixer() {
     })]))
 }
 
+// Whether the mixer lets a row through.
+const isHeard = (r, _, all = rows) => !r.mute && r.level > 0 && (r.solo || !all.some(x => x.solo));
+
 function edit(i, k, e) {
     rows[i][k] = e.type === 'checkbox' ? e.checked : ['level', 'pan', 'octave'].includes(k) ? +e.value : e.value;
     refresh()
@@ -247,6 +250,7 @@ function presetValues(i) {
         sound2: i === 6 ? 'Electronic' : [2, 4, 7].includes(i) ? 'Soft brushes' : 'Studio kit',
         accent: 0,
         stops: '',
+        ...anal ? Object.fromEntries(FX.map(id => [id, 0])) : {},
         prog: $('prog').options[Math.max(0, progressions.indexOf(pr))].value
     }
 }

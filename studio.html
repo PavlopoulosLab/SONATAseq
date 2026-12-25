@@ -40,7 +40,7 @@
 <noscript><p style="padding:20px">The studio needs JavaScript to play and analyse sequences.</p></noscript>
 <main>
 <section id="hero">
-  <div class="row compact"><div><h2 id="dataLabel"></h2><div class="stats" id="stats"></div></div><div class="push row" role="group" aria-label="Choose a sequence"><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="variantsOpen" aria-expanded="false" aria-controls="variantsBox">Variants</button></div></div>
+  <div class="row compact"><div><h2 id="dataLabel"></h2><div class="stats" id="stats"></div></div><div class="push row" role="group" aria-label="Choose a sequence"><button id="tourOpen">Take a tour</button><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="variantsOpen" aria-expanded="false" aria-controls="variantsBox">Variants</button></div></div>
   <details id="library" name="source">
     <summary>Browse library</summary>
     <hr>
@@ -66,17 +66,49 @@
   <div id="variantTable" class="scroll"></div>
   </details>
 </section>
+<div id="notes" role="group" aria-label="Live score">
+  <details id="scoreBox" open><summary><h2>Live score</h2></summary>
+  <div class="row compact"><div class="views" role="group" aria-label="How to show the score"><button id="showMoving" aria-pressed="true">Moving notes</button><button id="showSheet" aria-pressed="false">Sheet music</button></div><label>Tempo <input type="number" id="bpm" min="40" max="320" step="1" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select></div>
+  <p id="midiStatus" role="status"></p>
+  <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
+  <div id="sheetView" hidden>
+    <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button><span class="push"></span><label>Page <select id="sheetColor" title="The PDF is always black on white, for printing"><option>Same as the app</option><option>Light page</option><option>Dark page</option></select></label></div>
+    <div id="sheetScroll" tabindex="0" role="group" aria-label="Sheet music"><div id="sheetPaper"><img id="sheetPage" alt=""><div id="sheetCursor" hidden></div></div></div>
+  </div>
+  <p id="scoreNote"></p>
+  <details id="scoreMore" class="fold"><summary>Save the score or connect MIDI</summary><div class="row compact"><button id="sheetPdf">Save score as PDF</button><button id="sheet" title="Saves MusicXML for MuseScore, Sibelius, Finale and Dorico">Save for notation programs</button><button id="midiConnect">Connect MIDI</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
+  </details>
+  </details>
+</div>
 <section id="aligncard" class="card">
   <div class="row compact"><h2>Alignment</h2><span id="alphabet" class="badge"></span><span class="push"></span><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
   <canvas id="overview" height="53"></canvas>
   <div class="row" id="where"><p id="place"></p><p id="trackKey"><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy <span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV</p></div>
-  <div id="gridBox"><canvas id="gridHead"></canvas><canvas id="grid"></canvas></div>
+  <div id="gridBox"><canvas id="gridHead"></canvas><canvas id="knownLanes" role="img" aria-label="Known biology of the letters shown" hidden></canvas><canvas id="grid"></canvas></div>
   <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
+  <p id="knownNow" hidden></p>
   <p id="paletteKey"></p>
+  <details id="glideBox" class="fold"><summary>Overview and conserved stretches</summary>
+  <p>One gliding tone, from left to right. High means that the rows agree, low that they differ. Then listen to the stretches they share.</p>
+  <div class="row compact"><button id="glide">▶︎ Hear it all in 8 seconds</button></div>
+  <div id="glideList"></div>
+  </details>
+  <details id="hearBox" class="fold"><summary>Rows you hear <span id="hearNow"></span></summary>
+  <div class="row compact"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><span class="hint">Clear a box to silence that sequence. You can also click its name beside the letters.</span></div>
+  <div id="hearList" role="group" aria-label="Rows you hear"></div>
+  </details>
+  <details id="treeBox" class="fold"><summary>Tree of the rows</summary>
+  <p id="treeNote"></p>
+  <div id="treeWorks">
+  <div class="row compact"><button id="treeShow">Show beside the alignment</button><button id="newick">Save tree (Newick)</button></div>
+  <div class="row compact"><label>Branch <select id="branch"></select></label><button id="branchOnly">Hear only this branch</button><button id="branchRest">Hear the others</button><button id="branchSides">Branch left, others right</button><button id="branchBack">Restore mix</button></div>
+  <p class="hint">Click a branching point in the tree to hear the rows below it. Built by neighbor joining from the share of different letters, and rooted in the middle. It has no support values, so use a phylogenetics program for conclusions about evolution.</p>
+  </div>
+  </details>
   <details id="toolsBox" class="fold"><summary>Alignment tools: find, colors, range, BLAST</summary>
   <div id="viewerTools">
     <div class="toolset" role="group" aria-label="Find"><h3>Find</h3><div class="row compact"><label>Jump to <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button><span class="pair"><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button></span><span id="motifInfo" class="hint" role="status"></span></div></div>
-    <div class="toolset" role="group" aria-label="Look"><h3>Look</h3><div class="row compact"><label>Colors <select id="palette"></select></label><label>Show <select id="letters"><option>All letters</option><option>Only differences</option></select></label><label>Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option></select></label><label><input id="logo" type="checkbox"> Sequence logo</label></div></div>
+    <div class="toolset" role="group" aria-label="Look"><h3>Look</h3><div class="row compact"><label>Colors <select id="palette"></select></label><label>Show <select id="letters"><option>All letters</option><option>Only differences</option></select></label><label>Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label><input id="logo" type="checkbox"> Sequence logo</label></div></div>
     <div class="toolset" role="group" aria-label="Range"><h3>Range</h3><div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button></div></div>
     <div class="toolset" role="group" aria-label="Send to"><h3>Send to</h3><div class="row compact"><a id="toExplorer" href="explore.html?from=studio" title="Explore this alignment by keyboard, screen reader and sound">Explorer</a><button id="blast">BLAST at NCBI</button></div></div>
   </div>
@@ -101,22 +133,14 @@
   <details><summary>How the forecast is calculated</summary><p>In key is the share of the sound that fits one major key or its relative minor. The key that fits best is found first. No note is out of tune: these are notes that do not belong to the key.</p><p>Harmony rates every pair of notes that overlap with a published index of tonal consonance (Huron, 1994). Fifths and thirds rate high, semitones lowest. A level of 100 is as consonant as a major chord.</p><p>Melody rewards small moves from note to note. Moves up to a major third count in full, moves of an octave or more count as nothing.</p><p>Each one is counted up from what random notes would get, and the score is their average. Equal weights are our choice.</p><p>The forecast measures how smooth the sound is by the habits of Western tonal music. It does not measure beauty: blues, whole tone and chromatic palettes score lower on purpose, and tension can be what you want. It also says nothing about how well the sound carries the data. For that, see the fit score in Note map.</p></details>
 </details>
 </section>
-<div id="stage" role="group" aria-label="Live score and keyboard">
-  <details id="scoreBox" open><summary><h3>Live score</h3></summary>
-  <div class="row compact"><div class="views" role="group" aria-label="How to show the score"><button id="showMoving" aria-pressed="true">Moving notes</button><button id="showSheet" aria-pressed="false">Sheet music</button></div><label>Tempo <input type="number" id="bpm" min="40" max="320" step="1" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select></div>
-  <p id="midiStatus" role="status"></p>
-  <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
-  <div id="sheetView" hidden>
-    <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button></div>
-    <div id="sheetScroll" tabindex="0" role="group" aria-label="Sheet music"><div id="sheetPaper"><img id="sheetPage" alt=""><div id="sheetCursor" hidden></div></div></div>
-  </div>
-  <p id="scoreNote"></p>
-  <details id="scoreMore" class="fold"><summary>Save the score or connect MIDI</summary><div class="row compact"><button id="sheetPdf">Save score as PDF</button><button id="sheet" title="Saves MusicXML for MuseScore, Sibelius, Finale and Dorico">Save for notation programs</button><button id="midiConnect">Connect MIDI</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
-  </details>
-  </details>
+<div id="stage" role="group" aria-label="Keyboard">
   <details id="pianoBox" open><summary><h3>Piano</h3></summary>
   <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>
   <p><span class="mouse-only">Click the keys or type A W S E D F T G Y H U J K.</span><span class="touch-only">Tap the keys. Swipe them sideways for lower and higher notes.</span> Keys light up as the sequence plays.</p>
+  <h3>Play along</h3>
+  <div class="row compact"><button id="takeRecord" aria-pressed="false">● Record what I play</button><button id="takeClear" disabled>Delete my part</button><button id="midiIn">Connect a MIDI keyboard</button></div>
+  <div class="row compact"><label>Your instrument <select id="takeSound"></select></label><label><input type="checkbox" id="takeFit" checked> Keep me in key</label><label>Notes <select id="takeGrid"><option>As played</option><option>On the beat grid</option></select></label><label>Count-in <select id="countIn"><option>Off</option><option>1 bar</option><option>2 bars</option></select></label><label><input type="checkbox" id="click"> Click track</label></div>
+  <p id="takeStatus" role="status"></p>
   </details>
 </div>
 </div>
@@ -124,6 +148,10 @@
 </main>
 <div id="bar"><details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="engraving" role="group" aria-label="Saving the score" hidden><label for="engravingBar" id="engravingText"></label><progress id="engravingBar" value="0" max="1"></progress><button id="engravingStop">Cancel</button></div>
+<div id="videoBar" role="group" aria-label="Recording a video" hidden><label for="videoTime">Recording the video. Keep this tab in view.</label><progress id="videoTime" value="0" max="1"></progress><button id="videoStop">Stop and save</button></div>
+<section id="tour" aria-labelledby="tourTitle" hidden><div class="row compact"><h2 id="tourTitle" tabindex="-1"></h2><span class="push" id="tourCount"></span><button id="tourClose">Close</button></div><p id="tourText" role="status"></p><div class="row compact"><button id="tourBack">Back</button><button id="tourAgain">▶︎ Play this step</button><button class="primary" id="tourNext">Next</button></div></section>
+<dialog id="videoBox" aria-labelledby="videoTitle"><h2 id="videoTitle">Record a video</h2><p>The selected range plays once from the start while it is recorded, so it takes as long as the music. Keep this tab in view until it ends. The video is made in your browser and is not sent anywhere.</p><div class="fields"><label>Shape<select id="videoShape"><option>Wide, 16 by 9</option><option>Square</option><option>Tall, for phones</option></select></label></div><p id="videoStatus" role="status"></p><div class="row"><button class="primary" id="videoStart">● Start recording</button><button id="videoClose">Close</button></div></dialog>
+<dialog id="tourBox" aria-labelledby="tourBoxTitle"><h2 id="tourBoxTitle">Take a tour</h2><p>Each takes about a minute. Your own work comes back when you leave the tour.</p><div class="choices" id="tourList"></div><div class="row"><button id="tourNot">Close</button></div></dialog>
 <div id="notice" role="status"></div>
 <div id="dropZone" hidden>Drop an alignment, VCF, CSV, structure or session file</div>
 <dialog id="shareBox" aria-labelledby="shareTitle"><h2 id="shareTitle">Share these settings</h2><p id="shareCarries"></p><p id="shareLocal" class="warn">This address works only on this computer. Once the site is on a public server, links made there open for everyone.</p><label for="shareLink">Link</label><div class="row"><input id="shareLink" type="text" readonly><button class="primary" id="shareCopy">Copy link</button><button id="shareSend">Send</button></div><div id="qrBox"><canvas id="qr" role="img" aria-label="QR code of the link above"></canvas><div><p>Point a phone camera at the code to open the link.</p><button id="qrSave">Save code as PNG</button></div></div><p id="qrLong">With this many changes the link is too long for a code that phones can read. Use the link itself.</p><p id="shareDone" role="status"></p><div class="row"><button id="shareClose">Close</button></div></dialog>
@@ -152,12 +180,18 @@
 <script src="js/core/study.js"></script>
 <script src="js/core/structure.js"></script>
 <script src="js/core/walk.js"></script>
+<script src="js/core/annotations.js"></script>
+<script src="js/core/tree.js"></script>
+<script src="js/core/zip.js"></script>
+<script src="js/core/melody.js"></script>
 <script src="js/core/csv.js"></script>
 <script src="js/core/download.js"></script>
 <script src="js/studio/base.js"></script>
 <script src="js/studio/model.js"></script>
 <script src="js/studio/structure.js"></script>
+<script src="js/studio/known.js"></script>
 <script src="js/studio/music.js"></script>
+<script src="js/studio/effects.js"></script>
 <script src="js/studio/audio.js"></script>
 <script src="js/studio/views.js"></script>
 <script src="js/studio/export.js"></script>
@@ -179,6 +213,8 @@
 <script src="js/features/compare.js"></script>
 <script src="js/features/structure.js"></script>
 <script src="js/features/layout.js"></script>
+<script src="js/features/annotations.js"></script>
+<script src="js/features/melody.js"></script>
 <script src="js/features/share.js"></script>
 <script src="js/features/figures.js"></script>
 <script src="js/features/spectrogram.js"></script>
@@ -189,9 +225,17 @@
 <script src="js/studio/manual.js"></script>
 <script src="js/features/sheet.js"></script>
 <script src="js/features/viewer.js"></script>
+<script src="js/features/perform.js"></script>
+<script src="js/features/video.js"></script>
+<script src="js/features/glide.js"></script>
+<script src="js/features/lessons.js"></script>
+<script src="js/features/rows.js"></script>
+<script src="js/features/tree.js"></script>
 <script src="js/features/map.js"></script>
 <script src="js/features/structure3d.js"></script>
 <script src="js/features/blast.js"></script>
+<script src="js/data/tours.js"></script>
+<script src="js/features/tour.js"></script>
 <script src="js/features/boot.js"></script>
 </body>
 </html>

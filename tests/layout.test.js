@@ -34,9 +34,9 @@ test('loading an example closes its source', () => {
     assert.equal($('browse').getAttribute('aria-expanded'), 'false')
 });
 
-test('style, listening mode and the live score share the Listen card', () => {
+test('style, listening mode and the piano share the Listen panel', () => {
     const { run } = openStudio();
-    for (const id of ['style', 'mode', 'recommend', 'instruments', 'easy', 'stage', 'score', 'keys']) assert.ok(inside(run, 'listen', id), id)
+    for (const id of ['style', 'mode', 'recommend', 'instruments', 'easy', 'stage', 'keys']) assert.ok(inside(run, 'listen', id), id)
 });
 
 test('the sequences come first, then the tabs, then one panel', () => {
@@ -45,6 +45,22 @@ test('the sequences come first, then the tabs, then one panel', () => {
         places = ['hero', 'aligncard', 'tabs', 'panes', 'listen'].map(id => ids.indexOf(id));
     assert.deepEqual(places, [...places].sort((a, b) => a - b));
     assert.ok(ids.indexOf('gridBox') < ids.indexOf('viewerTools'), 'letters before their settings')
+});
+
+test('a musician sees the notes before the letters, whichever panel is open', () => {
+    const { run } = openStudio(),
+        ids = run("document.querySelectorAll('[id]').map(e => e.id)"),
+        places = ['hero', 'score', 'aligncard', 'tabs'].map(id => ids.indexOf(id));
+    assert.deepEqual(places, [...places].sort((a, b) => a - b));
+    assert.ok(!inside(run, 'panes', 'score'));
+    for (const i of run('VIEW_TABS.music')) assert.ok(run("(tab(" + i + "), globalThis.drawn = 0, surface = (real => (id, h) => (drawn += id === 'score', real(id, h)))(surface), drawScore(), drawn)") > 0, 'panel ' + i);
+    assert.equal(run("(setView('science'), globalThis.drawn = 0, drawScore(), drawn)"), 0, 'scientists start with the sequences')
+});
+
+test('Help on the live score shows it to a scientist too', () => {
+    const { run, $ } = openStudio({ url: '?lib=0&view=science' });
+    run("($('helpLaunch').onclick(), $('manualNav').onclick({ target: $('manualNav').querySelectorAll('button')[19] }), $('manualGo').onclick(), 1)");
+    assert.equal(run('view'), 'music')
 });
 
 test('both views open on Listen, and a link can still open any other panel', () => {
@@ -111,7 +127,7 @@ test('every tab has an icon and the group it belongs to', () => {
 
 test('Help opens the panel and the fold that hold its topic', () => {
     const { run, $ } = openStudio();
-    for (const [i, box] of [[19, 'stage'], [27, 'forecastBox']]) {
+    for (const [i, box] of [[19, 'notes'], [27, 'forecastBox']]) {
         run("(tab(4), setView('music'), 1)");
         run("($('helpLaunch').onclick(), $('manualNav').onclick({ target: $('manualNav').querySelectorAll('button')[" + i + "] }), $('manualGo').onclick(), 1)");
         assert.equal(run('pages[page]'), 'Listen', box)
@@ -133,14 +149,14 @@ test('panels are grouped by purpose, in the order the keyboard follows', () => {
     assert.deepEqual(groups(), [
         ['Play', 'Listen'],
         ['Shape the sound', 'Styles', 'Band mixer', 'Rhythm & stops', 'Sound & filters', 'Note map'],
-        ['Analyze', 'Structures'],
+        ['Analyze', 'Repeats & melody', 'Structures'],
         ['Save', 'Export'],
         ['Learn', 'Guide']
     ]);
     run("(setView('science'), 1)");
     assert.deepEqual(groups(), [
         ['Play', 'Listen'],
-        ['Analyze', 'Statistics', 'Compare', 'Structures', 'Research lab'],
+        ['Analyze', 'Statistics', 'Repeats & melody', 'Annotations', 'Compare', 'Structures', 'Research lab'],
         ['Shape the sound', 'Band mixer', 'Sound & filters', 'Note map'],
         ['Save', 'Export'],
         ['Learn', 'Guide']

@@ -18,7 +18,7 @@ $('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r
 $('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness', 'roughness'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3), e.rough?.toFixed(2)]));
 
 function controls() {
-    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'groupSet', 'shapeIds', 'shapeChain', 'gramFormat', 'gramDpi', 'gramColors', 'bpm', 'pace', 'blastPart', 'blastProgram'].includes(e.id) && !/^k(it|x)[A-Z]/.test(e.id))
+    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'groupSet', 'shapeIds', 'shapeChain', 'gramFormat', 'gramDpi', 'gramColors', 'bpm', 'pace', 'blastPart', 'blastProgram', 'knownIds', 'knownOf', 'melodyRow', 'branch', 'videoShape', 'sheetColor'].includes(e.id) && !/^k(it|x)[A-Z]/.test(e.id))
 }
 const projectState = () => ({
     version: 1,
@@ -37,7 +37,9 @@ const projectState = () => ({
         name,
         ...rest
     }) => rest),
-    shapes
+    shapes,
+    known,
+    take
 });
 
 // Everything needed to come back to this point. `summary` repeats the parameters in use for people to read.
@@ -76,6 +78,8 @@ function openProject(x) {
         Object.assign(r, { sound, role, octave: clamp(Math.round(octave), -3, 3), level: clamp(level, 0, 100), pan, mute: mute === true, solo: solo === true })
     });
     shapes = Array.isArray(x.shapes) ? rows.map((r, i) => SS.safeShape(x.shapes[i], Array.from(r.seq).filter(a => !gap(a)).length)) : [];
+    known = Array.isArray(x.known) ? rows.map((r, i) => SS.safeKnown(x.known[i], Array.from(r.seq).filter(a => !gap(a)).length)) : [];
+    take = safeTake(x.take);
     marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);
     map = SS.safeMap(x.map);
     $('variants').value = x.variantText;
@@ -214,13 +218,15 @@ function wavBytes(audio) {
     return b
 }
 // The selected range as sound, with the mix, effects and audio filter, plus a tail in seconds.
-async function renderRange(tail = 0) {
+// With `part`, only the notes it holds, as a track to mix elsewhere.
+async function renderRange(tail = 0, part = null) {
     const duration = plan.length * timing().dt,
-        ev = events();
+        ev = part ?? events();
     if (!ev.length) throw Error('Nothing sounds in this range.');
     if (duration > 180 || ev.length > 20000) throw Error('Choose a range under 180 seconds and 20,000 events.');
     const c = new OfflineAudioContext(2, Math.ceil(44100 * (duration + tail)), 44100),
-        o = routing(c);
+        o = routing(c, !part);
+    fade(o, 0, 0, duration, true);
     for (const e of ev) sound(o, e, e.at);
     return c.startRendering()
 }
@@ -229,8 +235,38 @@ $('wav').onclick = async function() {
     silence();
     $('progress').textContent = 'Rendering locally…';
     try {
-        download('sonataseq.wav', wavBytes(await renderRange(2)), 'audio/wav');
+        download('sonataseq.wav', wavBytes(await renderRange(soundTail())), 'audio/wav');
         $('progress').textContent = 'Stereo WAV ready · 44.1 kHz · 16 bit'
+    } catch (e) {
+        $('progress').textContent = e.message
+    } finally {
+        this.disabled = false
+    }
+};
+
+// One WAV per sequence and band player, all of the same length, so they line up in music software.
+const STEM_SECONDS = 900;
+$('stems').onclick = async function() {
+    const parts = new Map();
+    for (const e of events()) {
+        const id = scorePart(e);
+        parts.has(id) ? parts.get(id).push(e) : parts.set(id, [e])
+    }
+    const seconds = plan.length * timing().dt + soundTail();
+    if (seconds * parts.size > STEM_SECONDS) return $('progress').textContent = 'That is ' + parts.size + ' tracks of ' + Math.round(seconds) + ' seconds, which is more than the browser can hold. Choose a shorter range or fewer rows.';
+    this.disabled = true;
+    silence();
+    try {
+        const files = [];
+        for (const [id, list] of parts) {
+            $('progress').textContent = 'Rendering track ' + (files.length + 1) + ' of ' + parts.size + '…';
+            const row = /^Row (\d+)/.exec(id)?.[1],
+                name = String(files.length + 1).padStart(2, '0') + ' ' + (row ? rows[row - 1].name + ' ' + rows[row - 1].sound : { Harmony: 'Chords', Kit: 'Drums', Marker: 'Bells', You: 'Your part' }[id] ?? id);
+            files.push({ name: name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim().slice(0, 80) + '.wav', data: new Uint8Array(wavBytes(await renderRange(soundTail(), list))) })
+        }
+        if (!files.length) throw Error('Nothing sounds in this range.');
+        download('sonataseq-tracks.zip', new Blob(SS.zip(files), { type: 'application/zip' }), 'application/zip');
+        $('progress').textContent = files.length + ' tracks saved in one ZIP file. They all start together.'
     } catch (e) {
         $('progress').textContent = e.message
     } finally {

@@ -26,6 +26,14 @@ function shapeValue(what, j, i) {
 }
 const shapeShare = (what, value) => value === null ? null : what === 'Exposure' ? value : clamp(value / num('shapeFar'), 0, 1);
 
+// Buried is low and exposed is high (after Bywater and Middleton, 2016), on the notes of the chosen key.
+// Steps near zero are widened, because most residues inside a protein are nearly dry.
+function shapePitch(j, i) {
+    if (val('shapePitch') !== 'Exposure' || !shapes[j]) return null;
+    const e = shapeValue('Exposure', j, i);
+    return e === null ? null : fitKey(Math.round(36 + 60 * Math.log(1 + 9 * clamp(e, 0, 1)) / Math.log(10)))
+}
+
 const QUIETEST = .15;
 // How much of its loudness the letter in column i of row j keeps.
 function shapeLoudness(j, i) {

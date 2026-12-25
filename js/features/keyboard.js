@@ -30,7 +30,10 @@ const onBoard = p => {
         b.style.left = (black ? seen * step - step * .31 : seen * step) + '%';
         b.style.width = (black ? step * .62 : step) + '%';
         if (n % 12 === 0) b.textContent = pitch(n);
-        b.onclick = () => playKey(n);
+        // Pointer presses are held in perform.js. A click without one comes from a keyboard or a screen reader.
+        b.onclick = e => {
+            if (!e?.detail) playKey(n)
+        };
         $('keys').append(b);
         if (!black) seen++
     }
@@ -51,10 +54,11 @@ function light(p, delay, length) {
 
 async function playKey(p) {
     await audio();
+    if ($('takeFit').checked) p = fitKey(p);
+    if (recording && playing) keepNote(p, .8, columnNow(), .6 / timing().dt);
     const out = routing(ctx),
-        lead = rows[0]?.sound,
         note = {
-            sound: !lead || lead === 'Drums' ? 'Piano' : lead,
+            sound: liveSound(),
             p,
             l: .6,
             v: .9,
@@ -77,12 +81,4 @@ silenceListeners.push(() => {
     keyTimers.forEach(clearTimeout);
     keyTimers.clear();
     $('keys').querySelectorAll('.lit').forEach(k => k.classList.remove('lit'))
-});
-
-window.addEventListener('keydown', e => {
-    const note = TYPED[e.code];
-    if (!note || view !== 'music' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
-    e.preventDefault();
-    playKey(note)
 });

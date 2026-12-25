@@ -1,6 +1,6 @@
 'use strict';
 // Written music: shows and saves what plays as a real score, and folds the live score and the piano away.
-const BAND = ['Harmony', 'Bass', 'Kit', 'Marker'];
+const BAND = ['Harmony', 'Bass', 'Kit', 'Marker', 'You'];
 const scorePart = e => /^Row /.test(e.src) || BAND.includes(e.src) ? e.src : e.sound;
 
 function scoreData() {
@@ -55,10 +55,29 @@ refresh = function() {
     refreshBeforeSheet()
 };
 
+// Ink, soft ink and paper of a dark page. The score itself stays as it is, so the PDF prints in black on white.
+const SHEET_COLOR = 'ss-sheet-page',
+    NIGHT = { '#04121f': '#e6efff', '#4a5d7c': '#a7b9d8', '#ffffff': '#0f1d33' },
+    darkSheet = () => val('sheetColor') === 'Dark page' || val('sheetColor') === 'Same as the app' && document.documentElement.dataset.theme !== 'light',
+    inked = svg => darkSheet() ? svg.replace(/(fill|stroke)="(#[0-9a-f]{6})"/gi, (all, what, color) => what + '="' + (NIGHT[color.toLowerCase()] ?? color) + '"') : svg;
+{
+    const kept = stored('localStorage', SHEET_COLOR);
+    if (Array.from($('sheetColor').options).some(o => o.value === kept)) $('sheetColor').value = kept
+}
+const recolorSheet = () => {
+    if (sheetShown && shownPage >= 0) turnTo(shownPage)
+};
+$('sheetColor').onchange = () => {
+    storage('localStorage', s => s.setItem(SHEET_COLOR, val('sheetColor')));
+    recolorSheet()
+};
+document.addEventListener('themechange', recolorSheet);
+
 function turnTo(page) {
     const score = engravedScore();
     shownPage = clamp(page, 0, score.count - 1);
-    $('sheetPage').src = 'data:image/svg+xml,' + encodeURIComponent(SS.toSvg(score.page(shownPage)));
+    $('sheetPage').src = 'data:image/svg+xml,' + encodeURIComponent(inked(SS.toSvg(score.page(shownPage))));
+    $('sheetScroll').classList.toggle('night', darkSheet());
     $('sheetPage').alt = 'Sheet music of ' + label + ', page ' + (shownPage + 1) + ' of ' + score.count;
     $('pageNow').textContent = 'Page ' + (shownPage + 1) + ' of ' + score.count;
     $('pageBack').disabled = !shownPage;
@@ -152,7 +171,7 @@ $('pdfScore').onclick = $('sheetPdf').onclick = savePdf;
 
 // Lists the folds that are not as they are at first: these two start open, the others closed.
 const FOLDED = 'ss-folded';
-for (const id of ['scoreBox', 'pianoBox', 'toolsBox', 'scoreMore']) {
+for (const id of ['scoreBox', 'pianoBox', 'glideBox', 'hearBox', 'treeBox', 'toolsBox', 'scoreMore']) {
     const folded = () => (stored('localStorage', FOLDED) ?? '').split(' ').filter(Boolean);
     const atFirst = ['scoreBox', 'pianoBox'].includes(id);
     $(id).open = folded().includes(id) !== atFirst;

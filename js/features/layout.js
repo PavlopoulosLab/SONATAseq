@@ -50,7 +50,6 @@ tab = function(i, scroll) {
         row = $('tabs').getBoundingClientRect();
     $('tabs').scrollLeft += chosen.left + chosen.width / 2 - row.left - row.width / 2;
     if (i !== LISTEN || !cols.length) return;
-    drawScore();
     // The piano is wider than a phone. Start at middle C.
     if (!pianoPlaced) $('keysBox').scrollLeft = $('keysBox').scrollWidth / 3;
     pianoPlaced = true

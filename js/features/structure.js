@@ -9,7 +9,7 @@ const MAX_CODES = 12,
 $('p10').innerHTML = card('Protein structures', '<p>Add the structures of the proteins in this alignment, as PDB or mmCIF files. Each chain goes to the row with the same sequence. Files are read in your browser and are not sent anywhere.</p><div class="row compact"><label class="file">Choose structure files<input class="vh" type="file" id="shapeFiles" multiple accept=".pdb,.ent,.cif,.mmcif"></label><label>or get by code <input id="shapeIds" type="text" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="shapeIdsHint"></label><button id="shapeGet">Get structures</button><button id="shapeExample">Globin example</button></div><p class="hint" id="shapeIdsHint">PDB codes such as 1A3N, or UniProt accessions for AlphaFold models. Only the codes are sent, to rcsb.org or alphafold.ebi.ac.uk.</p><p id="shapeMsg" role="status"></p><div class="row compact" id="shapeAlone" hidden><label>Chain <select id="shapeChain"></select></label><button id="shapeLoad" hidden>Open this structure on its own</button></div>') +
     '<div id="shapeHas" hidden>' +
     card('Walk along the structure', '<div id="shapeStage"></div>') +
-    card('Hear the structure', '<p>Exposure is the share of a residue that water can touch. Distance is how far a residue lies from the reference residue in its column, once the structures are superposed.</p><div class="row"><button id="hearExposure">Hear exposure as loudness</button><button id="hearDistance">Hear distance as roughness</button></div>' + fields(field('shapeLoud', 'Loudness follows', SHAPE_KINDS, 0, 'Buried or near is quiet. Exposed or far is loud.'), field('shapeRough', 'Roughness follows', SHAPE_KINDS, 0, 'The more, the rougher. Uncertain letters then sound plain. MIDI does not carry roughness.'), field('shapeFar', 'Full effect at · Å', [1, 20, .5], 3, 'For distance.'), field('shapeFit', 'Positions', ['Superposed on the reference', 'As in the files'], 0, 'Choose the second if your files are already superposed.')) + '<p id="shapeWorks"></p>') +
+    card('Hear the structure', '<p>Exposure is the share of a residue that water can touch. Distance is how far a residue lies from the reference residue in its column, once the structures are superposed.</p><div class="row"><button id="hearExposure">Hear exposure as loudness</button><button id="hearDepth">Hear exposure as pitch</button><button id="hearDistance">Hear distance as roughness</button></div>' + fields(field('shapeLoud', 'Loudness follows', SHAPE_KINDS, 0, 'Buried or near is quiet. Exposed or far is loud.'), field('shapePitch', 'Pitch follows', ['Letters', 'Exposure'], 0, 'Buried is low and exposed is high. It replaces the letter notes, except in Arranged.'), field('shapeRough', 'Roughness follows', SHAPE_KINDS, 0, 'The more, the rougher. Uncertain letters then sound plain. MIDI does not carry roughness.'), field('shapeFar', 'Full effect at · Å', [1, 20, .5], 3, 'For distance.'), field('shapeFit', 'Positions', ['Superposed on the reference', 'As in the files'], 0, 'Choose the second if your files are already superposed.')) + '<p id="shapeWorks"></p>') +
     card('Measurements', '<div id="shapeTable" class="scroll"></div><div class="row">' + button('shapeCsv', 'Structure values CSV') + '</div><details><summary>How these are calculated</summary><p>Exposure is relative solvent accessibility. A water-sized ball of 1.4 Å is rolled over each chain (Shrake and Rupley, 1973), and the area it touches is divided by the largest area possible for that residue (Tien and others, 2013). Each chain is taken alone, without partner chains, ligands or water, so a surface that is hidden inside a complex counts as exposed. Buried here means under 20%.</p><p>Structures are superposed by least squares on the alpha carbons of all columns shared with the reference row. A large movement of one part, such as a hinge between domains, therefore spreads into the other parts. RMSD is the root mean square of the distances. Change the reference row under Variants.</p><p>A chain is accepted for a row when at least 95% of the letters agree. Residues that are missing from a structure are not measured, and their notes are left as they were. In AlphaFold models, stretches of low confidence have no reliable position.</p></details>') + '</div>';
 
 /* loading */
@@ -178,10 +178,18 @@ function hearShape(loud, rough, color) {
     putSound({ mode: 'Direct', ...PLAIN });
     $('shapeLoud').value = loud;
     $('shapeRough').value = rough;
+    $('shapePitch').value = 'Letters';
     $('shapeColor').value = color;
     refresh()
 }
 $('hearExposure').onclick = () => hearShape('Exposure', 'Nothing', 'Exposure');
+$('hearDepth').onclick = () => {
+    hearShape('Nothing', 'Nothing', 'Exposure');
+    $('shapePitch').value = 'Exposure';
+    // One melody at a time. Rows you hear brings the others back.
+    const j = shapes[num('ref')] ? num('ref') : shapes.findIndex(Boolean);
+    chooseRows([j])
+};
 $('hearDistance').onclick = () => hearShape('Nothing', 'Distance from reference', 'Distance from reference');
 
 /* what was measured */
@@ -204,7 +212,7 @@ function showShapes() {
         return [esc(r.name), esc(s.name), esc(s.chain), seen.length + ' of ' + s.exposure.length, j === ref ? 'Reference' : data.rmsd[j] === null ? 'NA' : data.rmsd[j].toFixed(2) + ' Å', far < 0 ? '' : jumpLink(far) + ' ' + angstroms(data.distance[j][far]), pct(seen.filter(x => x < .2).length / seen.length), '<button ' + act('dropShape', j) + ' aria-label="Remove the structure of row ' + (j + 1) + '">Remove</button>']
     }));
     const mode = val('mode'),
-        chosen = val('shapeLoud') !== 'Nothing' || val('shapeRough') !== 'Nothing',
+        chosen = val('shapeLoud') !== 'Nothing' || val('shapeRough') !== 'Nothing' || val('shapePitch') !== 'Letters',
         distance = [val('shapeLoud'), val('shapeRough')].includes(SHAPE_KINDS[2]);
     $('shapeWorks').textContent = (chosen && !ROW_MODES.includes(mode) ? 'The ' + mode + ' listening mode does not play single letters of each row, so the structure is not heard there. Choose Direct. ' : chosen && mode === 'Arranged' ? 'Arranged leaves notes out and moves them. Choose Direct to hear every residue. ' : '') + (distance && !shapes[ref] ? 'The reference row has no structure, so there are no distances. Choose another reference row under Variants. ' : '') + (distance && shapes.filter(Boolean).length < 2 ? 'Distance needs the structures of at least two rows.' : '');
     showColumn()

@@ -35,4 +35,9 @@ if (!restoreWork()) {
     openShareLink()
 }
 startUndo();
+{
+    const asked = Number(new URLSearchParams(location.search).get('tour') ?? 0);
+    // Not after a refresh: the visitor has already moved on. Earlier work comes back when the tour ends.
+    if (within(asked - 1, TOURS) && performance.getEntriesByType('navigation')[0]?.type !== 'reload') startTour(asked - 1)
+}
 window.addEventListener('hashchange', openShareLink);

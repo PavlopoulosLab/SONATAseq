@@ -39,32 +39,40 @@ const tones = {
 // The overtones of an instrument, made duller (0) or brighter (1). Without a value they are left alone.
 const overtones = (h, bright) => bright === undefined ? h : Array.from({ length: Math.max(8, h.length) }, (_, i) => (h[i] ?? 0) * (i + 1) ** (bright - 1) + (i ? .6 * bright / (i + 1) : 0));
 
-function routing(c) {
+// `master` holds the mix together at the end. Separate tracks do without, so that they add up to the mix.
+function routing(c, master = true) {
     let bus = c.createGain(),
         delay = c.createDelay(),
         echo = c.createGain(),
         hp = c.createBiquadFilter(),
         lp = c.createBiquadFilter(),
-        comp = c.createDynamicsCompressor(),
+        comp = master ? c.createDynamicsCompressor() : c.createGain(),
         vol = c.createGain(),
+        fade = c.createGain(),
         an = c.createAnalyser();
     hp.type = 'highpass';
     lp.type = 'lowpass';
     hp.Q.value = lp.Q.value = -3;
-    comp.threshold.value = -16;
-    comp.ratio.value = 5;
-    comp.attack.value = .004;
+    if (master) {
+        comp.threshold.value = -16;
+        comp.ratio.value = 5;
+        comp.attack.value = .004
+    }
+    fade.gain.value = 1;
     an.fftSize = 4096;
     delay.delayTime.value = 45 / num('tempo');
     echo.gain.value = num('space') / 100;
     bus.connect(hp);
     bus.connect(delay).connect(echo).connect(hp);
-    hp.connect(lp).connect(comp).connect(vol).connect(an).connect(c.destination);
+    hp.connect(lp);
+    for (const out of effects(c, lp)) out.connect(comp);
+    (master ? limiter(c, comp) : comp).connect(vol).connect(fade).connect(an).connect(c.destination);
     let o = {
         bus,
         hp,
         lp,
         vol,
+        fade,
         an,
         c,
         cache: new Map(),
@@ -103,7 +111,7 @@ function sound(o, e, at) {
                     click = noise - last;
                 last = noise;
                 let f = kit === 'Hand percussion' ? 1.75 : kit === 'Electronic' ? .84 : 1;
-                d[i] = p === 36 || p === 45 ? Math.sin(6.283 * f * ((p === 36 ? 52 : 112) * t + 2.6 * (1 - Math.exp(-45 * t)))) * Math.exp(-10 * t) : p === 37 ? (.6 * Math.sin(6.28 * t * 815 * f) + noise * .3) * Math.exp(-52 * t) : p === 38 ? (noise * .6 + Math.sin(6.28 * t * 186 * f) * .54) * Math.exp(-21 * t) : click * .34 * Math.exp(-(p === 42 ? 63 : 14) * t)
+                d[i] = p === 36 || p === 45 ? Math.sin(6.283 * f * ((p === 36 ? 52 : 112) * t + 2.6 * (1 - Math.exp(-45 * t)))) * Math.exp(-10 * t) : p === 37 ? (.6 * Math.sin(6.28 * t * 815 * f) + noise * .3) * Math.exp(-52 * t) : p === 38 || p === 40 ? (noise * .6 + Math.sin(6.28 * t * 186 * f) * .54) * Math.exp(-21 * t) : p === 49 ? noise * .55 * Math.exp(-7 * t) : p === 52 ? noise * Math.sin(6.28 * t * 430 * f) * .7 * Math.exp(-10 * t) : p === 53 ? (Math.sin(6.28 * t * 1240 * f) + Math.sin(6.28 * t * 1873 * f)) * .28 * Math.exp(-8 * t) : click * .34 * Math.exp(-(p === 42 ? 63 : 14) * t)
             }
             cache.set(key, buf)
         }
@@ -155,7 +163,8 @@ function sound(o, e, at) {
     g.exponentialRampToValueAtTime(Math.max(.000001, amp * Math.exp(-l / decay)), a + l);
     g.linearRampToValueAtTime(0, a + l + release);
     src.start(a);
-    src.stop(a + l + release + .005)
+    src.stop(a + l + release + .005);
+    return g
 }
 
 function silence() {
@@ -192,7 +201,17 @@ async function audition(x) {
     }, ctx.currentTime);
     setTimeout(() => o.vol.disconnect(), 1500)
 }
+// Set just before playback starts again by itself, after a jump or a change of settings.
+let resuming = false;
+// Beats between two times, for the click track. The first beat of a bar is louder.
+function clicks(from, to, at) {
+    const { dt, ticks, n } = timing(),
+        beat = dt * ticks / n;
+    for (let b = Math.ceil(from / beat - 1e-6); b * beat < to - 1e-6; b++) sound(chain, { sound: 'Drums', p: 37, l: .1, v: (b % n + n) % n ? .5 : .95, pan: 0 }, Math.max(ctx.currentTime, at + b * beat))
+}
 async function play() {
+    const count = resuming ? 0 : ['Off', '1 bar', '2 bars'].indexOf(val('countIn'));
+    resuming = false;
     if (!plan.length) return;
     await audio();
     silence();
@@ -201,7 +220,16 @@ async function play() {
     $('play').textContent = 'Ⅱ Pause';
     let cursor = pos - A;
     start = ctx.currentTime + .06 - plan[cursor].t;
-    let duration = plan.length * timing().dt;
+    const { dt, ticks } = timing(),
+        duration = plan.length * dt,
+        wait = count * ticks * dt;
+    if (wait) {
+        // The clicks end where the music begins, so they start on the same beat of the bar.
+        const beat = Math.floor(cursor * dt / wait) * wait;
+        start += wait;
+        clicks(beat - wait, beat, start + cursor * dt - beat)
+    }
+    fade(chain, cursor * dt, start + cursor * dt, duration, !$('loop').checked);
 
     function tick() {
         if (!playing) return;
@@ -220,6 +248,7 @@ async function play() {
         while (cursor < plan.length && plan[cursor].t < t + .13) {
             for (let e of plan[cursor].a)
                 if (start + e.at >= ctx.currentTime - .05) playNote(e, Math.max(ctx.currentTime, start + e.at));
+            if ($('click').checked) clicks(cursor * dt, (cursor + 1) * dt, start);
             cursor++
         }
         let k = pos;
@@ -251,7 +280,10 @@ function seek(i) {
         prepare()
     }
     pos = clamp(i, A, B);
-    if (playing) play();
+    if (playing) {
+        resuming = true;
+        play()
+    }
     draw()
 }
 
@@ -270,5 +302,8 @@ function refresh() {
     if (page === 8) lab();
     if (page === 4) analysis();
     if (page === 3) spectrum();
-    if (restart) play()
+    if (restart) {
+        resuming = true;
+        play()
+    }
 }

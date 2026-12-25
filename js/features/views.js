@@ -3,8 +3,8 @@
 // Panels are grouped by what they are for.
 const LISTEN = 11;
 const VIEW_GROUPS = {
-    music: [['Play', [LISTEN]], ['Shape the sound', [0, 1, 2, 3, 5]], ['Analyze', [10]], ['Save', [6]], ['Learn', [7]]],
-    science: [['Play', [LISTEN]], ['Analyze', [4, 9, 10, 8]], ['Shape the sound', [1, 3, 5]], ['Save', [6]], ['Learn', [7]]]
+    music: [['Play', [LISTEN]], ['Shape the sound', [0, 1, 2, 3, 5]], ['Analyze', [13, 10]], ['Save', [6]], ['Learn', [7]]],
+    science: [['Play', [LISTEN]], ['Analyze', [4, 13, 12, 9, 10, 8]], ['Shape the sound', [1, 3, 5]], ['Save', [6]], ['Learn', [7]]]
 };
 // play, shape, analyze, save or learn: each has its own color in css/studio.css.
 const groupKey = title => title.split(' ')[0].toLowerCase();
@@ -34,7 +34,15 @@ const PLAIN = {
     oct: 0,
     rare: 0,
     common: 100,
-    bypass: true
+    bypass: true,
+    fxBass: 0,
+    fxTreble: 0,
+    fxDrive: 0,
+    fxChorus: 0,
+    fxEcho: 0,
+    fxReverb: 0,
+    fadeIn: 0,
+    fadeOut: 0
 };
 // Each view keeps its own listening mode and effects. Both start arranged.
 let sounds = { music: null, science: null },
@@ -137,11 +145,11 @@ load = function(src, title) {
 };
 
 const MODE_NOTES = {
-    Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it. Choose Direct to hear the data itself.',
+    Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it. Choose Direct to hear every letter, or open Overview and conserved stretches under the alignment for a first impression.',
     Direct: 'Direct: all sequences sound together, each on the instrument you choose. Every letter plays its note from the Note map, in its own column. No band is added.',
     Consensus: 'Consensus: one note per column, for its most common letter.',
     Differences: 'Differences: only letters that differ from the reference row sound.',
-    Entropy: 'Entropy: one note per column. The more mixed the letters, the higher the pitch.',
+    Entropy: 'Entropy: one note per column. The more mixed the letters, the higher the pitch. The overview and the Explorer do the opposite: there, high means that the rows agree.',
     'Imported SNVs': 'Imported SNVs: only the alternate bases you mapped sound.',
     Codons: 'Codons: each codon plays its amino acid, higher when it has more affinity for water, so silent mutations sound the same. Standard genetic code. A stop codon clicks. Choose the reading frame under Note map.',
     'Helix stability': 'Helix stability: each pair of neighbouring bases plays how strongly it holds the double helix together. Higher is stronger.'
