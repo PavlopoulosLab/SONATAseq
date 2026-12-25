@@ -17,6 +17,6 @@ ACTIONS.lesson = i => {
     setView('science');
     putSound({ ...PLAIN, mode: 'Codons' });
     for (const [id, value] of Object.entries({ frame: 'All three', frameStop: 'Keep playing', frameVoices: 'Piano, guitar and organ', step: 'Sixteenth note', tempo: 90, swing: 0, human: 0 })) $(id).value = value;
-    refresh();
-    leaveLibrary()
+    leaveLibrary();
+    hearIt()
 };

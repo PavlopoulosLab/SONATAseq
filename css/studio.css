@@ -1,8 +1,9 @@
 /* What a feature is for has a color of its own: on its tab, its heading and its panel. */
-:root { --play: #00756a; --analyze: #1d5bb8; --shape: #a84e08; --save: #6a43c4; --learn: #4a5d7c; }
-:root[data-theme="dark"] { --play: #36d3c0; --analyze: #86b8ff; --shape: #ffab6b; --save: #b99bff; --learn: #a7b9d8; }
+:root { --play: #00756a; --analyze: #1d5bb8; --shape: #a84e08; --save: #6a43c4; --learn: #4a5d7c; --protein: #a8326b; }
+:root[data-theme="dark"] { --play: #36d3c0; --analyze: #86b8ff; --shape: #ffab6b; --save: #b99bff; --learn: #a7b9d8; --protein: #ff9cc7; }
 [data-group=play] { --group: var(--play); }
 [data-group=analyze] { --group: var(--analyze); }
+[data-group=protein] { --group: var(--protein); }
 [data-group=shape] { --group: var(--shape); }
 [data-group=save] { --group: var(--save); }
 [data-group=learn] { --group: var(--learn); }
@@ -78,21 +79,31 @@ textarea { width: 100%; font: 15px/1.6 var(--fixed); white-space: pre; resize: v
 hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
 
 /* The tabs are always in reach: they wait above the transport until their panel scrolls into view, then stay under the header. */
-nav#tabs { position: sticky; z-index: 5; top: var(--top, 60px); bottom: calc(var(--bar, 75px) - 1px); display: flex; justify-content: safe center; gap: 0; margin: 22px calc(50% - 50vw) 0; padding: 6px 3vw;
+nav#tabs { position: sticky; z-index: 5; top: var(--top, 60px); bottom: calc(var(--bar, 75px) - 1px); display: flex; justify-content: safe center; gap: 6px; margin: 22px calc(50% - 50vw) 0; padding: 6px 3vw;
     overflow-x: auto; scrollbar-width: none; background: var(--surface); border-block: 1px solid var(--line); }
-nav#tabs div { flex: none; display: flex; gap: 2px; padding: 0 10px; }
-nav#tabs div + div { border-left: 1px solid var(--line); }
-nav#tabs span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-nav#tabs button { flex: none; display: grid; justify-items: center; gap: 3px; padding: 6px 10px; font-size: 14px; line-height: 1.2; white-space: nowrap; background: none; border-color: transparent; color: var(--text); font-weight: 600; }
+nav#tabs button { flex: none; display: grid; justify-items: center; gap: 3px; min-width: 84px; padding: 6px 12px; font-size: 14px; line-height: 1.2; white-space: nowrap; background: none; border-color: transparent; color: var(--text); font-weight: 600; }
 nav#tabs button:hover { background: var(--raised); }
 nav#tabs button.sel { background: color-mix(in srgb, var(--group) 20%, var(--surface)); border-color: var(--group); }
-nav#tabs svg, #paneHead svg { width: 22px; height: 22px; fill: none; stroke: var(--group); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+nav#tabs svg, #paneHead svg, #sections svg { width: 22px; height: 22px; fill: none; stroke: var(--group); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width: 600px) {
+    nav#tabs { gap: 0; padding-inline: 4px; }
+    nav#tabs button { flex: 1 1 0; min-width: 0; padding-inline: 1px; font-size: 13px; }
+    #sections button { padding: 6px 9px; }
+    #sections svg { display: none; }
+}
 
 /* the open panel says what it is for */
-#paneHead { display: flex; align-items: center; gap: 14px; padding-top: 22px; }
-#paneHead svg { flex: none; box-sizing: content-box; width: 28px; height: 28px; padding: 9px; border-radius: 12px; background: color-mix(in srgb, var(--group) 18%, var(--surface)); }
+#paneHead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 22px; }
+#paneIcon svg { display: block; flex: none; box-sizing: content-box; width: 28px; height: 28px; padding: 9px; border-radius: 12px; background: color-mix(in srgb, var(--group) 18%, var(--surface)); }
 #paneHead h2 { font-size: 26px; }
-#paneHead p { margin: 2px 0 0; }
+#paneHead p { flex-basis: 100%; margin: 0; }
+/* the panels inside a tab */
+#sections { display: flex; flex-wrap: wrap; gap: 6px; }
+#sections[hidden] { display: none; }
+#sections button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; font-size: 15px; }
+#sections svg { width: 18px; height: 18px; }
+#sections button.sel { background: color-mix(in srgb, var(--group) 20%, var(--surface)); border-color: var(--group); }
 #panes { min-height: calc(100vh - var(--top, 60px) - var(--tabs, 66px) - var(--bar, 75px) - 90px); }
 #panes h2 { color: var(--group); }
 
@@ -122,7 +133,7 @@ canvas { display: block; width: 100%; touch-action: pan-y; border-radius: 6px; }
 /* extras inside a card: one line until they are wanted */
 details.fold { margin: 10px 0 0; padding: 6px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
 .fold summary { padding: 6px 0; font-weight: 600; color: var(--muted); }
-.fold summary:hover, .fold[open] summary { color: var(--text); }
+.fold summary:hover, .fold[open] > summary { color: var(--text); }
 .fold > .row { margin: 6px 0; }
 #midiStatus:empty { display: none; }
 #mapLayout { display: grid; grid-template-columns: minmax(0, 460px) minmax(200px, 1fr); gap: 24px; margin-top: 10px; }
@@ -438,6 +449,9 @@ body:has(#manual[open]) { overflow: hidden; }
 
 /* Rows you hear */
 #hearNow { color: var(--muted); font-weight: 400; }
+#hearRow { margin: 10px 0 0; }
+#hearRow[hidden] { display: none; }
+#moreBox > .fold { margin: 6px 0 0 14px; }
 #hearList { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 18px; max-height: 260px; overflow: auto; margin-top: 8px; }
 #hearList label { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 2px; color: var(--text); }
 #hearList label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -463,6 +477,15 @@ body:has(#manual[open]) { overflow: hidden; }
 #tour p { margin: 10px 0 12px; font-size: 16px; line-height: 1.5; color: var(--text); }
 #tourCount { color: var(--muted); }
 #videoBar progress { width: 100%; margin: 10px 0; }
-#pianoBox h3 { margin: 16px 0 6px; }
 #takeRecord[aria-pressed="true"] { border-color: var(--cv-snv); }
-@media (max-width: 760px) { #tour, #videoBar { left: 8px; right: 8px; width: auto; padding: 12px 14px; } #tour p { font-size: 15px; margin: 6px 0 8px; } }
+@media (max-width: 760px) { #tour, #videoBar { left: 8px; right: 8px; width: auto; padding: 12px 14px; } }
+/* On a phone the tour is its text and one row of buttons. Its name is still read out. */
+@media (max-width: 760px) {
+    #tour { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; bottom: calc(var(--bar, 70px) + 6px); padding: 10px 12px; }
+    #tour .row { display: contents; }
+    #tour h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #tour p { flex-basis: 100%; max-height: 26vh; margin: 0; overflow: auto; font-size: 15px; line-height: 1.4; order: -1; }
+    #tour button { padding: 7px 11px; }
+    #tourCount { order: 1; margin-left: auto; }
+    #tourClose { order: 2; }
+}

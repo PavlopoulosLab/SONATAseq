@@ -117,9 +117,18 @@ function hearKnown(settings) {
     for (const [id, value] of Object.entries({ markAt: 'Nothing', domainLoud: 'Same as others', effectRough: 'Nothing', foldRhythm: 'Nothing', ...settings })) $(id).value = value;
     refresh()
 }
-$('hearSites').onclick = () => hearKnown({ markAt: 'Both' });
-$('hearFold').onclick = () => hearKnown({ foldRhythm: 'Helix, strand and loop' });
-$('hearHarm').onclick = () => hearKnown({ effectRough: rows.length > 1 ? EFFECT_KINDS[1] : EFFECT_KINDS[2] });
+$('hearSites').onclick = () => {
+    hearKnown({ markAt: 'Both' });
+    hearIt()
+};
+$('hearFold').onclick = () => {
+    hearKnown({ foldRhythm: 'Helix, strand and loop' });
+    hearIt()
+};
+$('hearHarm').onclick = () => {
+    hearKnown({ effectRough: rows.length > 1 ? EFFECT_KINDS[1] : EFFECT_KINDS[2] });
+    hearIt()
+};
 
 // The protein beside a copy with one change, around the place of the change.
 function hearVariant(n) {
@@ -142,9 +151,12 @@ function hearVariant(n) {
     $('to').value = Math.min(L, v.at + 11);
     hearKnown({ markAt: MARK_KINDS[2], effectRough: EFFECT_KINDS[1] });
     range();
-    tell('Row 1 is on the left and ' + change + ' on the right. Press Play.')
+    tell('Row 1 is on the left and ' + change + ' on the right.')
 }
-ACTIONS.hearVariant = n => hearVariant(n);
+ACTIONS.hearVariant = n => {
+    hearVariant(n);
+    hearIt()
+};
 
 /* what it says */
 const featureName = f => f.type + (f.text ? ', ' + f.text : '');

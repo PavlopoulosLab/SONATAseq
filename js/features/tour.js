@@ -15,7 +15,7 @@ const part = (a, b) => {
     $('to').value = b;
     range()
 };
-// Title, and steps: { text, set, play }. `set` prepares the step, and `play` says whether it sounds.
+// Title, and steps: { at, text, set, play }. `at` is what the step is about, the alignment if it names nothing. `set` prepares the step, and `play` says whether it sounds.
 const TOURS = [
     ['Hear the sickle cell change', 'One letter of 147, and what it does to the tune.', [
         { text: 'This is beta globin, half of the protein that carries oxygen in your blood. Each letter is an amino acid, and each has its own note. First, the healthy human protein, letters 1 to 24.', play: true, set: () => {
@@ -50,7 +50,7 @@ const TOURS = [
             seek(6);
             tab(12)
         } },
-        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there. Everything you used is in the Annotations panel, and it works with other proteins too.', play: true, set: () => {
+        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there. Everything you used is in the Protein tab, under Annotations, and it works with other proteins too.', play: true, set: () => {
             globinPair();
             chooseRows([0]);
             hearKnown({ markAt: MARK_KINDS[1] });
@@ -58,25 +58,24 @@ const TOURS = [
         } }
     ]],
     ['Make a song from insulin', 'Pick a sound, change the band and save it.', [
-        { text: 'Human insulin is 110 letters long. The Studio turns them into a tune and adds a band. The letters choose the notes, and the band is made up around them.', play: true, set: () => {
+        { at: 'notes', text: 'Human insulin is 110 letters long. The Studio turns them into a tune and adds a band. The letters choose the notes, and the band is made up around them.', play: true, set: () => {
             setView('music');
             pick(shelf.findIndex(x => x[2] === 'P01308'));
             tab(LISTEN)
         } },
-        { text: 'The same letters in another style. Only the band, the key and the speed changed. There are fifteen styles under Styles.', play: true, set: () => {
+        { at: 'paneHead', text: 'The same letters in another style. Only the band, the key and the speed changed. There are fifteen styles in the Sound tab.', play: true, set: () => {
             preset(6);
             tab(0)
         } },
-        { text: 'Add a room. Concert hall puts reverb around the music, and Sound & filters has echo, chorus, warmth, bass, treble and fades too.', play: true, set: () => {
+        { at: 'paneHead', text: 'Add a room. Concert hall puts reverb around the music, and Effects & filters has echo, chorus, warmth, bass, treble and fades too.', play: true, set: () => {
             ACTIONS.fx(1);
             tab(3)
         } },
-        { text: 'Your turn. Type A S D F G or press the keys of the piano while it plays. Keep me in key is on, so nothing you play is wrong. Press Record what I play to keep your part.', play: true, set: () => {
+        { at: 'pianoBox', text: 'Your turn. Type A S D F G or press the keys of the piano while it plays. Keep me in key is on, so nothing you play is wrong. Press Record what I play to keep your part.', play: true, set: () => {
             tab(LISTEN);
-            $('pianoBox').open = true;
-            $('pianoBox').scrollIntoView({ block: 'center' })
+            $('alongBox').open = $('pianoBox').open = true
         } },
-        { text: 'When you like it, open Export. You can save sound, separate tracks, sheet music, MIDI or a video to share.', play: false, set: () => tab(6, true) }
+        { at: 'paneHead', text: 'When you like it, open Export. You can save sound, separate tracks, sheet music, MIDI or a video to share.', play: false, set: () => tab(6) }
     ]]
 ];
 let touring = null;
@@ -110,6 +109,8 @@ function showStep(sounds = true) {
     $('tourCount').textContent = touring.at + 1 + ' of ' + touring.steps.length;
     $('tourBack').disabled = !touring.at;
     $('tourAgain').hidden = !step.play;
+    // What the step is about stands under the header, clear of the tour itself.
+    $(step.at ?? 'aligncard').scrollIntoView({ block: 'start' });
     $('tourNext').textContent = touring.at === touring.steps.length - 1 ? 'Finish' : 'Next';
     if (step.play && sounds) playStep()
 }

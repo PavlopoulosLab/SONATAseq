@@ -182,15 +182,22 @@ function hearShape(loud, rough, color) {
     $('shapeColor').value = color;
     refresh()
 }
-$('hearExposure').onclick = () => hearShape('Exposure', 'Nothing', 'Exposure');
+$('hearExposure').onclick = () => {
+    hearShape('Exposure', 'Nothing', 'Exposure');
+    hearIt()
+};
 $('hearDepth').onclick = () => {
     hearShape('Nothing', 'Nothing', 'Exposure');
     $('shapePitch').value = 'Exposure';
     // One melody at a time. Rows you hear brings the others back.
     const j = shapes[num('ref')] ? num('ref') : shapes.findIndex(Boolean);
-    chooseRows([j])
+    chooseRows([j]);
+    hearIt()
 };
-$('hearDistance').onclick = () => hearShape('Nothing', 'Distance from reference', 'Distance from reference');
+$('hearDistance').onclick = () => {
+    hearShape('Nothing', 'Distance from reference', 'Distance from reference');
+    hearIt()
+};
 
 /* what was measured */
 const angstroms = x => x.toFixed(1) + ' Å',

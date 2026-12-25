@@ -80,7 +80,7 @@ function showGlide() {
 }
 let glideFor = null;
 function showRuns() {
-    $('glideBox').hidden = rows.length < 2;
+    $('hearRow').hidden = $('glideBox').hidden = rows.length < 2;
     if (glideFor === cols) return;
     glideFor = cols;
     stopGlide();

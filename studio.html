@@ -72,7 +72,7 @@
   <p id="midiStatus" role="status"></p>
   <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
   <div id="sheetView" hidden>
-    <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button><span class="push"></span><label>Page <select id="sheetColor" title="The PDF is always black on white, for printing"><option>Same as the app</option><option>Light page</option><option>Dark page</option></select></label></div>
+    <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button><span class="push"></span><label>Paper <select id="sheetColor" title="The PDF is always black on white, for printing"><option>Same as the app</option><option value="Light page">Light</option><option value="Dark page">Dark</option></select></label></div>
     <div id="sheetScroll" tabindex="0" role="group" aria-label="Sheet music"><div id="sheetPaper"><img id="sheetPage" alt=""><div id="sheetCursor" hidden></div></div></div>
   </div>
   <p id="scoreNote"></p>
@@ -88,13 +88,14 @@
   <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
   <p id="knownNow" hidden></p>
   <p id="paletteKey"></p>
-  <details id="glideBox" class="fold"><summary>Overview and conserved stretches</summary>
-  <p>One gliding tone, from left to right. High means that the rows agree, low that they differ. Then listen to the stretches they share.</p>
-  <div class="row compact"><button id="glide">▶︎ Hear it all in 8 seconds</button></div>
+  <div class="row compact" id="hearRow"><button id="glide">▶︎ Hear it all in 8 seconds</button><span class="hint">One tone: high where the rows agree, low where they differ.</span><span class="push"></span><button id="hearSome" data-do="rows" hidden></button></div>
+  <details id="moreBox" class="fold"><summary>More: conserved stretches, rows you hear, tree, tools, folded map</summary>
+  <details id="glideBox" class="fold"><summary>Conserved stretches</summary>
   <div id="glideList"></div>
   </details>
   <details id="hearBox" class="fold"><summary>Rows you hear <span id="hearNow"></span></summary>
   <div class="row compact"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><span class="hint">Clear a box to silence that sequence. You can also click its name beside the letters.</span></div>
+  <p class="hint">These are the same switches as Mute in the Band mixer. <button data-do="open 1">Open the Band mixer</button></p>
   <div id="hearList" role="group" aria-label="Rows you hear"></div>
   </details>
   <details id="treeBox" class="fold"><summary>Tree of the rows</summary>
@@ -115,9 +116,10 @@
   <p class="hint">An underlined letter differs from the reference. <span class="mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="touch-only">Tap to seek. Swipe to move along. Type From and To for a range.</span></p>
   </details>
   <details id="mapBox" class="fold"><summary>Folded map (Hilbert curve)</summary><div id="mapLayout"><canvas id="map2" role="img" aria-label="The alignment folded into a square"></canvas><div><p>The whole alignment, folded into a square from the top left. Neighboring columns stay close together, so a region shows as a patch. The curve runs from Start to End. The outlined part is what the alignment above shows, and the ring marks the current column. Click to go there.</p><p id="mapView"></p><label>Color by <select id="mapColor"><option>Conservation</option><option>Reference letters</option><option>Gaps</option></select></label><label>Folds <select id="folds"><option>Automatic</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><p id="mapInfo"></p></div></div></details>
+  </details>
 </section>
 <nav id="tabs" aria-label="Studio panels"></nav>
-<header id="paneHead"></header>
+<header id="paneHead"><span id="paneIcon"></span><h2 id="paneTitle"></h2><nav id="sections" hidden></nav><p id="paneAbout"></p></header>
 <div id="panes"></div>
 <div id="listen">
 <section class="card" id="listenSetup">
@@ -134,13 +136,15 @@
 </details>
 </section>
 <div id="stage" role="group" aria-label="Keyboard">
-  <details id="pianoBox" open><summary><h3>Piano</h3></summary>
-  <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>
-  <p><span class="mouse-only">Click the keys or type A W S E D F T G Y H U J K.</span><span class="touch-only">Tap the keys. Swipe them sideways for lower and higher notes.</span> Keys light up as the sequence plays.</p>
-  <h3>Play along</h3>
+  <details id="alongBox" open><summary><h3>Play along</h3></summary>
+  <p>Play over the music with the piano below, your computer keys or a MIDI keyboard, and keep what you play as a part of the piece.</p>
   <div class="row compact"><button id="takeRecord" aria-pressed="false">● Record what I play</button><button id="takeClear" disabled>Delete my part</button><button id="midiIn">Connect a MIDI keyboard</button></div>
   <div class="row compact"><label>Your instrument <select id="takeSound"></select></label><label><input type="checkbox" id="takeFit" checked> Keep me in key</label><label>Notes <select id="takeGrid"><option>As played</option><option>On the beat grid</option></select></label><label>Count-in <select id="countIn"><option>Off</option><option>1 bar</option><option>2 bars</option></select></label><label><input type="checkbox" id="click"> Click track</label></div>
   <p id="takeStatus" role="status"></p>
+  </details>
+  <details id="pianoBox" open><summary><h3>Piano</h3></summary>
+  <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>
+  <p><span class="mouse-only">Click the keys or type A W S E D F T G Y H U J K.</span><span class="touch-only">Tap the keys. Swipe them sideways for lower and higher notes.</span> Keys light up as the sequence plays.</p>
   </details>
 </div>
 </div>
@@ -149,7 +153,7 @@
 <div id="bar"><details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="engraving" role="group" aria-label="Saving the score" hidden><label for="engravingBar" id="engravingText"></label><progress id="engravingBar" value="0" max="1"></progress><button id="engravingStop">Cancel</button></div>
 <div id="videoBar" role="group" aria-label="Recording a video" hidden><label for="videoTime">Recording the video. Keep this tab in view.</label><progress id="videoTime" value="0" max="1"></progress><button id="videoStop">Stop and save</button></div>
-<section id="tour" aria-labelledby="tourTitle" hidden><div class="row compact"><h2 id="tourTitle" tabindex="-1"></h2><span class="push" id="tourCount"></span><button id="tourClose">Close</button></div><p id="tourText" role="status"></p><div class="row compact"><button id="tourBack">Back</button><button id="tourAgain">▶︎ Play this step</button><button class="primary" id="tourNext">Next</button></div></section>
+<section id="tour" aria-labelledby="tourTitle" hidden><div class="row compact"><h2 id="tourTitle" tabindex="-1"></h2><span class="push" id="tourCount"></span><button id="tourClose">Close</button></div><p id="tourText" role="status"></p><div class="row compact"><button id="tourBack">Back</button><button id="tourAgain">▶︎ Play</button><button class="primary" id="tourNext">Next</button></div></section>
 <dialog id="videoBox" aria-labelledby="videoTitle"><h2 id="videoTitle">Record a video</h2><p>The selected range plays once from the start while it is recorded, so it takes as long as the music. Keep this tab in view until it ends. The video is made in your browser and is not sent anywhere.</p><div class="fields"><label>Shape<select id="videoShape"><option>Wide, 16 by 9</option><option>Square</option><option>Tall, for phones</option></select></label></div><p id="videoStatus" role="status"></p><div class="row"><button class="primary" id="videoStart">● Start recording</button><button id="videoClose">Close</button></div></dialog>
 <dialog id="tourBox" aria-labelledby="tourBoxTitle"><h2 id="tourBoxTitle">Take a tour</h2><p>Each takes about a minute. Your own work comes back when you leave the tour.</p><div class="choices" id="tourList"></div><div class="row"><button id="tourNot">Close</button></div></dialog>
 <div id="notice" role="status"></div>

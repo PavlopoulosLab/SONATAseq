@@ -38,7 +38,7 @@ test('every button built from text names an action that exists, and pressing it 
     const names = run("document.querySelectorAll('[data-do]').map(b => b.dataset.do.split(' ')[0])");
     assert.ok(names.length > 50);
     assert.deepEqual(names.filter(n => !run('Object.keys(ACTIONS)').includes(n)), []);
-    run('tab(8)');
+    run('tab(1)');
     run("document.querySelector('[data-do=\"tab 3\"]')?.click() ?? document.querySelectorAll('[data-do]').find(b => b.dataset.do === 'tab 3').click()");
     assert.equal(run('page'), 3);
     run("const pick0 = document.querySelectorAll('[data-do]').find(b => b.dataset.do === 'pick 0'); pick0.click()");

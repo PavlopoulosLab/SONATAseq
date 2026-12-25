@@ -22,6 +22,11 @@ $('hearInvert').onclick = () => {
     chooseRows(rows.map((_, j) => j).filter(j => !now.includes(j)))
 };
 
+ACTIONS.rows = () => {
+    $('moreBox').open = $('hearBox').open = true;
+    $('hearBox').scrollIntoView({ block: 'center' })
+};
+
 let hearFor = null;
 function showHeard() {
     $('hearBox').hidden = rows.length < 2;
@@ -40,7 +45,10 @@ function showHeard() {
     }
     const boxes = $('hearList').querySelectorAll('input');
     rows.forEach((r, j) => boxes[j].checked = isHeard(r));
-    $('hearNow').textContent = heardRows().length + ' of ' + rows.length
+    const heard = heardRows().length;
+    $('hearNow').textContent = heard + ' of ' + rows.length;
+    $('hearSome').textContent = 'You hear ' + heard + ' of ' + rows.length + ' rows';
+    $('hearSome').hidden = heard === rows.length
 }
 const refreshBeforeRows = refresh;
 refresh = function() {

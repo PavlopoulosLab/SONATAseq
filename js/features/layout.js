@@ -1,5 +1,5 @@
 'use strict';
-// The frame of the Studio: the Listen panel, an icon and a heading for every panel, and tabs that bring their panel into view.
+// The frame of the Studio: the Listen panel, an icon and a line about every panel, and tabs that bring their panel into view.
 pages.push('Listen');
 $('tabs').insertAdjacentHTML('beforeend', '<button data-do="tab 11">Listen</button>');
 tabButtons.push(Array.from($('tabs').children).at(-1));
@@ -37,16 +37,34 @@ function reachPanel() {
     scrollTo({ top: scrollY + top - under, behavior: stillness.matches ? 'auto' : 'smooth' })
 }
 
-let pianoPlaced = false;
+let pianoPlaced = false,
+    sectionsOf = null;
 const showPlainTab = tab;
 tab = function(i, scroll) {
     showPlainTab(i, scroll);
-    const [group] = VIEW_GROUPS[view].find(g => g[1].includes(i));
-    $('paneHead').dataset.group = $('panes').dataset.group = groupKey(group);
-    $('paneHead').innerHTML = panelIcon(i) + '<div><h2>' + esc(pages[i]) + '</h2><p>' + PANELS[i][1] + '</p></div>';
-    tabButtons.forEach((b, j) => j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    const at = VIEW_GROUPS[view].findIndex(g => g[1].includes(i)),
+        [title, list] = VIEW_GROUPS[view][at],
+        main = Array.from($('tabs').children),
+        mark = (b, on) => on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
+    lastPanel[view][title] = i;
+    $('paneHead').dataset.group = $('panes').dataset.group = GROUP_LOOK[title][0];
+    $('paneIcon').innerHTML = panelIcon(i);
+    $('paneTitle').textContent = title;
+    $('paneAbout').textContent = PANELS[i][1];
+    main.forEach((b, j) => {
+        b.classList.toggle('sel', j === at);
+        mark(b, j === at)
+    });
+    tabButtons.forEach((b, j) => mark(b, j === i));
+    // Filled only when the tab changes, so that a button keeps the keyboard focus after it is pressed.
+    if (sectionsOf !== list) {
+        sectionsOf = list;
+        $('sections').replaceChildren(...list.map(j => tabButtons[j]));
+        $('sections').hidden = list.length < 2;
+        $('sections').setAttribute('aria-label', 'Panels in ' + title)
+    }
     // Where the tabs do not all fit, the chosen one moves to the middle.
-    const chosen = tabButtons[i].getBoundingClientRect(),
+    const chosen = main[at].getBoundingClientRect(),
         row = $('tabs').getBoundingClientRect();
     $('tabs').scrollLeft += chosen.left + chosen.width / 2 - row.left - row.width / 2;
     if (i !== LISTEN || !cols.length) return;

@@ -1,13 +1,13 @@
 'use strict';
 // Music and Science views share one loaded sequence and one transport.
-// Panels are grouped by what they are for.
+// A tab holds the panels that serve one purpose. The numbers are the panels, which links and saved sessions use too.
 const LISTEN = 11;
 const VIEW_GROUPS = {
-    music: [['Play', [LISTEN]], ['Shape the sound', [0, 1, 2, 3, 5]], ['Analyze', [13, 10]], ['Save', [6]], ['Learn', [7]]],
-    science: [['Play', [LISTEN]], ['Analyze', [4, 13, 12, 9, 10, 8]], ['Shape the sound', [1, 3, 5]], ['Save', [6]], ['Learn', [7]]]
+    music: [['Listen', [LISTEN]], ['Sound', [0, 1, 2, 3, 5]], ['Analyze', [13, 10]], ['Export', [6]], ['Guide', [7]]],
+    science: [['Listen', [LISTEN]], ['Analyze', [4, 13, 9, 8]], ['Protein', [12, 10]], ['Sound', [1, 3, 5]], ['Export', [6]], ['Guide', [7]]]
 };
-// play, shape, analyze, save or learn: each has its own color in css/studio.css.
-const groupKey = title => title.split(' ')[0].toLowerCase();
+// The color of each tab in css/studio.css, and the panel that lends it an icon.
+const GROUP_LOOK = { Listen: ['play', LISTEN], Analyze: ['analyze', 4], Protein: ['protein', 10], Sound: ['shape', 1], Export: ['save', 6], Guide: ['learn', 7] };
 const VIEW_TABS = {
     music: VIEW_GROUPS.music.flatMap(g => g[1]),
     science: VIEW_GROUPS.science.flatMap(g => g[1])
@@ -16,6 +16,8 @@ const lastTab = {
     music: LISTEN,
     science: LISTEN
 };
+// The panel that was last open in each tab.
+const lastPanel = { music: {}, science: {} };
 let view = 'music';
 
 // With these settings nothing but the listening mode decides what sounds, and when.
@@ -79,14 +81,12 @@ function setView(name, showPanel = true) {
     document.body.dataset.view = name;
     for (const b of document.querySelectorAll('[data-view-button]')) b.setAttribute('aria-pressed', String(b.dataset.viewButton === name));
     $('tabs').replaceChildren(...VIEW_GROUPS[name].map(([title, list]) => {
-        const group = document.createElement('div'),
-            label = document.createElement('span');
-        group.setAttribute('role', 'group');
-        group.setAttribute('aria-label', title);
-        group.dataset.group = groupKey(title);
-        label.textContent = title;
-        group.append(label, ...list.map(i => tabButtons[i]));
-        return group
+        const [key, icon] = GROUP_LOOK[title],
+            b = document.createElement('button');
+        b.dataset.group = key;
+        b.innerHTML = panelIcon(icon) + title;
+        b.onclick = () => ACTIONS.tab(lastPanel[view][title] ?? list[0]);
+        return b
     }));
     if (showPanel) tab(VIEW_TABS[name].includes(page) ? page : lastTab[name]);
     if (cols.length) changed ? refresh() : draw()
@@ -163,3 +163,11 @@ refresh = function() {
     const altered = Object.keys(PLAIN).some(id => id === 'bypass' ? !$(id).checked : val(id) !== String(PLAIN[id]));
     $('soundNote').textContent = (MODE_NOTES[val('mode')] ?? explanations[bioID()]) + (altered ? ' Rest, timing, filter or echo settings are on and change what you hear.' : '')
 };
+
+// What every Hear button does once its settings are in place.
+function hearIt() {
+    silence();
+    pos = A;
+    refresh();
+    play().catch(e => tell(e.message))
+}

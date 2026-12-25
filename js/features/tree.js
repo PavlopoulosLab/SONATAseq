@@ -69,10 +69,13 @@ const keepMix = () => mixBefore ??= rows.map(({ mute, solo, pan, level }) => ({ 
 function hearBranch(how) {
     const list = branches[num('branch')]?.list;
     if (!list) return;
+    const on = playing;
     keepMix();
     if (how === 'sides') rows.forEach((r, j) => r.pan = list.includes(j) ? -70 : 70);
     else rows.forEach((r, j) => r.pan = mixBefore[j].pan);
-    chooseRows(rows.map((_, j) => j).filter(j => how === 'sides' || list.includes(j) === (how === 'only')))
+    chooseRows(rows.map((_, j) => j).filter(j => how === 'sides' || list.includes(j) === (how === 'only')));
+    // While music is on, it goes on from where it is.
+    if (!on) hearIt()
 }
 $('branchOnly').onclick = () => hearBranch('only');
 $('branchRest').onclick = () => hearBranch('rest');
