@@ -127,6 +127,7 @@ class Node {
     getBoundingClientRect() { return { left: 0, top: 0, width: 800, height: 100 } }
     showModal() { this.open = true }
     close() { this.open = false; this.onclose?.() }
+    closest() { return null }
     focus() {}
     scrollIntoView() {}
 }

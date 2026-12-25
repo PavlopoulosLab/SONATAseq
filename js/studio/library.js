@@ -1,7 +1,6 @@
 'use strict';
 // Library, record fetching, import handlers and keyboard shortcuts.
-$('hero').insertAdjacentHTML('beforebegin', '<details id="library"><summary>Explore real sequences &nbsp; · &nbsp; DNA, RNA, proteins &amp; homologs</summary><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Globin groups contain human, mouse and chicken proteins. The mitochondrial example contains bases 1 to 192. Messenger RNA uses U in place of T.</p><div class="choices">' + shelf.map(([t, k, id, s], i) => '<button onclick="pick(' + i + ')">' + t + '<small>' + k + (i < 2 ? ' · 3 homologs' : '') + ' · ' + styles[s][1] + '</small></button>').join('') + '</div><p>Protein records from <a target="_blank" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h2>Look up a public record</h2><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'RNAcentral · RNA']) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p></details>');
-$('open').insertAdjacentHTML('beforebegin', '<button id="browse">Browse library</button>');
+$('library').querySelector('summary').insertAdjacentHTML('afterend', '<h2>Real sequences</h2><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Globin groups contain human, mouse and chicken proteins. The mitochondrial example contains bases 1 to 192. Messenger RNA uses U in place of T.</p><div class="choices">' + shelf.map(([t, k, id, s], i) => '<button onclick="pick(' + i + ')">' + t + '<small>' + k + (i < 2 ? ' · 3 homologs' : '') + ' · ' + styles[s][1] + '</small></button>').join('') + '</div><p>Protein records from <a target="_blank" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h2>Look up a public record</h2><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'RNAcentral · RNA']) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p>');
 
 function pick(i) {
     let [t, k, ids, j] = shelf[i];
@@ -10,7 +9,7 @@ function pick(i) {
     if (k === 'RNA') src = src.split('\n').map(l => l.startsWith('>') ? l : l.replaceAll('T', 'U')).join('\n');
     load(src, t + ' · ' + ids);
     preset(j);
-    $('library').open = false;
+    openSource(null);
     window.scrollTo(0, 0)
 }
 $('db').onchange = () => {
@@ -68,16 +67,16 @@ $('fetchBtn').onclick = async function() {
         this.disabled = false
     }
 };
-$('open').onclick = () => {
-    $('importer').open = true;
-    $('importer').scrollIntoView({
-        block: 'center'
-    })
-};
-$('browse').onclick = () => {
-    $('library').open = true;
-    window.scrollTo(0, 0)
-};
+// Three ways to change what is loaded, one open at a time.
+const sources = { browse: 'library', open: 'importer', variantsOpen: 'variantsBox' };
+
+function openSource(name) {
+    for (const [button, box] of Object.entries(sources)) {
+        $(box).open = box === name;
+        $(button).setAttribute('aria-expanded', String(box === name))
+    }
+}
+for (const [button, box] of Object.entries(sources)) $(button).onclick = () => openSource($(box).open ? null : box);
 $('save').onclick = () => tab(6, true);
 $('load').onclick = () => {
     try {
@@ -130,7 +129,11 @@ for (let id of ['ref', 'origin', 'contig']) $(id).onchange = () => {
     variants();
     refresh()
 };
-$('demo').onclick = () => demo($('example').selectedIndex);
+$('demo').onclick = () => {
+    demo($('example').selectedIndex);
+    openSource(null)
+};
+$('instruments').onclick = () => tab(1, true);
 $('style').onchange = () => preset($('style').selectedIndex);
 $('recommend').onclick = () => {
     let index = hits.length ? 14 : cols.filter(c => c.low).length > L * .15 ? 3 : L > 300 ? 6 : rows.length > 7 ? 1 : kind === 'RNA' ? 8 : kind === 'DNA' ? 0 : 2;
@@ -248,7 +251,7 @@ $('panes').addEventListener('change', e => {
         findRuns();
         return
     }
-    if (['key', 'scale'].includes(id)) remap();
+    if (['key', 'scale', 'mapBy'].includes(id)) remap();
     if (id === 'custom') $('mask').value = 'Custom pattern';
     if (['win', 'threshold'].includes(id)) variants();
     if (num('rare') > num('common')) $(id === 'rare' ? 'common' : 'rare').value = val(id);

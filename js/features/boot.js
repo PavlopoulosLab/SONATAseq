@@ -1,5 +1,5 @@
 'use strict';
-// Start the studio, then bring back earlier work or apply a sample link (?lib=0&view=science) or share link (#s=...).
+// Start the studio, then bring back earlier work or apply a sample link (?lib=0&style=3&view=science) or share link (#s=...).
 tab(0);
 demo(0);
 setView('music');
@@ -13,6 +13,7 @@ function openSampleLink() {
     let i;
     if ((i = index('demo', demos)) !== null) demo(i);
     if ((i = index('lib', shelf)) !== null) pick(i);
+    if ((i = index('style', styles)) !== null) preset(i);
     const pair = q.get('pair');
     if (pair && Object.hasOwn(ensCache, pair)) openPair(ensCache[pair], pair.includes('DNA') ? 1 : pair.includes('RNA') ? 2 : 0, pair);
     if (q.get('view') === 'science') setView('science');
@@ -28,4 +29,5 @@ if (!restoreWork()) {
     openSampleLink();
     openShareLink()
 }
+startUndo();
 window.addEventListener('hashchange', openShareLink);

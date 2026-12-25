@@ -19,8 +19,25 @@ function timing() {
 }
 const test = (c, t) => t === 'Variable' ? c.variable : t === 'Conserved' ? c.conserved : t === 'SNV' ? c.v.length : t === 'Low complexity' ? c.low : t === 'Gaps' || t === 'With gaps' ? c.n < rows.length : true;
 
+// Listening modes that read bases together, so they need DNA or RNA.
+const BASE_MODES = ['Codons', 'Helix stability'];
+// What an amino acid adds to its note besides pitch.
+const brightness = x => val('bright') === 'Residue size' ? SS.size(x) : undefined,
+    accent = x => val('charge') === 'Louder' && 'DEKR'.includes(x) ? 1.45 : 1;
+const drumFor = x => [36, 38, 42, 45, 46, 49, 37][x.charCodeAt(0) % 7];
+
+// One entry per codon or base step of a row, by the column where it starts.
+function baseUnits(seq, mode) {
+    const frames = mode === 'Codons' ? val('frame') === 'All three' ? [0, 1, 2] : [+val('frame') - 1] : null,
+        units = frames ? frames.flatMap(f => SS.codons(seq, f).map(u => ({ ...u, pan: frames.length > 1 ? [-.8, 0, .8][f] : null }))) : SS.helixSteps(seq, kind);
+    return new Map(units.map(u => [u.i, u]))
+}
+
 function prepare() {
     bioCompute();
+    if (kind === 'Protein' && BASE_MODES.includes(val('mode'))) $('mode').value = 'Direct';
+    for (const o of $('mode').options)
+        if (BASE_MODES.includes(o.value)) o.disabled = kind === 'Protein';
     let studyID = bioID();
     let {
         ticks,
@@ -35,8 +52,12 @@ function prepare() {
     function degree(x) {
         return root + di[x % 7] + 12 * Math.floor(x / 7)
     }
-    const allowed = x => !gap(x) && map[x] >= 0 && ((counts[x] || 0) * 100 / Math.max(1, total) >= rare && (counts[x] || 0) * 100 / Math.max(1, total) <= common);
+    const inShare = x => (counts[x] || 0) * 100 / Math.max(1, total) >= rare && (counts[x] || 0) * 100 / Math.max(1, total) <= common,
+        allowed = x => !gap(x) && map[x] >= 0 && inShare(x);
     let selected = rows.map((r, j) => [r, j]).filter(([r]) => !r.mute && (!solo || r.solo) && r.level);
+    const baseMode = BASE_MODES.includes(mode),
+        units = baseMode && selected.map(([r]) => baseUnits(r.seq, mode)),
+        residueNotes = mode === 'Codons' && notesFor(SS.NOTE_ORDERS.Protein['Water affinity']);
     for (let i = A; i <= B; i++) {
         let j = i - A,
             c = cols[i],
@@ -61,9 +82,9 @@ function prepare() {
         });
         if (rest) continue;
 
-        function add(sound, p, l, v, pan, src, offset = 0) {
+        function add(sound, p, l, v, pan, src, bright) {
             if (!v) return;
-            let at = Math.max(0, t + offset + hum * (rnd(seed + ct * 121) - .5));
+            let at = Math.max(0, t + hum * (rnd(seed + ct * 121) - .5));
             a.push({
                 sound,
                 p: clamp(Math.round(p), 12, 119),
@@ -72,7 +93,8 @@ function prepare() {
                 pan,
                 src,
                 at,
-                i
+                i,
+                ...bright === undefined || sound === 'Drums' ? {} : { bright }
             });
             ct++;
             if (ct > 510000) throw Error('Too many notes. Select a smaller range or reduce active tracks.')
@@ -82,12 +104,26 @@ function prepare() {
             researchNotes(c, studyID, selected, add, du);
             continue
         }
+        if (baseMode) {
+            selected.forEach(([r, k], j) => {
+                const u = units[j].get(i),
+                    v = r.level / 100 / Math.sqrt(Math.max(1, selected.length / 2)),
+                    shift = oct + 12 * r.octave,
+                    pan = u?.pan ?? r.pan / 100;
+                if (!u || !Array.from(u.codon ?? u.step).every(x => inShare(kind === 'RNA' && x === 'T' ? 'U' : x))) return;
+                if (mode === 'Helix stability') {
+                    if (u.strength !== null) add(r.sound, r.sound === 'Drums' ? drumFor(u.step) : 48 + 24 * u.strength + shift, du * gate, v, pan, 'Step ' + u.step)
+                } else if (u.aa === '*') add('Drums', 37, .13, v, pan, 'Stop codon');
+                else if (u.aa) add(r.sound, r.sound === 'Drums' ? drumFor(u.aa) : residueNotes[u.aa] + shift, 3 * du * gate, v * accent(u.aa), pan, 'Codon ' + u.aa, brightness(u.aa))
+            });
+            continue
+        }
         if (['Consensus', 'Entropy', 'Imported SNVs'].includes(mode)) {
             let r = selected[0]?.[0];
             if (!r) continue;
             let list = mode === 'Imported SNVs' ? c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : x.a.replace('U', 'T')) : [c.top];
             for (let x of list)
-                if (allowed(x)) add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45][x.charCodeAt(0) % 4] : (mode === 'Entropy' ? 60 + Math.round(c.h * 6) : map[x]) + oct + 12 * r.octave, du * gate, r.level / 100, r.pan / 100, mode);
+                if (allowed(x)) add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45][x.charCodeAt(0) % 4] : (mode === 'Entropy' ? 60 + Math.round(c.h * 6) : map[x]) + oct + 12 * r.octave, du * gate, r.level / 100 * (kind === 'Protein' && mode === 'Consensus' ? accent(x) : 1), r.pan / 100, mode, kind === 'Protein' && mode === 'Consensus' ? brightness(x) : undefined);
             continue
         }
         let main = 0;
@@ -124,7 +160,7 @@ function prepare() {
                 main++
             }
             if (!arr) v /= Math.sqrt(Math.max(1, selected.length / 2));
-            add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45, 46, 49, 37][x.charCodeAt(0) % 7] : p + oct + 12 * r.octave, l, v, r.pan / 100, 'Row ' + (k + 1))
+            add(r.sound, r.sound === 'Drums' ? drumFor(x) : p + oct + 12 * r.octave, l, kind === 'Protein' ? v * accent(x) : v, r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' ? brightness(x) : undefined)
         }
         if (!arr || form === 'Rows only' || solo || !c.n || !selected.length) continue;
         let u = Math.floor(phase * 8),

@@ -32,7 +32,7 @@ function saveWork() {
     const text = JSON.stringify({ at: location.search + location.hash, project: projectState(), tab: page, pos, source, studyLog }),
         keepLater = $('keepWork').checked = stored('localStorage', KEEP) !== null,
         problem = keep('sessionStorage', text) || keepLater && keep('localStorage', text);
-    $('autosaveNote').textContent = problem ? (problem.name === 'QuotaExceededError' ? 'This work is too large to keep automatically.' : 'This browser does not allow work to be kept.') + ' Use Save project before you leave.' : keepLater ? 'A copy of your sequences and settings stays on this computer until you untick this.' : 'Your work survives a refresh and is forgotten when you close the tab.'
+    $('autosaveNote').textContent = problem ? (problem.name === 'QuotaExceededError' ? 'This work is too large to keep automatically.' : 'This browser does not allow work to be kept.') + ' Use Save session before you leave.' : keepLater ? 'A copy of your sequences and settings stays on this computer until you untick this.' : 'Your work survives a refresh and is forgotten when you close the tab.'
 }
 
 $('keepWork').onchange = () => {
@@ -47,8 +47,7 @@ function openWork(work) {
     openProject(work.project);
     if (within(work.tab, pages)) tab(work.tab);
     if (work.pos >= A && work.pos <= B) seek(work.pos);
-    const s = work.source;
-    source = s?.t === 'demo' && within(s.i, demos) || s?.t === 'lib' && within(s.i, shelf) || s?.t === 'pair' && Object.hasOwn(ensCache, s.k) ? s : null;
+    source = safeSource(work.source);
     if (Array.isArray(work.studyLog) && work.studyLog.every(isTrial)) {
         studyLog = work.studyLog;
         results()
@@ -63,7 +62,7 @@ function restoreWork() {
     try {
         const work = JSON.parse(text),
             query = new URLSearchParams(location.search),
-            linked = ['demo', 'lib', 'pair', 'method'].some(k => query.has(k)) || location.hash.startsWith('#s='),
+            linked = ['demo', 'lib', 'pair', 'method', 'style'].some(k => query.has(k)) || location.hash.startsWith('#s='),
             sameVisit = ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type) && work.at === location.search + location.hash;
         if (linked && !sameVisit) return false;
         openWork(work);

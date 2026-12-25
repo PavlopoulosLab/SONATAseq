@@ -1,5 +1,5 @@
 'use strict';
-// CSV, FASTA, MIDI, WAV and project files.
+// CSV, FASTA, MIDI, WAV and session files.
 const chdr = ['Column', 'Ref pos', 'Ref', 'Consensus', 'Share', 'Missing', 'H bits', 'Local H', 'Low', 'Variable', 'SNVs'],
     colrow = (c, i) => [i + 1, c.coord, c.ref, c.top, c.n ? c.share.toFixed(4) : '', rows.length - c.n, c.n ? c.h.toFixed(4) : '', c.local?.toFixed(4), +c.low, +c.variable, c.v.map(v => v.r + '>' + v.a).join('|')];
 
@@ -25,7 +25,7 @@ $('fftCsv').onclick = () => {
     csv('sequence-spectrum', ['cycles_per_residue', 'period', 'power'], seqSpec)
 };
 $('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r.name + '\n' + r.seq).join('\n'));
-$('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan]));
+$('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3)]));
 
 function controls() {
     return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork'].includes(e.id))
@@ -48,15 +48,32 @@ const projectState = () => ({
         ...rest
     }) => rest)
 });
-$('project').onclick = () => download('sonifier.json', JSON.stringify(projectState()), 'application/json');
+
+// Everything needed to come back to this point. `summary` repeats the parameters in use for people to read.
+const sessionText = () => JSON.stringify({
+    app: 'SONATAseq',
+    about: 'Open this file with Load session. The summary is for reading only. Loading uses the parts below it.',
+    saved: new Date().toISOString(),
+    summary: usedParameters(),
+    ...projectState(),
+    source,
+    pos
+}, null, 2);
+$('project').onclick = () => {
+    const name = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+    download('sonataseq-session' + (name ? '-' + name : '') + '.json', sessionText(), 'application/json');
+    tell('Session saved. The file contains your sequences.')
+};
 
 function openProject(x) {
-    if (x?.version !== 1 || !Array.isArray(x.rows) || !x.rows.every(r => instruments.includes(r.sound) && roles.includes(r.role) && ['octave', 'level', 'pan'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 100)) || !Object.entries(x.map).every(([k, n]) => /^[A-Z]$/.test(k) && Number.isInteger(n) && n >= -1 && n < 120)) throw Error('Invalid project');
+    if (x?.version !== 1 || !Array.isArray(x.rows) || !x.rows.every(r => instruments.includes(r.sound) && roles.includes(r.role) && ['octave', 'level', 'pan'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 100)) || !SS.safeMap(x.map) || typeof x.raw !== 'string' || !x.settings) throw Error('Invalid project');
     // Files saved before the two views had their own sound carry no view.
     let home = ['music', 'science'].includes(x.view) ? x.view : x.settings.mode === 'Arranged' ? 'music' : bioModes.includes(x.settings.mode) ? 'science' : view;
     setView(home, false);
     $('type').value = x.settings.type;
+    plainMapping();
     load(x.raw, String(x.label));
+    if (x.rows.length !== rows.length) throw Error('Invalid project');
     preset(styles.findIndex(s => s[0] === x.settings.style));
     controls().forEach(e => {
         if (x.settings[e.id] != null) putControl(e, x.settings[e.id])
@@ -77,13 +94,31 @@ function openProject(x) {
     range();
     setView(home)
 }
-$('restore').onchange = async function() {
+// Loads a session, or leaves everything as it was.
+function openSession(text) {
+    remember();
+    const before = present;
+    let data;
     try {
-        openProject(JSON.parse(await this.files[0].text()));
-        tell('Project restored')
-    } catch (e) {
-        tell(e.message)
+        data = JSON.parse(text)
+    } catch {
+        return tell('That is not a session file. Choose a JSON file made with Save session.')
     }
+    try {
+        openProject(data);
+        source = safeSource(data.source);
+        if (within(data.pos, cols)) seek(clamp(data.pos, A, B));
+        remember();
+        tell('Session loaded: ' + label)
+    } catch {
+        if (!same(snapshot(), before)) bringBack(before);
+        clearTimeout(undoTimer);
+        tell('That session could not be loaded, so nothing was changed.')
+    }
+}
+$('restore').onchange = async function() {
+    const file = this.files[0];
+    if (file) openSession(await file.text());
     this.value = ''
 };
 
@@ -150,7 +185,7 @@ function midiBytes() {
 }
 $('midi').onclick = () => {
     try {
-        download('sonifier.mid', midiBytes(), 'audio/midi')
+        download('sonataseq.mid', midiBytes(), 'audio/midi')
     } catch (e) {
         tell(e.message)
     }
@@ -196,7 +231,7 @@ $('wav').onclick = async function() {
             o = routing(c);
         for (let e of ev) sound(o, e, e.at);
         let buf = await c.startRendering();
-        download('sonifier.wav', wavBytes(buf), 'audio/wav');
+        download('sonataseq.wav', wavBytes(buf), 'audio/wav');
         $('progress').textContent = 'Stereo WAV ready · 44.1 kHz · 16 bit'
     } catch (e) {
         $('progress').textContent = e.message

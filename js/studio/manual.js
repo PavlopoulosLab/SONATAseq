@@ -54,17 +54,16 @@ $('manualMenu').onclick=()=>dialog.classList.toggle('showList');
 $('manualGo').onclick=()=>{
  let d=docs[current];dialog.close();
  if(d.tab>=0)tab(d.tab);
- if(['library','importer'].includes(d.target))$(d.target).open=true;
+ if(['library','importer','variantsBox'].includes(d.target))openSource(d.target);
  let el=document.querySelector(d.selector);if(el)el.scrollIntoView({block:'start'})
 };
 dialog.onkeydown=e=>e.stopPropagation();
 window.addEventListener('keydown',e=>{if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!dialog.open&&!$('studyBox').open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();open()}});
 $('helpLaunch').onclick=()=>open();
-const links=[['#hero .sub',0],['#library h2',2],['#importer h2',4],['#p0 h2',1],['#p0 section:nth-child(2) h2',7],['#p1 h2',8],['#p2 h2',9],['#p3 h2',10],['#p4 h2',12],['#p4 section:nth-child(2) h2',11],['#p5 h2',6],['#p6 h2',16],['#p7 h2',0],['#p8 h2',13],['#p8 section:nth-child(2) h2',14],['#p8 section:nth-child(3) h2',15],['#stage h2',19],['#p9 h2',20],['#p6 section:nth-child(3) h2',21]];
+const links=[['#hero .sub',0],['#library h2',2],['#variantsBox h2',4],['#p0 h2',1],['#p0 section:nth-child(2) h2',7],['#p1 h2',8],['#p2 h2',9],['#p3 h2',10],['#p4 h2',12],['#p4 section:nth-child(2) h2',11],['#p5 h2',6],['#p6 h2',16],['#p7 h2',0],['#p8 h2',13],['#p8 section:nth-child(2) h2',14],['#p8 section:nth-child(3) h2',15],['#stage h3',19],['#p9 h2',20],['#p6 section:nth-child(3) h2',21],['#p5 section:nth-child(2) h2',22]];
 function helpButton(i){let btn=document.createElement('button');btn.className='helpTopic';btn.textContent='? Help';btn.setAttribute('aria-label','Help for '+docs[i].title);btn.onclick=()=>open(i);return btn}
 for(let [selector,i] of links){let el=document.querySelector(selector);if(el&&!selector.includes('hero'))el.prepend(helpButton(i))}
 $('clear').after(helpButton(3));$('overview').parentElement.querySelector('h2').after(helpButton(5));
-$('tabs').children[7].textContent='Guide';
 $('p7').insertAdjacentHTML('afterbegin','<section class="card"><h2>Help center</h2><p>Search ' + docs.length + ' topics, explore worked examples and jump directly to a control. Press ? anywhere outside an input.</p><div class="row" id="guideLinks"></div></section>');
 for(let i of [0,1,3,13,16,17]){let b=document.createElement('button');b.textContent=docs[i].title;b.onclick=()=>open(i);$('guideLinks').append(b)}
 })();

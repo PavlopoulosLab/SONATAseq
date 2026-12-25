@@ -22,7 +22,10 @@
             [23720385, 'Sequence determinants of protein architecture'],
             [18812177, 'Protein repeats by recurrent correlation'],
             [12136088, 'MAFFT: FFT for multiple alignment'],
-            [41981150, 'FAMSA2: large protein alignments']
+            [41981150, 'FAMSA2: large protein alignments'],
+            [1438297, 'Henikoff and Henikoff (1992). BLOSUM matrices'],
+            [4566650, 'Zamyatnin (1972). Protein volume in solution'],
+            [9465037, 'SantaLucia (1998). DNA nearest-neighbor energies']
         ]) {
         const item = document.createElement('li'),
             link = document.createElement('a');

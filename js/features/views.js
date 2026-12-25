@@ -1,8 +1,13 @@
 'use strict';
 // Music and Science views share one loaded sequence and one transport.
+// Panels are grouped by what they are for.
+const VIEW_GROUPS = {
+    music: [['Shape the sound', [0, 1, 2, 3, 5]], ['Save', [6]], ['Learn', [7]]],
+    science: [['Analyze', [4, 9, 8]], ['Shape the sound', [1, 3, 5]], ['Save', [6]], ['Learn', [7]]]
+};
 const VIEW_TABS = {
-    music: [0, 1, 2, 3, 5, 6, 7],
-    science: [4, 8, 9, 3, 5, 6, 7]
+    music: VIEW_GROUPS.music.flatMap(g => g[1]),
+    science: VIEW_GROUPS.science.flatMap(g => g[1])
 };
 const lastTab = {
     music: 0,
@@ -58,10 +63,15 @@ function setView(name, showPanel = true) {
     view = name;
     document.body.dataset.view = name;
     for (const b of document.querySelectorAll('[data-view-button]')) b.setAttribute('aria-pressed', String(b.dataset.viewButton === name));
-    Array.from($('tabs').children).forEach((b, i) => {
-        b.hidden = !VIEW_TABS[name].includes(i);
-        b.style.order = VIEW_TABS[name].indexOf(i)
-    });
+    $('tabs').replaceChildren(...VIEW_GROUPS[name].map(([title, list]) => {
+        const group = document.createElement('div'),
+            label = document.createElement('span');
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-label', title);
+        label.textContent = title;
+        group.append(label, ...list.map(i => tabButtons[i]));
+        return group
+    }));
     if (showPanel) tab(VIEW_TABS[name].includes(page) ? page : lastTab[name]);
     if (cols.length) changed ? refresh() : draw()
 }
@@ -106,12 +116,14 @@ load = function(src, title) {
 };
 
 const MODE_NOTES = {
-    Arranged: 'Arranged: a generated band and shifted pitches. Enjoy it, but do not read data from it.',
-    Direct: 'Direct: each letter plays its note from the Note map, in its own column. No band is added.',
+    Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it.',
+    Direct: 'Direct: all sequences sound together, each on the instrument you choose. Every letter plays its note from the Note map, in its own column. No band is added.',
     Consensus: 'Consensus: one note per column, for its most common letter.',
     Differences: 'Differences: only letters that differ from the reference row sound.',
     Entropy: 'Entropy: one note per column. The more mixed the letters, the higher the pitch.',
-    'Imported SNVs': 'Imported SNVs: only the alternate bases you mapped sound.'
+    'Imported SNVs': 'Imported SNVs: only the alternate bases you mapped sound.',
+    Codons: 'Codons: each codon plays its amino acid, higher when it has more affinity for water, so silent mutations sound the same. Standard genetic code. A stop codon clicks. Choose the reading frame under Note map.',
+    'Helix stability': 'Helix stability: each pair of neighbouring bases plays how strongly it holds the double helix together. Higher is stronger.'
 };
 $('desc').insertAdjacentHTML('afterend', '<p id="soundNote"></p>');
 const refreshSound = refresh;

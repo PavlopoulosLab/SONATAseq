@@ -276,7 +276,7 @@
     // Sized in millimetres, or in pixels when a pixel width is given.
     SS.toSvg = (fig, pixels) => {
         const size = pixels ? `width="${pixels}" height="${Math.round(pixels * fig.height / fig.width)}"` : `width="180mm" height="${n(fig.height / 96 * 25.4)}mm"`,
-            out = [`<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 ${n(fig.width)} ${n(fig.height)}" font-family="Helvetica, Arial, sans-serif"><title>${xml(fig.title)}</title><rect width="100%" height="100%" fill="#ffffff"/>`];
+            out = [`<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 ${n(fig.width)} ${n(fig.height)}" font-family="Arial, Helvetica, sans-serif"><title>${xml(fig.title)}</title><rect width="100%" height="100%" fill="#ffffff"/>`];
         for (const i of grouped(fig.items)) {
             if (i.boxes) out.push(`<path fill="${i.fill}" d="${i.boxes.map(b => `M${n(b.x)} ${n(b.y)}h${n(b.w)}v${n(b.h)}h${n(-b.w)}z`).join('')}"/>`);
             else if (i.points) out.push(`<polyline fill="none" stroke="${i.stroke}" stroke-width="${i.width}" stroke-linejoin="round" points="${i.points.map(p => n(p[0]) + ',' + n(p[1])).join(' ')}"/>`);
@@ -311,7 +311,7 @@
         }
         const stream = out.join('\n'),
             font = name => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`,
-            objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(fig.width * .75)} ${n(fig.height * .75)}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>`, `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`, font('Helvetica'), font('Helvetica-Bold'), `<< /Title ${latin(fig.title)} /Creator (Sequence Sonifier) >>`];
+            objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(fig.width * .75)} ${n(fig.height * .75)}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>`, `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`, font('Helvetica'), font('Helvetica-Bold'), `<< /Title ${latin(fig.title)} /Creator (SONATAseq) >>`];
         let file = '%PDF-1.4\n';
         const offsets = objects.map((o, i) => {
             const at = file.length;

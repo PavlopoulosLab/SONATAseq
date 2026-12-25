@@ -76,7 +76,7 @@ test('choosing a research mapping from Music moves to Science and leaves the arr
 test('Arranged can still be chosen in Science, and the page says what it is', () => {
     const { run, $ } = openStudio();
     run("setView('science')");
-    assert.match($('soundNote').textContent, /each letter plays/i);
+    assert.match($('soundNote').textContent, /letter plays/i);
     $('mode').value = 'Arranged';
     $('mode').onchange();
     assert.ok(run(sources).includes('Harmony'));

@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081222">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Tutorial, sample outputs, input formats and how to read results in Sequence Sonifier.">
-<title>Help · Sequence Sonifier</title>
+<meta name="description" content="Tutorial, sample outputs, input formats and how to read results in SONATAseq.">
+<title>Help · SONATAseq</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/site.css">
@@ -14,7 +15,7 @@
 </head>
 <body>
 <header class="wrap site-head">
-  <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>Sequence Sonifier</a>
+  <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>SONATAseq</a>
   <nav aria-label="Site"><a href="studio.html">Studio</a><a href="help.html">Help</a><a href="help.html#samples">Examples</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
 </header>
 <div class="wrap help">
@@ -29,13 +30,14 @@
 <article>
 <section id="tutorial">
   <h1>Help</h1>
+  <p>SONATAseq stands for Sonification Of Nucleotide and Amino acid sequences Through Alignments.</p>
   <h2>Tutorial: your first five minutes</h2>
   <ol>
     <li>Open <a href="studio.html?lib=0">the alpha globin example</a> and press Play. The cursor moves across the alignment, one column at a time.</li>
     <li>In the Music view, pick another style, or mute rows in Band mixer.</li>
     <li>Switch to Science. Open Compare and press Only the differences.</li>
     <li>Press Import data and paste your own aligned FASTA.</li>
-    <li>Open Export to save a WAV, a MIDI file, tables, a print-ready figure or the whole project.</li>
+    <li>Open Export to save a WAV, a MIDI file, tables, or a print-ready figure. Save session keeps everything in one file.</li>
   </ol>
 </section>
 <section id="samples">
@@ -77,7 +79,7 @@
 <div id="topics"></div>
 <section id="privacy">
   <h2>Privacy</h2>
-  <p>This site has no server code, accounts, cookies, analytics or third-party scripts. Sequences, variants and project files are read and processed in your browser.</p>
+  <p>This site has no server code, accounts, cookies, analytics or third-party scripts. Sequences, variants and session files are read and processed in your browser.</p>
   <p>If you fetch a record or look up orthologs, your browser sends the identifier or gene symbol you typed to the chosen service (UniProt, ENA, NCBI, RNAcentral or Ensembl), which has its own privacy policy. The host that serves these pages may keep ordinary web server logs.</p>
   <p>So that a refresh does not lose your work, the loaded sequences, variants, settings and trial results are held in your browser for the open tab and forgotten when you close it. If you tick <b>Keep my work in this browser</b> in Export, a copy stays in your browser's local storage until you untick it. Leave it off on a shared computer. Your color theme choice is also kept in local storage. Share links contain settings only.</p>
 </section>
@@ -92,8 +94,8 @@
 </article>
 </div>
 <footer class="wrap site-foot" id="licence">
-  Sequence Sonifier is free and open source under the <a href="LICENSE">MIT License</a>, © 2026 Georgios Pavlopoulos.
-  <a href="help.html#privacy">Privacy</a> · <a href="https://github.com/PavlopoulosLab/Sequence-Sonifier">Source code</a> · <a href="https://github.com/PavlopoulosLab/Sequence-Sonifier/issues">Report a problem</a>
+  SONATAseq is free and open source under the <a href="LICENSE">MIT License</a>, © 2026 Georgios Pavlopoulos.
+  <a href="help.html#privacy">Privacy</a> · <a href="https://github.com/PavlopoulosLab/SONATAseq">Source code</a> · <a href="https://github.com/PavlopoulosLab/SONATAseq/issues">Report a problem</a>
 </footer>
 <script src="js/data/manual.js"></script>
 <script src="js/help.js"></script>

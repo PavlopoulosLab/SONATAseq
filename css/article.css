@@ -7,6 +7,6 @@
 .topic li, #manualArticle li { padding-left: 6px; }
 .topic li::marker, #manualArticle li::marker { font-weight: bold; color: var(--accent); }
 .topic aside, #manualArticle aside { padding: 14px 16px; border-radius: 9px; background: var(--accent-soft); line-height: 1.6; margin: 18px 0; }
-.topic pre, #manualArticle pre { background: var(--raised); padding: 15px; overflow: auto; border-radius: 9px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 var(--mono); }
+.topic pre, #manualArticle pre { background: var(--raised); padding: 15px; overflow: auto; border-radius: 9px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 var(--fixed); }
 .topic a, #manualArticle a { display: block; margin: 10px 0; }
 #manualArticle mark { background: #ffe5a7; color: #152239; border-radius: 3px; }

@@ -294,11 +294,24 @@ function edit(i, k, e) {
 }
 
 function remap() {
-    let sc = scales[val('scale')],
-        abc = kind === 'Protein' ? 'ARNDCQEGHILKMFPSTWYV' : kind === 'DNA' ? 'ACGT' : 'ACGU';
-    map = {};
-    [...new Set(abc + Object.keys(counts).sort().join(''))].forEach((x, i) => map[x] = 48 + names.indexOf(val('key')) + sc[i % sc.length] + 12 * Math.floor(i / sc.length));
+    const orders = SS.NOTE_ORDERS[kind],
+        chosen = val('mapBy');
+    if ($('mapBy').options.length !== Object.keys(orders).length || !Array.from($('mapBy').options).every(o => o.value in orders)) {
+        $('mapBy').innerHTML = opts(Object.keys(orders));
+        $('mapBy').value = chosen in orders ? chosen : 'Alphabetical'
+    }
+    map = notesFor(orders[val('mapBy')], Object.keys(counts).sort());
     renderMap()
+}
+
+// Gives letters notes from the chosen key and palette, in the order given.
+function notesFor(order, others = []) {
+    const sc = scales[val('scale')],
+        out = {};
+    [...order, ...others.filter(x => !order.includes(x))].forEach((x, i) => {
+        if (x !== '.') out[x] = 48 + names.indexOf(val('key')) + sc[i % sc.length] + 12 * Math.floor(i / sc.length)
+    });
+    return out
 }
 
 function renderMap() {

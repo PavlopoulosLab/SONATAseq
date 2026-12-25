@@ -36,6 +36,9 @@ const tones = {
     Vibraphone: [.007, 1.33, 1, .02, .03, .12]
 };
 
+// The overtones of an instrument, made duller (0) or brighter (1). Without a value they are left alone.
+const overtones = (h, bright) => bright === undefined ? h : Array.from({ length: Math.max(8, h.length) }, (_, i) => (h[i] ?? 0) * (i + 1) ** (bright - 1) + (i ? .6 * bright / (i + 1) : 0));
+
 function routing(c) {
     let bus = c.createGain(),
         delay = c.createDelay(),
@@ -113,10 +116,14 @@ function sound(o, e, at) {
         attack = Math.min(aa, l * .48);
         decay = dd;
         release = dd > 3 ? .12 : Math.min(.33, dd * .35);
-        if (!waves.has(n)) waves.set(n, c.createPeriodicWave(new Float32Array(h.length + 1), new Float32Array([0, ...h])));
+        const key = n + (e.bright ?? '');
+        if (!waves.has(key)) {
+            const parts = overtones(h, e.bright);
+            waves.set(key, c.createPeriodicWave(new Float32Array(parts.length + 1), new Float32Array([0, ...parts])))
+        }
         src = c.createOscillator();
         src.frequency.value = hz(p);
-        src.setPeriodicWave(waves.get(n));
+        src.setPeriodicWave(waves.get(key));
         if (['Violin', 'Choir', 'Flute', 'Cello', 'Sax', 'Pad'].includes(n) && l > .15) {
             let mod = c.createOscillator(),
                 depth = c.createGain();
@@ -167,7 +174,8 @@ async function audition(x) {
         p: map[x],
         l: .45,
         v: 1,
-        pan: 0
+        pan: 0,
+        bright: kind === 'Protein' ? brightness(x) : undefined
     }, ctx.currentTime);
     setTimeout(() => o.vol.disconnect(), 1500)
 }

@@ -2,6 +2,7 @@
 // Listen to two rows side by side.
 pages.push('Compare');
 $('tabs').insertAdjacentHTML('beforeend', '<button onclick="tab(9)">Compare</button>');
+tabButtons.push($('tabs').children[9]);
 $('panes').insertAdjacentHTML('beforeend', '<div id="p9" hidden></div>');
 $('p9').innerHTML = card('Compare two sequences', '<p>Pick two rows. Hear each alone, one in each ear, or only the letters of B that differ from A. Restore mix brings your mixer settings back.</p><div class="fields"><label>Sequence A<select id="cmpA"></select></label><label>Sequence B<select id="cmpB"></select></label></div><div class="row"><button data-hear="a">Hear A</button><button data-hear="b">Hear B</button><button data-hear="both">A left, B right</button><button data-hear="diff">Only the differences</button><button id="cmpRestore">Restore mix</button></div><div class="stats" id="cmpStats"></div><div id="cmpSites" class="row"></div>');
 

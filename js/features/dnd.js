@@ -1,5 +1,5 @@
 'use strict';
-// Drop an alignment, variant table or saved project anywhere on the page.
+// Drop an alignment, variant table or saved session anywhere on the page.
 async function openFile(file) {
     if (file.size > 5000000) return tell('Choose a plain text file under 5 MB.');
     const name = file.name.toLowerCase();
@@ -24,14 +24,14 @@ const hasFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files');
 window.addEventListener('dragover', e => {
     if (!hasFiles(e)) return;
     e.preventDefault();
-    $('drop').hidden = false
+    $('dropZone').hidden = false
 });
 window.addEventListener('dragleave', e => {
-    if (!e.relatedTarget) $('drop').hidden = true
+    if (!e.relatedTarget) $('dropZone').hidden = true
 });
 window.addEventListener('drop', e => {
     if (!hasFiles(e)) return;
     e.preventDefault();
-    $('drop').hidden = true;
+    $('dropZone').hidden = true;
     openFile(e.dataTransfer.files[0])
 });

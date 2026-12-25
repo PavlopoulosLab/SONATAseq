@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081222">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Turn DNA, RNA and protein alignments into music and audible analysis, free in your browser.">
-<title>Sequence Sonifier: hear DNA, RNA and proteins</title>
+<meta name="description" content="Play DNA, RNA and proteins as music, then study what you heard. Free, in your browser, with nothing to install.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SONATAseq: life is written in letters. Press play.">
+<meta property="og:description" content="Play DNA, RNA and proteins as music, then study what you heard. Hear insulin, or your own name.">
+<title>SONATAseq: play DNA, RNA and proteins</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/site.css">
@@ -13,61 +17,96 @@
 </head>
 <body>
 <header class="wrap site-head">
-  <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>Sequence Sonifier</a>
-  <nav aria-label="Site"><a href="studio.html">Studio</a><a href="help.html">Help</a><a href="help.html#samples">Examples</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
+  <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>SONATAseq</a>
+  <nav aria-label="Site"><a href="#examples">Examples</a><a href="help.html">Help</a><a href="studio.html">Studio</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
 </header>
-<main class="wrap">
-<div class="hero">
+<main>
+<div class="hero wrap">
   <div>
-    <h1>Your sequences have a sound. Come and hear it.</h1>
-    <p>Sequence Sonifier turns DNA, RNA and protein alignments into music you can arrange and signals you can study. Free, in your browser, with no account.</p>
-    <div class="actions"><button class="btn primary" id="hear">Hear hemoglobin</button><a class="btn" href="studio.html">Open the studio</a></div>
+    <h1>Life is written in letters. Press play.</h1>
+    <p><b>SONATAseq</b>, the Sonification Of Nucleotide and Amino acid sequences Through Alignments, turns DNA, RNA and proteins into music you can arrange and signals you can study.</p>
+    <div class="actions"><button class="btn primary" id="hear">Play insulin</button><a class="btn" href="studio.html">Open the studio</a><span id="reading" aria-hidden="true"></span></div>
   </div>
   <span class="logo"><img class="only-light" src="assets/logo-light.svg" alt="Logo: a treble clef holding a DNA ladder and the letters A, C, G and T on a wavy staff"><img class="only-dark" src="assets/logo-dark.svg" alt="Logo: a treble clef holding a DNA ladder and the letters A, C, G and T on a wavy staff"></span>
 </div>
-<div class="stave"><canvas id="stave" role="img" aria-label="The first residues of human beta globin written as notes on a wavy staff"></canvas><p id="hearStatus" role="status"></p></div>
-
-<section class="band">
-  <h2>From sequence to song</h2>
-  <ol class="steps">
-    <li><h3>Load</h3><p>Paste or drop an alignment, fetch a record by accession, or pick a bundled example.</p></li>
-    <li><h3>Arrange or analyze</h3><p>Choose a style and mix a band, or map chemical properties straight to pitch.</p></li>
-    <li><h3>Listen and keep</h3><p>Follow the cursor through the alignment, then save audio, MIDI, tables, print-ready figures or your whole project.</p></li>
-  </ol>
-</section>
-
-<section class="band">
-  <h2>One sequence, two ways in</h2>
-  <div class="paths">
-    <div class="path music">
-      <h3>If you make music</h3>
-      <p>Each row is a player and each column a moment in time.</p>
-      <ul><li>Fifteen styles, from reggae to 7/8, with a band mixer</li><li>A live score on a wavy staff and a playable piano</li><li>Tap tempo and MIDI output to your own instruments</li><li>Stereo WAV and MIDI export</li></ul>
-      <a class="btn primary" href="studio.html">Start in the Music view</a>
+<section class="player" aria-label="Try it">
+  <canvas id="stave" role="img" aria-label="Letters of the chosen sequence as notes on a wavy staff"></canvas>
+  <div class="wrap">
+    <div class="controls">
+      <fieldset><legend>Molecule</legend><button data-song="insulin" aria-pressed="true">Insulin</button><button data-song="hemoglobin" aria-pressed="false">Hemoglobin</button><button data-song="mitochondrion" aria-pressed="false">Mitochondrial DNA</button></fieldset>
+      <form id="nameForm"><label for="name">Or your name, as a protein</label><span><input id="name" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Ada"><button>Play my name</button></span></form>
+      <fieldset><legend>Sound</legend><button data-sound="glass" aria-pressed="true">Glass</button><button data-sound="island" aria-pressed="false">Island</button><button data-sound="night" aria-pressed="false">Night drive</button></fieldset>
     </div>
-    <div class="path science">
-      <h3>If you study sequences</h3>
-      <p>Hear conservation, variation and repeats beside the numbers.</p>
-      <ul><li>Consensus, entropy, low complexity and periodicity</li><li>SNVs from VCF or tables, and side by side comparison</li><li>Property mappings adapted from Martin and colleagues (2021)</li><li>Figures for papers: SVG, PDF, and PNG, JPG or TIFF from 300 to 1200 dpi</li><li>A small listening experiment and CSV export</li></ul>
-      <a class="btn primary" href="studio.html?view=science">Start in the Science view</a>
-    </div>
+    <p id="hearStatus" role="status"></p>
   </div>
 </section>
 
-<section class="band" id="examples">
-  <h2>Try a worked example</h2>
-  <ul class="samples"><li><a href="studio.html?lib=0">Alpha globins</a><span>Human, mouse and chicken hemoglobin as a reggae arrangement.</span></li><li><a href="studio.html?lib=2">Mitochondrial DNA</a><span>The first 192 bases of the human mitochondrion, on wooden mallets.</span></li><li><a href="studio.html?demo=1&view=science&tab=4">Variants on a synthetic alignment</a><span>Four marked substitutions with conservation and entropy tracks.</span></li><li><a href="studio.html?lib=0&view=science&tab=9">Compare two species</a><span>Human against mouse alpha globin, with identity and every difference.</span></li><li><a href="studio.html?lib=0&view=science&method=4&tab=8">A published property mapping</a><span>Hydrophobicity of aligned rows, sounding together.</span></li><li><a href="studio.html?pair=PAX6%20protein">A pair of related genes</a><span>Human and mouse PAX6, aligned by Ensembl.</span></li></ul>
+<section class="wrap moods">
+  <div>
+    <h2>One protein, fifteen moods</h2>
+    <p>Each sequence is a player. Each column is a beat. Pick a style and the studio builds a band around hemoglobin, or around whatever you load.</p>
+    <p>Then make it yours: mix the players, tap a tempo, play along on the piano, send MIDI to your own instruments, and keep the result as WAV or MIDI.</p>
+    <a class="btn primary" href="studio.html">Make music</a>
+  </div>
+  <ul>
+    <li><a href="studio.html?lib=0&amp;style=0">Island sunset</a> <span>Reggae, 80 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=1">Quiet orbit</a> <span>Ambient, 65 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=2">After hours</a> <span>Swing, 104 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=3">Glass garden</a> <span>Minimal, 102 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=4">Café azul</a> <span>Bossa, 114 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=5">Northern lights</a> <span>Waltz, 92 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=6">Night drive</a> <span>House, 122 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=7">Dusty tape</a> <span>Lo-fi, 76 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=8">Six at sea</a> <span>6/8, 88 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=9">Odd footsteps</a> <span>7/8, 106 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=10">Blue room</a> <span>Blues, 96 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=11">First light</a> <span>Pop, 110 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=12">Chamber voices</a> <span>Chamber, 84 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=13">Pulse study</a> <span>Straight, 90 BPM</span></li>
+    <li><a href="studio.html?lib=0&amp;style=14">Spot differences</a> <span>Straight, 84 BPM</span></li>
+  </ul>
 </section>
 
-<section class="band">
-  <h2>Your data stays with you</h2>
-  <p>Sequences and files are processed in your browser and are never uploaded. There is no login, no registration, no cookies and no tracking. Only when you ask to fetch a public record does its identifier go to that database. Read the <a href="help.html#privacy">privacy note</a>.</p>
+<section class="evidence">
+  <div class="wrap">
+    <div>
+      <h2>Hear a pattern. Then check it.</h2>
+      <p>In the Science view nothing is arranged: every letter plays its own note, in its own column, beside the numbers behind it.</p>
+      <ul>
+        <li>Conservation, entropy, low complexity and periodicity</li>
+        <li>Variants from VCF files, and <a href="studio.html?lib=0&amp;view=science&amp;tab=9">two species side by side</a></li>
+        <li>Published <a href="studio.html?lib=0&amp;view=science&amp;method=4&amp;tab=8">property mappings</a>, adapted from Martin and colleagues (2021)</li>
+        <li>Figures for papers in SVG, PDF, PNG, JPG and TIFF, up to 1200 dpi</li>
+      </ul>
+      <a class="btn primary" href="studio.html?view=science">Study a sequence</a>
+    </div>
+    <figure><img src="assets/home/figure.svg" alt="Alignment of human, mouse and chicken alpha globin with differences underlined and a bar for the consensus share of each column" loading="lazy"><figcaption>Alpha globin in human, mouse and chicken, exactly as the studio exports it.</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap tracks" id="examples">
+  <h2>Start with one of these</h2>
+  <ul>
+    <li><a href="studio.html?lib=0"><b>Alpha globins</b><img src="assets/home/alpha-globins.svg" alt="" loading="lazy"><span>Human, mouse and chicken hemoglobin, as reggae</span><time>0:53</time></a></li>
+    <li><a href="studio.html?lib=7"><b>Human insulin</b><img src="assets/home/insulin.svg" alt="" loading="lazy"><span>The hormone that steers blood sugar, rolling in 6/8</span><time>0:38</time></a></li>
+    <li><a href="studio.html?lib=2"><b>Mitochondrial DNA</b><img src="assets/home/mitochondrial-dna.svg" alt="" loading="lazy"><span>The first 192 bases, on wooden mallets</span><time>0:57</time></a></li>
+    <li><a href="studio.html?lib=6"><b>Milk casein</b><img src="assets/home/casein.svg" alt="" loading="lazy"><span>A cow protein on dusty lo-fi tape</span><time>1:28</time></a></li>
+    <li><a href="studio.html?pair=PAX6%20protein"><b>PAX6</b><img src="assets/home/pax6.svg" alt="" loading="lazy"><span>Human and mouse versions of an eye gene, as a swing duet</span><time>2:06</time></a></li>
+    <li><a href="studio.html?demo=1&amp;view=science&amp;tab=4"><b>Variant walk</b><img src="assets/home/variant-walk.svg" alt="" loading="lazy"><span>Four marked mutations in a synthetic alignment, played plain</span><time>0:28</time></a></li>
+  </ul>
+</section>
+
+<section class="wrap closing">
+  <h2>Nothing to install. Nothing to upload.</h2>
+  <p>Your sequences are processed in your browser and never leave it. There is no account, no cookie and no tracking. Only when you ask for a public record does its identifier go to that database. <a href="help.html#privacy">Privacy note</a></p>
+  <a class="btn primary" href="studio.html">Open the studio</a>
 </section>
 </main>
 <footer class="wrap site-foot" id="licence">
-  Sequence Sonifier is free and open source under the <a href="LICENSE">MIT License</a>, © 2026 Georgios Pavlopoulos.
-  <a href="help.html#privacy">Privacy</a> · <a href="https://github.com/PavlopoulosLab/Sequence-Sonifier">Source code</a> · <a href="https://github.com/PavlopoulosLab/Sequence-Sonifier/issues">Report a problem</a>
+  SONATAseq is free and open source under the <a href="LICENSE">MIT License</a>, © 2026 Georgios Pavlopoulos.
+  <a href="help.html#privacy">Privacy</a> · <a href="https://github.com/PavlopoulosLab/SONATAseq">Source code</a> · <a href="https://github.com/PavlopoulosLab/SONATAseq/issues">Report a problem</a>
 </footer>
+<script src="js/core/tune.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>

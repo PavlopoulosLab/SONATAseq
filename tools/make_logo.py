@@ -230,8 +230,8 @@ def body(paths, colour):
 
 def svg(paths, colour, style=""):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{VIEWBOX}" role="img" '
-            'aria-label="Sequence Sonifier">'
-            f'<title>Sequence Sonifier</title>{style}{body(paths, colour)}</svg>\n')
+            'aria-label="SONATAseq">'
+            f'<title>SONATAseq</title>{style}{body(paths, colour)}</svg>\n')
 
 
 def adaptive_style():
