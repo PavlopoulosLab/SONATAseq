@@ -2,12 +2,9 @@
 // Property mappings, region finder and listening experiment.
 const GESletters = 'FMILVCWATGSPYHQNEKDR',
     gesNotes = [50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 65, 66, 67, 71, 72, 73, 77],
-    gesScores = [-3.7, -3.4, -3.1, -2.8, -2.6, -2, -1.9, -1.6, -1.2, -1, -.6, .2, .7, 3, 4.1, 4.8, 8.2, 8.8, 9.2, 12.3],
-    classes = ['FILVWY', 'ACGMP', 'KQST', 'DEHNR'],
-    groupPitch = [67, 64, 62, 60],
-    groupSound = ['Piano', 'Sine', 'Guitar', 'Acid'];
+    gesScores = [-3.7, -3.4, -3.1, -2.8, -2.6, -2, -1.9, -1.6, -1.2, -1, -.6, .2, .7, 3, 4.1, 4.8, 8.2, 8.8, 9.2, 12.3];
 const bioModes = ['I · Hydrophobicity', 'II · Four groups', 'III · Group timbres', 'IV · Alignment entropy', 'V · Simultaneous rows'];
-const explanations = ['Listen to the selected protein. More hydrophilic residues have higher pitches by default. Identical runs repeat the same pitch.', 'Four residue groups replace twenty pitches. The most hydrophobic group has the highest pitch by default.', 'Pitch follows the GES hydrophobicity order. Instrument changes indicate residue groups. Guitar and acid synth approximate pluck and TB303.', 'One pitch per alignment column. Greater diversity raises the default pitch. Gaps contribute a separate symbol. A constant distribution gives middle C.', 'Each distinct standard amino acid sounds once. Its gain is proportional to the fraction of active rows carrying it, including gaps in the denominator. Identical residues reinforce one pitch.'];
+const explanations = ['Listen to the selected protein. More hydrophilic residues have higher pitches by default. Identical runs repeat the same pitch.', 'Groups of residues replace twenty pitches. In the published groups the most hydrophobic one has the highest pitch.', 'Pitch follows the GES hydrophobicity order. Instrument changes indicate residue groups. Guitar and acid synth approximate pluck and TB303.', 'One pitch per alignment column. Greater diversity raises the default pitch. Gaps contribute a separate symbol. A constant distribution gives middle C.', 'Each distinct standard amino acid sounds once. Its gain is proportional to the fraction of active rows carrying it, including gaps in the denominator. Identical residues reinforce one pitch.'];
 const bioID = () => bioModes.indexOf(val('mode'));
 $('mode').insertAdjacentHTML('beforeend', opts(bioModes));
 Object.assign(voices, {
@@ -28,10 +25,8 @@ let marks = [],
     researchRef = -1;
 const proteinTip = 'Load a protein alignment for this mapping. Try Alpha globins.';
 $('easy').insertAdjacentHTML('beforeend', '<button class="primary science-only" data-do="open 8">Research lab</button>');
-$('p8').innerHTML = card('Listen to molecular properties', '<p>Adapted from Martin, Meagher & Barker (2021). Choose an algorithm to switch to a clean pulse, with accompaniment, filters and scheduled rests disabled. Your mixer settings are preserved. I to III use the reference row. IV uses all rows. V follows mute and solo.</p><div class="row">' + button('globins', 'Load alpha globins') + button('testRepeat', 'Load repeat example') + button('testBlock', 'Load conserved blocks') + '</div><div class="choices" id="methods">' + bioModes.map((x, j) => '<button ' + act('method', j) + '>' + x + '<small>' + ['Single protein · 20 notes', 'Single protein · 4 notes', 'Single protein · 4 sounds', 'All alphabets · one pitch', 'Protein alignment · chords'][j] + '</small></button>').join('') + '</div><div class="fields"><label>Reference for I to III<select id="bioRef"></select></label>' + field('polarity', 'Pitch direction', ['Published', 'Inverted']) + field('stretch', 'Pitch spacing · %', [25, 200, 5], 100) + field('bioTone', 'Tone for I, II, IV, V', ['Published', 'Sine', 'Saw', 'Piano', 'Marimba', 'Flute']) + field('bioSpeed', 'Columns per second', [1, 10, .5], 5) + field('gapRule', 'IV · Gap rule', ['Count as symbol', 'Exclude gaps']) + '</div><div class="row">' + button('paper', 'Restore study settings') + button('pin', 'Bookmark column') + button('repeatPhrase', 'Replay last 8') + button('labCsv', 'Measurements CSV') + '</div><p id="methodInfo"></p><div id="labLive" class="mono"></div><canvas id="profile" style="cursor:crosshair"></canvas><p>Green shows reference GES score. Purple shows entropy including gaps. White ticks show entropy without gaps. Orange shows missing fraction. Each lane uses its own scale. Click to seek. Press B to bookmark the current column.</p><div id="pins" class="row"></div><details><summary>Mapping table and calculation details</summary><p>GES values and note assignments follow Table 1 of <a href="https://doi.org/10.1186/s12859-021-04362-7" target="_blank" rel="noopener">Martin et al., BMC Bioinformatics 22, 456 (2021)</a>, CC BY 4.0. Web Audio instruments, adjustable spacing, optional inversion and analysis tools are adaptations. The GES score is not a measured frequency.</p><p>IV uses floor(60 + 10 × z), with the sample standard deviation over the full alignment. Gaps, dots and stops are pooled as missing. With gaps excluded, empty columns are silent and excluded from normalization. Constant or single observations give MIDI 60. Playback is limited to MIDI 12 through 119. Nonstandard letters are silent for I, II, III and V. Research tones are independent of the editable musical note map.</p>' + table(['Residue', 'GES', 'I, III, V', 'Group', 'II', 'III sound'], Array.from(GESletters, (x, j) => {
-        let g = classes.findIndex(a => a.includes(x));
-        return [x, gesScores[j], gesNotes[j], classes[g], groupPitch[g], groupSound[g]]
-    })) + '</details>') +
+$('p8').innerHTML = card('Listen to molecular properties', '<p>Adapted from <a href="https://doi.org/10.1186/s12859-021-04362-7" target="_blank" rel="noopener">Martin, Meagher and Barker (2021)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Choose an algorithm to switch to a clean pulse, with accompaniment, filters and scheduled rests disabled. Your mixer settings are preserved. I to III use the reference row. IV uses all rows. V follows mute and solo.</p><div class="row">' + button('globins', 'Load alpha globins') + button('testRepeat', 'Load repeat example') + button('testBlock', 'Load conserved blocks') + '</div><div class="choices" id="methods">' + bioModes.map((x, j) => '<button ' + act('method', j) + '>' + x + '<small>' + ['Single protein · 20 notes', 'Single protein · 4 notes', 'Single protein · 4 sounds', 'All alphabets · one pitch', 'Protein alignment · chords'][j] + '</small></button>').join('') + '</div><div class="fields"><label>Reference for I to III<select id="bioRef"></select></label>' + field('polarity', 'Pitch direction', ['Published', 'Inverted']) + field('stretch', 'Pitch spacing · %', [25, 200, 5], 100) + field('bioTone', 'Tone for I, II, IV, V', ['Published', 'Sine', 'Saw', 'Piano', 'Marimba', 'Flute']) + field('bioSpeed', 'Columns per second', [1, 10, .5], 5) + field('gapRule', 'IV · Gap rule', ['Count as symbol', 'Exclude gaps']) + '</div><div class="row">' + button('paper', 'Restore study settings') + button('pin', 'Bookmark column') + button('repeatPhrase', 'Replay last 8') + button('labCsv', 'Measurements CSV') + '</div><p id="methodInfo"></p><div id="labLive" class="mono"></div><canvas id="profile" style="cursor:crosshair"></canvas><p>Green shows reference GES score. Purple shows entropy including gaps. White ticks show entropy without gaps. Orange shows missing fraction. Each lane uses its own scale. Click to seek. Press B to bookmark the current column.</p><div id="pins" class="row"></div><details><summary>Mapping table and calculation details</summary><p>GES values and note assignments follow Table 1 of <a href="https://doi.org/10.1186/s12859-021-04362-7" target="_blank" rel="noopener">Martin et al., BMC Bioinformatics 22, 456 (2021)</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: Web Audio instruments in place of Sonic Pi, adjustable spacing, optional inversion, editable letter groups and the analysis tools. SONATAseq is independent of that study, and its authors have not endorsed it. The GES score is not a measured frequency.</p><p>IV uses floor(60 + 10 × z), with the sample standard deviation over the full alignment. Gaps, dots and stops are pooled as missing. With gaps excluded, empty columns are silent and excluded from normalization. Constant or single observations give MIDI 60. Playback is limited to MIDI 12 through 119. The paper covers the 20 standard letters. Here an uncertain letter plays the middle pitch of what it could be, as a rough tone. Set Uncertain letters to Ignore in Note map, or press Restore study settings, to keep it silent as in the paper. Research tones are independent of the editable musical note map.</p>' + '<div id="mapTable"></div></details>') +
+    card('Letter groups', '<p>II plays one pitch for each group, and III one sound. Each amino acid belongs to one group, so typing a letter in a group moves it there. These groups replace the published ones in II and III until you restore them.</p><div class="row compact"><label>Start from <select id="groupSet">' + opts(['Choose a set', ...Object.keys(SS.GROUP_SETS)]) + '</select></label>' + button('groupSpread', 'Set pitches by water affinity') + button('groupAdd', 'Add a group') + '</div><div id="groupRows"></div><p id="groupNote" role="status"></p><p class="hint">Dayhoff and Murphy are published reduced alphabets. Charge is a simple split into neutral, positive and negative. Pitches and sounds for sets other than the published one are our choice.</p><input type="hidden" id="groups" value="' + SS.DEFAULT_GROUPS + '">') +
     card('Find regions to audition', fields(field('regionType', 'Search for', ['Exact tandem repeats', 'Conserved runs', 'Gap rich runs', 'Low complexity']), field('minSpan', 'Minimum span · columns', [2, 48], 8), field('fraction', 'Required share · %', [50, 100], 85), field('copies', 'Minimum repeat copies', [2, 8], 3)) + '<p>Repeats use exact adjacent copies of motifs 1 to 20 letters long in the ungapped reference. Conserved runs require a dominant letter in the specified fraction of all rows. Gap runs use the missing fraction. Low complexity uses the Statistics settings. Candidate runs are descriptive, without functional annotation or statistical significance.</p><div class="row">' + button('findRegions', 'Find & list') + button('regionsCsv', 'Regions CSV') + button('wholeLab', 'Reset range') + '</div><div id="regionResults" class="scroll"></div>') +
     card('Listening experiment', '<p>Try six randomized localization trials with synthetic proteins. Find which quarter contains the repeat or conserved block. Each task appears once per presentation condition. The trial screen hides the regular viewer. Sound uses the original pitch directions and a fixed rate of six columns per second. No personal data are collected. This is a pilot exercise, not evidence of accuracy.</p><div class="row compact"><label>Session seed<input id="trialSeed" type="number" min="1" value="47"></label>' + button('beginStudy', 'Start six trials') + button('trialCsv', 'Results CSV') + button('resetTrials', 'Clear results') + '</div><div id="trialResult"></div>');
 
@@ -61,6 +56,87 @@ function mapped(p, center) {
     return clamp(Math.floor(center + (p - center) * num('stretch') / 100 * ($('polarity').selectedIndex ? -1 : 1)), 12, 119)
 }
 
+// The groups in use. Read once for each text, since every column asks.
+let groupsRead = { text: null, groups: null };
+
+function letterGroups() {
+    const text = val('groups');
+    if (groupsRead.text !== text) groupsRead = { text, groups: SS.readGroups(text, Object.keys(voices)) ?? SS.readGroups(SS.DEFAULT_GROUPS, Object.keys(voices)) };
+    return groupsRead.groups
+}
+const ownGroups = () => SS.writeGroups(letterGroups()) !== SS.DEFAULT_GROUPS;
+
+function setGroups(groups) {
+    $('groups').value = SS.writeGroups(groups);
+    refresh();
+    showGroups()
+}
+
+function changeGroup(i, key, value) {
+    const groups = letterGroups();
+    setGroups(key === 'letters' ? SS.moveLetters(groups, i, value) : groups.map((g, k) => k === i ? { ...g, [key]: value } : g))
+}
+const gesOf = x => gesScores[GESletters.indexOf(x)],
+    GROUP_SOUNDS = ['Piano', 'Sine', 'Guitar', 'Acid', 'Flute', 'Marimba', 'Violin', 'Clarinet', 'Harp', 'Brass'];
+
+// Rows are rebuilt only when their number changes, so moving on with Tab keeps its place.
+function showGroups() {
+    const groups = letterGroups(),
+        box = $('groupRows'),
+        [low, high] = SS.GROUP_PITCHES;
+    if (box.querySelectorAll('[data-group]').length !== groups.length) {
+        box.innerHTML = groups.map((g, i) => '<div class="row compact" data-group="' + i + '"><label>Group ' + (i + 1) + ' <input class="groupLetters" maxlength="20" spellcheck="false" autocomplete="off"></label><label>Pitch <select>' + Array.from({ length: high - low + 1 }, (_, k) => '<option value="' + (low + k) + '">' + pitch(low + k) + '</option>').join('') + '</select></label><label>Sound <select>' + opts(Object.keys(voices).filter(x => x !== 'Drums')) + '</select></label><button aria-label="Remove group ' + (i + 1) + '">×</button></div>').join('');
+        box.querySelectorAll('[data-group]').forEach((row, i) => {
+            const [letters, p, sound] = row.querySelectorAll('input,select');
+            letters.onchange = () => changeGroup(i, 'letters', letters.value);
+            p.onchange = () => changeGroup(i, 'p', +p.value);
+            sound.onchange = () => changeGroup(i, 'sound', sound.value);
+            row.querySelector('button').onclick = () => {
+                setGroups(letterGroups().filter((_, k) => k !== i));
+                $('groupAdd').focus()
+            }
+        })
+    }
+    box.querySelectorAll('[data-group]').forEach((row, i) => {
+        const [letters, p, sound] = row.querySelectorAll('input,select');
+        letters.value = groups[i].letters;
+        p.value = String(groups[i].p);
+        sound.value = groups[i].sound;
+        row.querySelector('button').disabled = groups.length === 1
+    });
+    const silent = SS.ungrouped(groups),
+        used = groups.filter(g => g.letters),
+        shared = used.length - new Set(used.map(g => g.p)).size;
+    $('groupAdd').disabled = groups.length >= 20;
+    $('groupNote').textContent = (silent.length ? 'Silent: ' + silent.join(' ') + ', in no group. ' : 'Every amino acid is in a group. ') + (shared ? 'Some groups share a pitch, so II cannot tell them apart.' : '');
+    $('mapTable').innerHTML = table(['Residue', 'GES', 'I, III, V', 'Group', 'II', 'III sound'], Array.from(GESletters, (x, j) => {
+        const g = groups.find(g => g.letters.includes(x));
+        return [x, gesScores[j], gesNotes[j], g?.letters ?? 'None', g?.p ?? '', g?.sound ?? '']
+    }))
+}
+$('groupSet').onchange = () => {
+    const sets = SS.GROUP_SETS[val('groupSet')];
+    $('groupSet').selectedIndex = 0;
+    if (!sets) return;
+    const pitches = SS.spreadGroups(sets, gesOf);
+    setGroups(sets.map((letters, i) => ({ letters, p: pitches[i], sound: GROUP_SOUNDS[i] })))
+};
+$('groupSpread').onclick = () => {
+    const groups = letterGroups().filter(g => g.letters);
+    if (!groups.length) return;
+    const pitches = SS.spreadGroups(groups.map(g => g.letters), gesOf);
+    setGroups(groups.map((g, i) => ({ ...g, p: pitches[i] })))
+};
+$('groupAdd').onclick = () => {
+    setGroups([...letterGroups(), { letters: '', p: 60, sound: 'Piano' }]);
+    Array.from($('groupRows').querySelectorAll('input')).at(-1).focus()
+};
+
+// What a letter could be, and the middle of the pitches those residues have.
+const residuesOf = x => GESletters.includes(x) ? x : SS.uncertain(x, 'Protein').letters,
+    middle = list => Math.round(list.reduce((s, p) => s + p, 0) / list.length),
+    residuePitch = x => middle(Array.from(residuesOf(x), y => gesNotes[GESletters.indexOf(y)]));
+
 function researchNotes(c, id, selected, add, du) {
     let tone = val('bioTone') === 'Published' ? (id < 3 ? 'Sine' : 'Saw') : val('bioTone'),
         len = du * .76;
@@ -73,15 +149,19 @@ function researchNotes(c, id, selected, add, du) {
         let tally = {};
         for (let [r] of selected) {
             let x = r.seq[c.index];
-            if (GESletters.includes(x)) tally[x] = (tally[x] || 0) + 1
+            if (GESletters.includes(x) || roughness(x)) tally[x] = (tally[x] || 0) + 1
         }
-        for (let [x, v] of Object.entries(tally)) add(tone, mapped(gesNotes[GESletters.indexOf(x)], 63.5), len, .92 * v / selected.length, 0, 'V ' + x);
+        for (let [x, v] of Object.entries(tally)) add(tone, mapped(residuePitch(x), 63.5), len, .92 * v / selected.length, 0, 'V ' + x, undefined, roughness(x));
         return
     }
-    let k = GESletters.indexOf(c.ref);
-    if (k < 0) return;
-    let g = classes.findIndex(a => a.includes(c.ref));
-    add(id === 2 ? groupSound[g] : tone, id === 1 ? mapped(groupPitch[g], 63.5) : mapped(gesNotes[k], 63.5), len, .82, 0, 'Reference ' + c.ref)
+    const x = c.ref,
+        rough = roughness(x);
+    if (!GESletters.includes(x) && !rough) return;
+    // The groups this letter may belong to. A known residue has one at most.
+    const may = id ? Array.from(residuesOf(x)).map(y => letterGroups().find(g => g.letters.includes(y))).filter(Boolean) : [];
+    if (id && !may.length) return;
+    const sure = new Set(may).size === 1;
+    add(id === 2 && sure ? may[0].sound : tone, mapped(id === 1 ? middle(may.map(g => g.p)) : residuePitch(x), 63.5), len, .82, 0, 'Reference ' + x, undefined, rough)
 }
 
 function chooseBio(id) {
@@ -97,8 +177,9 @@ function chooseBio(id) {
 function lab() {
     if (!$('regionResults').innerHTML) findRuns();
     let id = bioID();
+    showGroups();
     Array.from($('methods').children).forEach((b, j) => b.classList.toggle('sel', id === j));
-    $('methodInfo').textContent = id < 0 ? 'Select a mapping above. Current playback uses ' + val('mode') + '.' : explanations[id] + ' Speed is set in columns per second. Only scheduled rests, column filters, marker bells and audio effects apply after selecting a mapping.';
+    $('methodInfo').textContent = id < 0 ? 'Select a mapping above. Current playback uses ' + val('mode') + '.' : (ownGroups() && (id === 1 || id === 2) ? 'Your own letter groups are in use, not the published ones. ' : '') + explanations[id] + ' Speed is set in columns per second. Only scheduled rests, column filters, marker bells and audio effects apply after selecting a mapping.';
     $('pins').innerHTML = marks.map((x, j) => '<button ' + act('seek', x) + '>Column ' + (x + 1) + '</button><button aria-label="Remove bookmark" ' + act('unmark', j) + '>×</button>').join('');
     labDraw()
 }
@@ -150,6 +231,8 @@ $('bioRef').onchange = () => {
 $('paper').onclick = () => {
     for (let k of ['polarity', 'gapRule', 'bioTone']) $(k).selectedIndex = 0;
     $('stretch').value = 100;
+    $('groups').value = SS.DEFAULT_GROUPS;
+    $('rough').value = 'Ignore';
     $('bioSpeed').value = 5;
     chooseBio(bioID() < 0 ? kind === 'Protein' ? 0 : 3 : bioID())
 };

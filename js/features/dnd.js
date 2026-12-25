@@ -1,6 +1,8 @@
 'use strict';
 // Drop an alignment, variant table or saved session anywhere on the page.
-async function openFile(file) {
+async function openFile(file, all = [file]) {
+    const structures = Array.from(all).filter(f => /\.(pdb|ent|cif|mmcif)$/i.test(f.name));
+    if (structures.length) return openStructures(structures);
     if (file.size > 5000000) return tell('Choose a plain text file under 5 MB.');
     const name = file.name.toLowerCase();
     let target = 'fasta';
@@ -33,5 +35,5 @@ window.addEventListener('drop', e => {
     if (!hasFiles(e)) return;
     e.preventDefault();
     $('dropZone').hidden = true;
-    openFile(e.dataTransfer.files[0])
+    openFile(e.dataTransfer.files[0], e.dataTransfer.files)
 });

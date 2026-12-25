@@ -126,7 +126,7 @@
         return both ? same / both : -1
     }
 
-    const AMBIGUOUS = { R: 'AG', Y: 'CT', S: 'CG', W: 'AT', K: 'GT', M: 'AC', B: 'CGT', D: 'AGT', H: 'ACT', V: 'ACG' };
+    const AMBIGUOUS = SS.IUPAC = { R: 'AG', Y: 'CT', S: 'CG', W: 'AT', K: 'GT', M: 'AC', B: 'CGT', D: 'AGT', H: 'ACT', V: 'ACG' };
     // Reads a motif in PROSITE style: letters, x for any, [ST] for either, {P} for anything else, (3) to repeat.
     function readMotif(text, protein) {
         const wrong = () => Error('Write the motif as letters, for example NGS or N-{P}-[ST]. x means any letter.'),

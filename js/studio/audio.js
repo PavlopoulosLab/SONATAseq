@@ -135,7 +135,20 @@ function sound(o, e, at) {
         }
     }
     pan.pan.value = e.pan;
-    src.connect(v).connect(pan).connect(bus);
+    src.connect(v);
+    if (e.rough && n !== 'Drums') {
+        // Loudness that trembles about 70 times a second is heard as a rough tone.
+        const tremor = c.createOscillator(),
+            depth = c.createGain(),
+            shaken = c.createGain();
+        tremor.frequency.value = 70;
+        depth.gain.value = e.rough / 2;
+        shaken.gain.value = 1 - e.rough / 2;
+        tremor.connect(depth).connect(shaken.gain);
+        v.connect(shaken).connect(pan).connect(bus);
+        tremor.start(a);
+        tremor.stop(a + l + release + .005)
+    } else v.connect(pan).connect(bus);
     let g = v.gain;
     g.setValueAtTime(0, a);
     g.linearRampToValueAtTime(amp, a + attack);

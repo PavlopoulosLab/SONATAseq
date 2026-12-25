@@ -78,6 +78,10 @@ The bundled examples work without an internet connection. Fetching records and B
 - A folded map of the whole alignment along a Hilbert curve, with more folds for longer sequences, and with the start, the end, the visible part and the current column marked
 - One press to open NCBI BLAST with a chosen sequence filled in
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
+- Letter groups of your own for the group mappings, or the published ones of Dayhoff and Murphy
+- Protein structures from PDB or mmCIF files, or by PDB code or UniProt accession: superposed in 3D, with a marker that walks along each chain as the music plays. Solvent exposure or the distance from a reference structure can set loudness or roughness. A structure without an alignment plays its own sequence
+- Uncertain letters such as X, B, Z or N heard as a rougher tone
+- A user study kit: two tasks after Martin, Meagher and Barker (2021), three presentations in balanced order, scored answers, NASA TLX workload and a results table. You recruit the people
 - Print-ready figures (alignment, column profile, periodicity, notes, spectrogram): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
 - CSV and FASTA export
 
@@ -110,7 +114,7 @@ To put it online for others, copy the four HTML pages with `assets`, `css`, `js`
 
 ### Security headers
 
-Each page already carries a content security policy that allows only its own scripts and, in the Studio, the five sequence databases. Two protections work only as headers, so set them on the host if it allows that:
+Each page already carries a content security policy that allows only its own scripts and, in the Studio, the five sequence databases and two structure databases. Two protections work only as headers, so set them on the host if it allows that:
 
 ```
 Content-Security-Policy: frame-ancestors 'none'
@@ -122,11 +126,11 @@ GitHub Pages does not let you set headers.
 
 ## Input
 
-Aligned FASTA, Clustal, Stockholm, or one sequence per line. `.` and `-` are gaps, `*` is a silent stop. Short rows are padded at the end; the app does not align sequences. Limits: 64 sequences, 20,000 columns, 500,000 cells, 5 MB per file. Example files are in [`samples/`](samples/).
+Aligned FASTA, Clustal, Stockholm, or one sequence per line. Protein structures as PDB or mmCIF, up to 30 MB each. `.` and `-` are gaps, `*` is a silent stop. Short rows are padded at the end; the app does not align sequences. Limits: 64 sequences, 20,000 columns, 500,000 cells, 5 MB per file. Example files are in [`samples/`](samples/).
 
 ## Privacy
 
-No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser unless you send one to BLAST. Fetching a record sends only the identifier or gene symbol to the chosen database. The one exception is *BLAST at NCBI*: after a confirmation, it sends the letters of one chosen sequence, without its name. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme choice is kept in local storage too.
+No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser unless you send one to BLAST. Fetching a record or a structure sends only the identifier or gene symbol to the chosen database. The one exception is *BLAST at NCBI*: after a confirmation, it sends the letters of one chosen sequence, without its name. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme choice is kept in local storage too.
 
 ## NAR Web Server Issue checklist
 
@@ -165,14 +169,22 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 
 ## Data sources
 
-Protein records from [UniProtKB](https://www.uniprot.org/help/license) (CC BY 4.0), with globin examples aligned offline using FAMSA. DNA and other RNA from NCBI Nucleotide. Short RNA from RNAcentral. Ortholog pairs from Ensembl. Accessions are kept in the FASTA headers.
+Protein records from [UniProtKB](https://www.uniprot.org/help/license) (CC BY 4.0; The UniProt Consortium 2026, [doi:10.1093/nar/gkag1225](https://doi.org/10.1093/nar/gkag1225)), with globin examples aligned offline using FAMSA2 (Gudyś et al. 2026, [doi:10.1038/s41587-026-03095-3](https://doi.org/10.1038/s41587-026-03095-3)). DNA and other RNA from NCBI Nucleotide. Short RNA from RNAcentral. Ortholog pairs from Ensembl. Accessions are kept in the FASTA headers.
 
 Palette rules: Clustal X as documented by Jalview, Taylor (1997), hydropathy from Kyte and Doolittle (1982), color-blind safe set by Okabe and Ito.
 
 Property values: BLOSUM62 (Henikoff and Henikoff 1992), residue volumes (Zamyatnin 1972, via IMGT), DNA stacking energies (SantaLucia 1998, unified set) and RNA stacking energies (Xia et al. 1998, from the Turner 2004 table of the Nearest Neighbor Database).
 
+Letter groups: Murphy, Wallqvist and Levy (2000) as listed in Biopython, and Dayhoff's six classes. Roughness near 70 Hz after Fastl and Zwicker. Workload: NASA Task Load Index (Hart and Staveland 1988).
+
+Structures: solvent exposure after Shrake and Rupley (1973, [doi:10.1016/0022-2836(73)90011-9](https://doi.org/10.1016/0022-2836%2873%2990011-9)), relative to the largest areas of Tien et al. (2013, [doi:10.1371/journal.pone.0080635](https://doi.org/10.1371/journal.pone.0080635)). Superposition after Horn (1987, [doi:10.1364/JOSAA.4.000629](https://doi.org/10.1364/JOSAA.4.000629)). Each chain is measured alone. In three hemoglobin entries, exposure agreed with Biopython 1.89 (*r* = 0.999, largest difference 0.031 on a scale from 0 to 1), and so did the superposition (RMSD 0.733 Å). Structures come from the [RCSB Protein Data Bank](https://www.rcsb.org/) and the [AlphaFold Protein Structure Database](https://alphafold.ebi.ac.uk/) (CC BY 4.0) when you ask for them. None are bundled.
+
 Sound forecast: harmony uses the interval class index of Huron (1994); equal weights for key, harmony and melody are our choice.
 
 ## License
 
-[MIT](LICENSE) © 2026 Georgios Pavlopoulos
+The code is [MIT](LICENSE) © 2026 Georgios Pavlopoulos.
+
+The five property mappings and the tasks of the user study kit are adapted from Martin EJ, Meagher TR, Barker D (2021), *Using sound to understand protein sequence data: new sonification algorithms for protein sequences and multiple sequence alignments*, BMC Bioinformatics 22:456, [doi:10.1186/s12859-021-04362-7](https://doi.org/10.1186/s12859-021-04362-7), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: Web Audio instruments in place of Sonic Pi, adjustable spacing and direction, editable letter groups, tones for uncertain letters, a second gap rule, and made-up sequences in the tasks. None of their program code is used. SONATAseq is independent of that study, and its authors have not endorsed it. Please cite them if you use these mappings.
+
+Bundled records keep the licenses of their sources, listed above.

@@ -43,13 +43,13 @@ test('panels are grouped by purpose, in the order the keyboard follows', () => {
     const { run } = openStudio(),
         groups = () => run("Array.from($('tabs').children).map(g => Array.from(g.children).map(e => e.textContent))");
     assert.deepEqual(groups(), [
-        ['Shape the sound', 'Styles', 'Band mixer', 'Rhythm & stops', 'Sound & filters', 'Note map'],
+        ['Shape the sound', 'Styles', 'Band mixer', 'Rhythm & stops', 'Sound & filters', 'Note map', 'Structures'],
         ['Save', 'Export'],
         ['Learn', 'Guide']
     ]);
     run("(setView('science'), 1)");
     assert.deepEqual(groups(), [
-        ['Analyze', 'Statistics', 'Compare', 'Research lab'],
+        ['Analyze', 'Statistics', 'Compare', 'Structures', 'Research lab'],
         ['Shape the sound', 'Band mixer', 'Sound & filters', 'Note map'],
         ['Save', 'Export'],
         ['Learn', 'Guide']

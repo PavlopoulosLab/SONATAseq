@@ -24,6 +24,8 @@ const BASE_MODES = ['Codons', 'Helix stability'];
 // What an amino acid adds to its note besides pitch.
 const brightness = x => val('bright') === 'Residue size' ? SS.size(x) : undefined,
     accent = x => val('charge') === 'Louder' && 'DEKR'.includes(x) ? 1.45 : 1;
+// How rough an uncertain letter sounds, or undefined for a plain note.
+const roughness = x => val('rough') === 'Rough tone' ? SS.uncertain(x, kind)?.depth : undefined;
 const drumFor = x => [36, 38, 42, 45, 46, 49, 37][x.charCodeAt(0) % 7];
 
 // One entry per codon or base step of a row, by the column where it starts.
@@ -82,7 +84,7 @@ function prepare() {
         });
         if (rest) continue;
 
-        function add(sound, p, l, v, pan, src, bright) {
+        function add(sound, p, l, v, pan, src, bright, rough) {
             if (!v) return;
             let at = Math.max(0, t + hum * (rnd(seed + ct * 121) - .5));
             a.push({
@@ -94,7 +96,8 @@ function prepare() {
                 src,
                 at,
                 i,
-                ...bright === undefined || sound === 'Drums' ? {} : { bright }
+                ...bright === undefined || sound === 'Drums' ? {} : { bright },
+                ...rough === undefined || sound === 'Drums' ? {} : { rough }
             });
             ct++;
             if (ct > 510000) throw Error('Too many notes. Select a smaller range or reduce active tracks.')
@@ -123,7 +126,7 @@ function prepare() {
             if (!r) continue;
             let list = mode === 'Imported SNVs' ? c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : x.a.replace('U', 'T')) : [c.top];
             for (let x of list)
-                if (allowed(x)) add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45][x.charCodeAt(0) % 4] : (mode === 'Entropy' ? 60 + Math.round(c.h * 6) : map[x]) + oct + 12 * r.octave, du * gate, r.level / 100 * (kind === 'Protein' && mode === 'Consensus' ? accent(x) : 1), r.pan / 100, mode, kind === 'Protein' && mode === 'Consensus' ? brightness(x) : undefined);
+                if (allowed(x)) add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45][x.charCodeAt(0) % 4] : (mode === 'Entropy' ? 60 + Math.round(c.h * 6) : map[x]) + oct + 12 * r.octave, du * gate, r.level / 100 * (kind === 'Protein' && mode === 'Consensus' ? accent(x) : 1), r.pan / 100, mode, kind === 'Protein' && mode === 'Consensus' ? brightness(x) : undefined, mode === 'Consensus' ? roughness(x) : undefined);
             continue
         }
         let main = 0;
@@ -160,7 +163,7 @@ function prepare() {
                 main++
             }
             if (!arr) v /= Math.sqrt(Math.max(1, selected.length / 2));
-            add(r.sound, r.sound === 'Drums' ? drumFor(x) : p + oct + 12 * r.octave, l, kind === 'Protein' ? v * accent(x) : v, r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' ? brightness(x) : undefined)
+            add(r.sound, r.sound === 'Drums' ? drumFor(x) : p + oct + 12 * r.octave, l, (kind === 'Protein' ? v * accent(x) : v) * shapeLoudness(k, i), r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' ? brightness(x) : undefined, shapeRoughness(k, i))
         }
         if (!arr || form === 'Rows only' || solo || !c.n || !selected.length) continue;
         let u = Math.floor(phase * 8),

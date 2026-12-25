@@ -1,7 +1,9 @@
 'use strict';
 // Shows how well the current note map keeps similar letters close in sound.
 const plainMapping = () => {
-    for (const id of ['mapBy', 'bright', 'charge', 'frame']) $(id).selectedIndex = 0
+    for (const id of ['mapBy', 'bright', 'charge', 'rough', 'frame', 'shapeLoud', 'shapeRough', 'shapeFit']) $(id).selectedIndex = 0;
+    $('shapeFar').value = 3;
+    $('groups').value = SS.DEFAULT_GROUPS
 };
 const sizeHeard = () => val('bright') === 'Residue size';
 const noteFit = () => kind === 'Protein' ? SS.proteinFit(map, { size: sizeHeard() }) : SS.nucleotideFit(map);
@@ -25,6 +27,9 @@ function fitText() {
 const meter = (label, share) => '<div class="fitScore"><strong>' + label + '</strong><div class="meter"><div style="width:' + pct(clamp(share, 0, 1)) + '"></div></div></div>';
 
 function showFit() {
+    const unsure = Object.keys(counts).filter(x => counts[x] && SS.uncertain(x, kind)).sort(),
+        many = unsure.reduce((s, x) => s + counts[x], 0);
+    $('roughNote').textContent = many ? many + ' uncertain letter' + (many > 1 ? 's' : '') + ': ' + unsure.map(x => x + ' ' + counts[x]).join(', ') : 'No uncertain letters in this sequence.';
     $('proteinSound').hidden = $('chargeSound').hidden = kind !== 'Protein' && val('mode') !== 'Codons';
     $('codonSound').hidden = kind === 'Protein';
     if (page !== 5) return;

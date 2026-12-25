@@ -2,8 +2,8 @@
 // Music and Science views share one loaded sequence and one transport.
 // Panels are grouped by what they are for.
 const VIEW_GROUPS = {
-    music: [['Shape the sound', [0, 1, 2, 3, 5]], ['Save', [6]], ['Learn', [7]]],
-    science: [['Analyze', [4, 9, 8]], ['Shape the sound', [1, 3, 5]], ['Save', [6]], ['Learn', [7]]]
+    music: [['Shape the sound', [0, 1, 2, 3, 5, 10]], ['Save', [6]], ['Learn', [7]]],
+    science: [['Analyze', [4, 9, 10, 8]], ['Shape the sound', [1, 3, 5]], ['Save', [6]], ['Learn', [7]]]
 };
 const VIEW_TABS = {
     music: VIEW_GROUPS.music.flatMap(g => g[1]),

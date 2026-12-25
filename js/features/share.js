@@ -1,9 +1,10 @@
 'use strict';
 // Share links carry settings and the id of a bundled example, never sequences, names or variants.
-const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'space', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'stretch', 'bioSpeed', 'mapBy', 'bright', 'charge', 'frame', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'folds'];
+const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'space', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'groups', 'stretch', 'bioSpeed', 'mapBy', 'bright', 'charge', 'rough', 'shapeLoud', 'shapeRough', 'shapeFar', 'shapeFit', 'frame', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'folds'];
 const PATTERNS = {
     stops: /^[0-9, -]{0,200}$/,
-    custom: /^[x!.]{0,64}$/i
+    custom: /^[x!.]{0,64}$/i,
+    groups: /^[A-Za-z0-9 ;-]{1,800}$/
 };
 // Which bundled example is loaded, or null for the visitor's own data.
 let source = null;

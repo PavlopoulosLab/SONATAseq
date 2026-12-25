@@ -15,10 +15,10 @@ $('fftCsv').onclick = () => {
     csv('sequence-spectrum', ['cycles_per_residue', 'period', 'power'], seqSpec)
 };
 $('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r.name + '\n' + r.seq).join('\n'));
-$('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3)]));
+$('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness', 'roughness'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3), e.rough?.toFixed(2)]));
 
 function controls() {
-    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'gramFormat', 'gramDpi', 'gramColors', 'bpm', 'pace', 'blastPart', 'blastProgram'].includes(e.id))
+    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'groupSet', 'shapeIds', 'shapeChain', 'gramFormat', 'gramDpi', 'gramColors', 'bpm', 'pace', 'blastPart', 'blastProgram'].includes(e.id) && !/^k(it|x)[A-Z]/.test(e.id))
 }
 const projectState = () => ({
     version: 1,
@@ -36,7 +36,8 @@ const projectState = () => ({
         seq,
         name,
         ...rest
-    }) => rest)
+    }) => rest),
+    shapes
 });
 
 // Everything needed to come back to this point. `summary` repeats the parameters in use for people to read.
@@ -74,6 +75,7 @@ function openProject(x) {
         const { sound, role, octave, level, pan, mute, solo } = x.rows[i];
         Object.assign(r, { sound, role, octave: clamp(Math.round(octave), -3, 3), level: clamp(level, 0, 100), pan, mute: mute === true, solo: solo === true })
     });
+    shapes = Array.isArray(x.shapes) ? rows.map((r, i) => SS.safeShape(x.shapes[i], Array.from(r.seq).filter(a => !gap(a)).length)) : [];
     marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);
     map = SS.safeMap(x.map);
     $('variants').value = x.variantText;

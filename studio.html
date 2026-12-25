@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#081222">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rnacentral.org https://rest.ensembl.org; object-src 'none'; base-uri 'none'; form-action https://blast.ncbi.nlm.nih.gov">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rnacentral.org https://rest.ensembl.org https://files.rcsb.org https://alphafold.ebi.ac.uk; object-src 'none'; base-uri 'none'; form-action https://blast.ncbi.nlm.nih.gov">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Play DNA, RNA and protein alignments as music, and analyse them, in your browser.">
 <title>Studio · SONATAseq</title>
@@ -114,7 +114,7 @@
 <div id="bar"><details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="engraving" role="group" aria-label="Saving the score" hidden><label for="engravingBar" id="engravingText"></label><progress id="engravingBar" value="0" max="1"></progress><button id="engravingStop">Cancel</button></div>
 <div id="notice" role="status"></div>
-<div id="dropZone" hidden>Drop an alignment, VCF, CSV or session file</div>
+<div id="dropZone" hidden>Drop an alignment, VCF, CSV, structure or session file</div>
 <dialog id="shareBox" aria-labelledby="shareTitle"><h2 id="shareTitle">Share these settings</h2><p id="shareCarries"></p><p id="shareLocal" class="warn">This address works only on this computer. Once the site is on a public server, links made there open for everyone.</p><label for="shareLink">Link</label><div class="row"><input id="shareLink" type="text" readonly><button class="primary" id="shareCopy">Copy link</button><button id="shareSend">Send</button></div><div id="qrBox"><canvas id="qr" role="img" aria-label="QR code of the link above"></canvas><div><p>Point a phone camera at the code to open the link.</p><button id="qrSave">Save code as PNG</button></div></div><p id="qrLong">With this many changes the link is too long for a code that phones can read. Use the link itself.</p><p id="shareDone" role="status"></p><div class="row"><button id="shareClose">Close</button></div></dialog>
 <dialog id="playBox" aria-labelledby="playTitle"><h2 id="playTitle">What you are about to hear</h2><p id="playWhat"></p><div id="forecastPlay" class="forecast"></div><ul id="playFacts"></ul><p class="hint">0 is what random notes score, 100 is as smooth as it gets.</p><div class="row"><button class="primary" id="playNow">▶︎ Play now</button><button id="playNot">Cancel</button><label class="push"><input type="checkbox" id="askFirst" checked> Show this before playing</label></div></dialog>
 <dialog id="blastBox" aria-labelledby="blastTitle"><h2 id="blastTitle">Search with NCBI BLAST</h2><p>This opens NCBI's BLAST page in a new tab with the sequence filled in. The letters you choose here are sent to NCBI. Its name and the rest of the alignment stay in your browser. Nothing is searched until you press BLAST there.</p><div class="fields"><label>Sequence<select id="blastRow"></select></label><label>Part<select id="blastPart"><option>Whole sequence</option><option>Selected range</option></select></label><label>Search in<select id="blastProgram"></select></label></div><p id="blastInfo" role="status"></p><div class="row"><button class="primary" id="blastGo">Send to NCBI</button><button id="blastClose">Cancel</button></div></dialog>
@@ -136,10 +136,16 @@
 <script src="js/core/engrave.js"></script>
 <script src="js/core/forecast.js"></script>
 <script src="js/core/sources.js"></script>
+<script src="js/core/groups.js"></script>
+<script src="js/core/uncertain.js"></script>
+<script src="js/core/study.js"></script>
+<script src="js/core/structure.js"></script>
+<script src="js/core/walk.js"></script>
 <script src="js/core/csv.js"></script>
 <script src="js/core/download.js"></script>
 <script src="js/studio/base.js"></script>
 <script src="js/studio/model.js"></script>
+<script src="js/studio/structure.js"></script>
 <script src="js/studio/music.js"></script>
 <script src="js/studio/audio.js"></script>
 <script src="js/studio/views.js"></script>
@@ -160,16 +166,19 @@
 <script src="js/features/dnd.js"></script>
 <script src="js/features/touch.js"></script>
 <script src="js/features/compare.js"></script>
+<script src="js/features/structure.js"></script>
 <script src="js/features/share.js"></script>
 <script src="js/features/figures.js"></script>
 <script src="js/features/spectrogram.js"></script>
 <script src="js/features/parameters.js"></script>
 <script src="js/features/autosave.js"></script>
 <script src="js/features/undo.js"></script>
+<script src="js/features/study.js"></script>
 <script src="js/studio/manual.js"></script>
 <script src="js/features/sheet.js"></script>
 <script src="js/features/viewer.js"></script>
 <script src="js/features/map.js"></script>
+<script src="js/features/structure3d.js"></script>
 <script src="js/features/blast.js"></script>
 <script src="js/features/boot.js"></script>
 </body>

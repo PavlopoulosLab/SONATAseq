@@ -2,7 +2,7 @@
 // Undo and redo for everything that shapes the sound or the analysis.
 const UNDO_LIMIT = 100,
     // Where the visitor is looking or listening, rather than what they made.
-    NOT_UNDONE = ['volume', 'loop', 'zoom', 'jump', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'folds', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'trialSeed', 'bioRef'];
+    NOT_UNDONE = ['volume', 'loop', 'zoom', 'jump', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'shapeColor', 'shapeCamera', 'folds', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'trialSeed', 'bioRef'];
 let past = [],
     future = [],
     present = null,
@@ -10,16 +10,17 @@ let past = [],
 
 // Sequences are kept apart: they can be large, and steps that do not change them share one copy.
 function snapshot() {
-    const { raw, variantText, ...rest } = projectState();
+    const { raw, variantText, shapes, ...rest } = projectState();
     rest.settings = Object.fromEntries(Object.entries(rest.settings).filter(([id]) => !NOT_UNDONE.includes(id)));
-    return { raw, variantText, source, text: JSON.stringify(rest) }
+    return { raw, variantText, shapes, source, text: JSON.stringify(rest) }
 }
-const same = (a, b) => a.text === b.text && a.raw === b.raw && a.variantText === b.variantText;
+const same = (a, b) => a.text === b.text && a.raw === b.raw && a.variantText === b.variantText && a.shapes === b.shapes;
 
 // What changed between two steps, in the words used on screen.
 function changed(a, b) {
     if (a.raw !== b.raw) return 'Sequence';
     if (a.variantText !== b.variantText) return 'Variants';
+    if (a.shapes !== b.shapes) return 'Structures';
     const x = JSON.parse(a.text),
         y = JSON.parse(b.text),
         differs = k => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
@@ -70,7 +71,7 @@ function bringBack(state) {
         at = pos,
         draft = val('input') === raw ? null : val('input'),
         table = val('variants') === variantText ? null : val('variants');
-    openProject({ ...JSON.parse(state.text), raw: state.raw, variantText: state.variantText });
+    openProject({ ...JSON.parse(state.text), raw: state.raw, variantText: state.variantText, shapes: state.shapes });
     source = state.source;
     if (draft !== null) $('input').value = draft;
     if (table !== null) $('variants').value = table;
