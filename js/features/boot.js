@@ -1,6 +1,6 @@
 'use strict';
 // Start the studio, then bring back earlier work or apply a sample link (?lib=0&style=3&view=science) or share link (#s=...).
-tab(0);
+tab(LISTEN);
 demo(0);
 setView('music');
 

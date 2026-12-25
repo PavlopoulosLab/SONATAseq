@@ -35,7 +35,9 @@ export function openStudio({ file = 'studio.html', confirm = () => true, url = '
         cancelAnimationFrame() {},
         scrollTo() {},
         devicePixelRatio: 1,
-        innerWidth: 1200
+        innerWidth: 1200,
+        innerHeight: 800,
+        scrollY: 0
     };
     page.window = page;
     vm.createContext(page);

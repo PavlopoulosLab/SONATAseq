@@ -30,6 +30,13 @@ function forecastHtml(f, change) {
         '<div class="forecastMeters">' + meters.map(([name, x]) => '<div><span>' + name + '</span><div class="meter"><div style="width:' + Math.round(x * 100) + '%"></div></div><b>' + Math.round(x * 100) + '</b></div>').join('') + '</div>'
 }
 
+// The same in one line, for the folded card.
+function forecastLine(f, change) {
+    const parts = [['In key', f.levels.inKey], ['Harmony', f.levels.harmony], ['Melody', f.levels.melody]].filter(x => x[1] !== null);
+    return '<strong>' + f.score + '</strong> <b>' + forecastWord(f.score) + '</b> ' + (change ? '<small>' + (change > 0 ? 'up ' : 'down ') + Math.abs(change) + '</small> ' : '') +
+        parts.map(([name, x]) => '<span>' + name + ' ' + Math.round(x * 100) + ' <i class="meter"><i style="width:' + Math.round(x * 100) + '%"></i></i></span>').join(' ')
+}
+
 function showForecast() {
     const f = SS.forecast(forecastNotes());
     // Loading an example redraws several times. Only what was shown before the whole step counts as before.
@@ -41,6 +48,7 @@ function showForecast() {
     if (!f) {
         $('forecast').innerHTML = $('forecastMap').innerHTML = $('forecastPlay').innerHTML = '<p>Nothing sounds with these settings, so there is nothing to forecast.</p>';
         $('forecastFacts').innerHTML = $('playFacts').innerHTML = '';
+        $('forecastLine').textContent = 'Nothing sounds';
         return
     }
     // A redraw that changes nothing keeps the last change on show.
@@ -48,6 +56,7 @@ function showForecast() {
         change = known ? f.score - baseForecast.score || baseForecast.change : 0;
     shownForecast = { raw, score: f.score, change };
     $('forecast').innerHTML = $('forecastMap').innerHTML = $('forecastPlay').innerHTML = forecastHtml(f, change);
+    $('forecastLine').innerHTML = forecastLine(f, change);
     $('forecastFacts').innerHTML = $('playFacts').innerHTML = forecastFacts(f).map(x => '<li>' + x + '</li>').join('') + (f.all > f.heard ? '<li>Based on the first ' + f.heard.toLocaleString('en') + ' of ' + f.all.toLocaleString('en') + ' notes.</li>' : '')
 }
 const refreshBeforeForecast = refresh;

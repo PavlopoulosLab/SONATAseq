@@ -7,7 +7,7 @@ let scoreFrame = 0,
     sheetShown = false;
 
 function drawScore() {
-    if (view !== 'music' || !plan.length || !$('scoreBox').open) return;
+    if (view !== 'music' || page !== LISTEN || !plan.length || !$('scoreBox').open) return;
     if (sheetShown) return followSheet();
     const H = innerWidth < 760 ? 180 : 230,
         [g, w] = surface('score', H),

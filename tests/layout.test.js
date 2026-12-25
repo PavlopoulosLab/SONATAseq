@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openStudio } from './helpers/studio.js';
+import { openStudio, read } from './helpers/studio.js';
 
 const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e.parentElement) if (e.id === '${box}') return true; return false })()`);
 
@@ -39,16 +39,107 @@ test('style, listening mode and the live score share the Listen card', () => {
     for (const id of ['style', 'mode', 'recommend', 'instruments', 'easy', 'stage', 'score', 'keys']) assert.ok(inside(run, 'listen', id), id)
 });
 
+test('the sequences come first, then the tabs, then one panel', () => {
+    const { run } = openStudio(),
+        ids = run("document.querySelectorAll('[id]').map(e => e.id)"),
+        places = ['hero', 'aligncard', 'tabs', 'panes', 'listen'].map(id => ids.indexOf(id));
+    assert.deepEqual(places, [...places].sort((a, b) => a - b));
+    assert.ok(ids.indexOf('gridBox') < ids.indexOf('viewerTools'), 'letters before their settings')
+});
+
+test('both views open on Listen, and a link can still open any other panel', () => {
+    for (const [url, shown] of [['', 'Listen'], ['?lib=0&view=science', 'Listen'], ['?lib=0&view=science&tab=9', 'Compare'], ['?tab=0', 'Styles']]) {
+        const { run } = openStudio({ url });
+        assert.equal(run('pages[page]'), shown, url);
+        assert.deepEqual(run("pages.filter((_, i) => !$('p' + i).hidden)"), [shown], url)
+    }
+});
+
+test('a panel chosen by its tab comes into view', () => {
+    const { run } = openStudio(),
+        top = y => run("(globalThis.went = null, scrollTo = p => went = p.top, scrollY = 100, innerHeight = 800, $('tabs').offsetHeight = 60, $('paneHead').getBoundingClientRect = () => ({ top: " + y + " }), tabButtons[5].click(), went)");
+    assert.equal(run("(tabButtons[4].click(), page)"), 4);
+    assert.equal(top(300), null, 'already in view');
+    assert.equal(top(1500), 1540, 'below the window: scrolls to it, under the tabs');
+    assert.equal(top(-900), -860, 'scrolled past its start')
+});
+
+test('only the library itself takes the page back to the top', () => {
+    const { run, $ } = openStudio();
+    run('(globalThis.jumps = 0, scrollTo = () => jumps++, 1)');
+    run('(getStructures = () => {}, tab(10), 1)');
+    $('shapeExample').onclick();
+    assert.equal(run('jumps'), 0);
+    assert.equal(run('page'), 10);
+    $('browse').onclick();
+    run('(pick(1), 1)');
+    assert.equal(run('jumps'), 1)
+});
+
+test('the alignment tools are in labelled sets', () => {
+    const { run } = openStudio();
+    assert.deepEqual(run("document.querySelectorAll('#viewerTools [role=group]').map(g => g.getAttribute('aria-label'))"), ['Find', 'Look', 'Range', 'Send to']);
+    for (const [set, ids] of Object.entries({ 0: ['jump', 'prev', 'next', 'motif', 'find'], 1: ['palette', 'letters', 'rowOrder', 'logo'], 2: ['from', 'to', 'region', 'entire'], 3: ['toExplorer', 'blast'] }))
+        for (const id of ids) assert.ok(run("document.querySelectorAll('#viewerTools [role=group]')[" + set + "].all().some(e => e.id === '" + id + "')"), id)
+});
+
+test('extra tools are folded away at first, and stay open for those who use them', () => {
+    const page = openStudio(),
+        { $, run } = page;
+    for (const id of ['toolsBox', 'scoreMore', 'forecastBox', 'mapBox']) assert.equal($(id).open, false, id);
+    for (const id of ['motif', 'palette', 'from', 'blast']) assert.ok(inside(run, 'toolsBox', id), id);
+    for (const id of ['sheetPdf', 'sheet', 'midiConnect', 'midiOut']) assert.ok(inside(run, 'scoreMore', id), id);
+    for (const id of ['zoom', 'enlarge', 'grid']) assert.ok(!inside(run, 'toolsBox', id), id);
+    $('toolsBox').open = true;
+    $('toolsBox').ontoggle();
+    $('pianoBox').open = false;
+    $('pianoBox').ontoggle();
+    const again = openStudio({ localStorage: page.localStorage }).$;
+    assert.deepEqual(['toolsBox', 'scoreMore', 'pianoBox', 'scoreBox'].map(id => again(id).open), [true, false, false, true])
+});
+
+test('quick start does not repeat the tabs', () => {
+    const { run } = openStudio();
+    assert.deepEqual(run("$('easy').querySelectorAll('button').map(b => b.textContent)"), ['Calm', 'Dance', 'Jazz', 'Compare rows', 'Hear differences'])
+});
+
+test('every tab has an icon and the group it belongs to', () => {
+    const { run } = openStudio();
+    for (const view of ['music', 'science'])
+        assert.deepEqual(run("(setView('" + view + "'), $('tabs').querySelectorAll('button').filter(b => !b.querySelector('svg') || !b.parentElement.dataset.group).map(b => b.textContent))"), [])
+});
+
+test('Help opens the panel and the fold that hold its topic', () => {
+    const { run, $ } = openStudio();
+    for (const [i, box] of [[19, 'stage'], [27, 'forecastBox']]) {
+        run("(tab(4), setView('music'), 1)");
+        run("($('helpLaunch').onclick(), $('manualNav').onclick({ target: $('manualNav').querySelectorAll('button')[" + i + "] }), $('manualGo').onclick(), 1)");
+        assert.equal(run('pages[page]'), 'Listen', box)
+    }
+    assert.equal($('forecastBox').open, true)
+});
+
+test('no text in the Studio is set smaller than 13 pixels, and running text is 15 or more', () => {
+    const css = read('css/studio.css'),
+        sizes = [...css.matchAll(/font(?:-size)?:[^;]*?\b(\d+)px/g)].map(m => +m[1]);
+    assert.ok(Math.min(...sizes) >= 13, String(Math.min(...sizes)));
+    assert.match(css, /^body \{[^}]*font-size: 16px/m);
+    assert.match(css, /^small, \.hint, p, label \{[^}]*font-size: 15px/m)
+});
+
 test('panels are grouped by purpose, in the order the keyboard follows', () => {
     const { run } = openStudio(),
         groups = () => run("Array.from($('tabs').children).map(g => Array.from(g.children).map(e => e.textContent))");
     assert.deepEqual(groups(), [
-        ['Shape the sound', 'Styles', 'Band mixer', 'Rhythm & stops', 'Sound & filters', 'Note map', 'Structures'],
+        ['Play', 'Listen'],
+        ['Shape the sound', 'Styles', 'Band mixer', 'Rhythm & stops', 'Sound & filters', 'Note map'],
+        ['Analyze', 'Structures'],
         ['Save', 'Export'],
         ['Learn', 'Guide']
     ]);
     run("(setView('science'), 1)");
     assert.deepEqual(groups(), [
+        ['Play', 'Listen'],
         ['Analyze', 'Statistics', 'Compare', 'Structures', 'Research lab'],
         ['Shape the sound', 'Band mixer', 'Sound & filters', 'Note map'],
         ['Save', 'Export'],

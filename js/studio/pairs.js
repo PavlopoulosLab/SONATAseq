@@ -8,8 +8,7 @@ function openPair(h, mode, title) {
     $('type').value = ['Protein', 'DNA', 'RNA'][mode];
     load(src, title + ' · Ensembl');
     preset(mode ? 3 : 2);
-    openSource(null);
-    window.scrollTo(0, 0)
+    leaveLibrary()
 }
 Object.keys(ensCache).forEach(k => {
     let b = document.createElement('button');
@@ -53,7 +52,7 @@ $('homolog').onclick = async function() {
         this.disabled = false
     }
 };
-$('desc').insertAdjacentHTML('afterend', '<div class="row compact" id="easy"><span class="hint">Quick start</span><button class="music-only" data-do="preset 1">Calm</button><button class="music-only" data-do="preset 6">Dance</button><button class="music-only" data-do="preset 2">Jazz</button><button class="science-only" data-do="compareRows">Compare rows</button><button class="science-only" data-do="differences">Hear differences</button><button class="science-only" data-do="open 3">See the sound</button><button class="science-only" data-do="open 4">Analyze repeats</button></div>');
+$('desc').insertAdjacentHTML('afterend', '<div class="row compact" id="easy"><span class="hint">Quick start</span><button class="music-only" data-do="preset 1">Calm</button><button class="music-only" data-do="preset 6">Dance</button><button class="music-only" data-do="preset 2">Jazz</button><button class="science-only" data-do="compareRows">Compare rows</button><button class="science-only" data-do="differences">Hear differences</button></div>');
 
 function resetCuts() {
     $('rare').value = 0;

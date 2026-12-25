@@ -9,7 +9,7 @@ function surface(id, h) {
     c.height = h * d;
     let g = c.getContext('2d');
     g.scale(d, d);
-    g.font = '12px Arial, Helvetica, sans-serif';
+    g.font = '13px Arial, Helvetica, sans-serif';
     return [g, w]
 }
 // Canvas colours follow the theme; css/theme.css defines the --cv-* variables.

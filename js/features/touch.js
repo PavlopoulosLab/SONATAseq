@@ -28,6 +28,3 @@ $('grid').addEventListener('pointerup', e => {
     swipe = null
 });
 $('grid').addEventListener('pointercancel', () => swipe = null);
-
-// The piano is wider than a phone. Start at middle C.
-$('keysBox').scrollLeft = $('keysBox').scrollWidth / 3;

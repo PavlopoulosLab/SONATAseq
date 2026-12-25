@@ -150,15 +150,17 @@ async function savePdf() {
 $('engravingStop').onclick = () => engraving = false;
 $('pdfScore').onclick = $('sheetPdf').onclick = savePdf;
 
+// Lists the folds that are not as they are at first: these two start open, the others closed.
 const FOLDED = 'ss-folded';
-for (const id of ['scoreBox', 'pianoBox']) {
+for (const id of ['scoreBox', 'pianoBox', 'toolsBox', 'scoreMore']) {
     const folded = () => (stored('localStorage', FOLDED) ?? '').split(' ').filter(Boolean);
-    $(id).open = !folded().includes(id);
+    const atFirst = ['scoreBox', 'pianoBox'].includes(id);
+    $(id).open = folded().includes(id) !== atFirst;
     $(id).ontoggle = () => {
         const rest = folded().filter(x => x !== id);
-        storage('localStorage', s => s.setItem(FOLDED, ($(id).open ? rest : [...rest, id]).join(' ')));
+        storage('localStorage', s => s.setItem(FOLDED, ($(id).open === atFirst ? rest : [...rest, id]).join(' ')));
         if (!$(id).open) return;
         if (id === 'scoreBox') drawScore();
-        else $('keysBox').scrollLeft = $('keysBox').scrollWidth / 3
+        if (id === 'pianoBox') $('keysBox').scrollLeft = $('keysBox').scrollWidth / 3
     }
 }

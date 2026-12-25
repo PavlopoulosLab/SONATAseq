@@ -55,7 +55,9 @@ $('manualGo').onclick=()=>{
  let d=docs[current];dialog.close();
  if(d.tab>=0)tab(d.tab);
  if(['library','importer','variantsBox'].includes(d.target))openSource(d.target);
- let el=document.querySelector(d.selector);if(el)el.scrollIntoView({block:'start'})
+ let el=document.querySelector(d.selector);
+ for(let up=el;up;up=up.parentElement)if(up.tagName==='DETAILS')up.open=true;
+ if(el)el.scrollIntoView({block:'start'})
 };
 dialog.onkeydown=e=>e.stopPropagation();
 window.addEventListener('keydown',e=>{if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!dialog.open&&!$('studyBox').open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();open()}});

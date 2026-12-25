@@ -1,17 +1,20 @@
 'use strict';
 // Music and Science views share one loaded sequence and one transport.
 // Panels are grouped by what they are for.
+const LISTEN = 11;
 const VIEW_GROUPS = {
-    music: [['Shape the sound', [0, 1, 2, 3, 5, 10]], ['Save', [6]], ['Learn', [7]]],
-    science: [['Analyze', [4, 9, 10, 8]], ['Shape the sound', [1, 3, 5]], ['Save', [6]], ['Learn', [7]]]
+    music: [['Play', [LISTEN]], ['Shape the sound', [0, 1, 2, 3, 5]], ['Analyze', [10]], ['Save', [6]], ['Learn', [7]]],
+    science: [['Play', [LISTEN]], ['Analyze', [4, 9, 10, 8]], ['Shape the sound', [1, 3, 5]], ['Save', [6]], ['Learn', [7]]]
 };
+// play, shape, analyze, save or learn: each has its own color in css/studio.css.
+const groupKey = title => title.split(' ')[0].toLowerCase();
 const VIEW_TABS = {
     music: VIEW_GROUPS.music.flatMap(g => g[1]),
     science: VIEW_GROUPS.science.flatMap(g => g[1])
 };
 const lastTab = {
-    music: 0,
-    science: 4
+    music: LISTEN,
+    science: LISTEN
 };
 let view = 'music';
 
@@ -72,6 +75,7 @@ function setView(name, showPanel = true) {
             label = document.createElement('span');
         group.setAttribute('role', 'group');
         group.setAttribute('aria-label', title);
+        group.dataset.group = groupKey(title);
         label.textContent = title;
         group.append(label, ...list.map(i => tabButtons[i]));
         return group

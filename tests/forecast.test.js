@@ -58,6 +58,16 @@ test('the Studio shows the forecast in both views and follows the note map', asy
     assert.match($('forecastMap').textContent, /down \d+/)
 });
 
+test('the forecast is one line until it is opened', () => {
+    const { run, $ } = openStudio({ url: '?lib=0' });
+    assert.equal($('forecastBox').tagName, 'DETAILS');
+    assert.equal($('forecastBox').open, false);
+    const score = />(\d+)</.exec($('forecast').innerHTML)[1];
+    assert.match($('forecastLine').textContent, new RegExp('^' + score + ' (Smooth|Mostly smooth|Edgy|Rough).*In key \\d+.*Harmony \\d+.*Melody \\d+'));
+    run("(rows.forEach(r => r.mute = true), $('back0').value = $('back1').value = $('back2').value = 0, refresh(), 1)");
+    assert.equal(run("SS.forecast(forecastNotes()) === null"), $('forecastLine').textContent === 'Nothing sounds')
+});
+
 test('comparing palettes leaves the sound as it was', () => {
     const { run, $ } = openStudio({ url: '?lib=0' });
     run("(map.A = 61, refresh(), 1)");

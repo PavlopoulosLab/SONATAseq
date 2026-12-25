@@ -39,9 +39,8 @@
 </header>
 <noscript><p style="padding:20px">The studio needs JavaScript to play and analyse sequences.</p></noscript>
 <main>
-<section id="hero" class="card">
-  <div class="row compact"><div><div class="sub">Sequence</div><h2 id="dataLabel"></h2></div><div class="push row" role="group" aria-label="Choose a sequence"><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="variantsOpen" aria-expanded="false" aria-controls="variantsBox">Variants</button></div></div>
-  <div class="stats" id="stats"></div>
+<section id="hero">
+  <div class="row compact"><div><h2 id="dataLabel"></h2><div class="stats" id="stats"></div></div><div class="push row" role="group" aria-label="Choose a sequence"><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="variantsOpen" aria-expanded="false" aria-controls="variantsBox">Variants</button></div></div>
   <details id="library" name="source">
     <summary>Browse library</summary>
     <hr>
@@ -67,20 +66,44 @@
   <div id="variantTable" class="scroll"></div>
   </details>
 </section>
-<section id="listen" class="card">
-  <div class="row compact"><h2>Listen</h2><label class="music-only">Style <select id="style"></select></label><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><button id="recommend" class="music-only">Suggest a mix</button><button id="instruments">Choose instruments</button><span class="push hint" id="length"></span></div>
+<section id="aligncard" class="card">
+  <div class="row compact"><h2>Alignment</h2><span id="alphabet" class="badge"></span><span class="push"></span><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
+  <canvas id="overview" height="53"></canvas>
+  <div class="row" id="where"><p id="place"></p><p id="trackKey"><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy <span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV</p></div>
+  <div id="gridBox"><canvas id="gridHead"></canvas><canvas id="grid"></canvas></div>
+  <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
+  <p id="paletteKey"></p>
+  <details id="toolsBox" class="fold"><summary>Alignment tools: find, colors, range, BLAST</summary>
+  <div id="viewerTools">
+    <div class="toolset" role="group" aria-label="Find"><h3>Find</h3><div class="row compact"><label>Jump to <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button><span class="pair"><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button></span><span id="motifInfo" class="hint" role="status"></span></div></div>
+    <div class="toolset" role="group" aria-label="Look"><h3>Look</h3><div class="row compact"><label>Colors <select id="palette"></select></label><label>Show <select id="letters"><option>All letters</option><option>Only differences</option></select></label><label>Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option></select></label><label><input id="logo" type="checkbox"> Sequence logo</label></div></div>
+    <div class="toolset" role="group" aria-label="Range"><h3>Range</h3><div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button></div></div>
+    <div class="toolset" role="group" aria-label="Send to"><h3>Send to</h3><div class="row compact"><a id="toExplorer" href="explore.html?from=studio" title="Explore this alignment by keyboard, screen reader and sound">Explorer</a><button id="blast">BLAST at NCBI</button></div></div>
+  </div>
+  <p class="hint">An underlined letter differs from the reference. <span class="mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="touch-only">Tap to seek. Swipe to move along. Type From and To for a range.</span></p>
+  </details>
+  <details id="mapBox" class="fold"><summary>Folded map (Hilbert curve)</summary><div id="mapLayout"><canvas id="map2" role="img" aria-label="The alignment folded into a square"></canvas><div><p>The whole alignment, folded into a square from the top left. Neighboring columns stay close together, so a region shows as a patch. The curve runs from Start to End. The outlined part is what the alignment above shows, and the ring marks the current column. Click to go there.</p><p id="mapView"></p><label>Color by <select id="mapColor"><option>Conservation</option><option>Reference letters</option><option>Gaps</option></select></label><label>Folds <select id="folds"><option>Automatic</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><p id="mapInfo"></p></div></div></details>
+</section>
+<nav id="tabs" aria-label="Studio panels"></nav>
+<header id="paneHead"></header>
+<div id="panes"></div>
+<div id="listen">
+<section class="card" id="listenSetup">
+  <div class="row compact"><label class="music-only">Style <select id="style"></select></label><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><button id="recommend" class="music-only">Suggest a mix</button><button id="instruments">Choose instruments</button><span class="push hint" id="length"></span></div>
   <p id="desc"></p>
-<section id="forecastBox" aria-labelledby="forecastTitle">
-  <div class="row"><h3 id="forecastTitle">Sound forecast</h3><span class="hint">Calculated from the notes, before you press Play. 0 is what random notes score, 100 is as smooth as it gets.</span></div>
+<details id="forecastBox">
+  <summary><h3>Sound forecast</h3> <span id="forecastLine"></span></summary>
+  <p>Calculated from the notes, before you press Play. 0 is what random notes score, 100 is as smooth as it gets.</p>
   <div id="forecast" class="forecast"></div>
   <ul id="forecastFacts"></ul>
   <div class="row compact"><button id="comparePalettes">Compare palettes and letter orders</button><label><input type="checkbox" id="askFirst2" checked> Show the scores before playing</label></div>
   <div id="paletteTable"></div>
   <details><summary>How the forecast is calculated</summary><p>In key is the share of the sound that fits one major key or its relative minor. The key that fits best is found first. No note is out of tune: these are notes that do not belong to the key.</p><p>Harmony rates every pair of notes that overlap with a published index of tonal consonance (Huron, 1994). Fifths and thirds rate high, semitones lowest. A level of 100 is as consonant as a major chord.</p><p>Melody rewards small moves from note to note. Moves up to a major third count in full, moves of an octave or more count as nothing.</p><p>Each one is counted up from what random notes would get, and the score is their average. Equal weights are our choice.</p><p>The forecast measures how smooth the sound is by the habits of Western tonal music. It does not measure beauty: blues, whole tone and chromatic palettes score lower on purpose, and tension can be what you want. It also says nothing about how well the sound carries the data. For that, see the fit score in Note map.</p></details>
+</details>
 </section>
 <div id="stage" role="group" aria-label="Live score and keyboard">
   <details id="scoreBox" open><summary><h3>Live score</h3></summary>
-  <div class="row compact"><div class="views" role="group" aria-label="How to show the score"><button id="showMoving" aria-pressed="true">Moving notes</button><button id="showSheet" aria-pressed="false">Sheet music</button></div><button id="sheetPdf">Save score as PDF</button><button id="sheet" title="Saves MusicXML for MuseScore, Sibelius, Finale and Dorico">Save for notation programs</button><label>Tempo <input type="number" id="bpm" min="40" max="320" step="1" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select><button class="push" id="midiConnect">Connect MIDI</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
+  <div class="row compact"><div class="views" role="group" aria-label="How to show the score"><button id="showMoving" aria-pressed="true">Moving notes</button><button id="showSheet" aria-pressed="false">Sheet music</button></div><label>Tempo <input type="number" id="bpm" min="40" max="320" step="1" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select></div>
   <p id="midiStatus" role="status"></p>
   <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
   <div id="sheetView" hidden>
@@ -88,27 +111,15 @@
     <div id="sheetScroll" tabindex="0" role="group" aria-label="Sheet music"><div id="sheetPaper"><img id="sheetPage" alt=""><div id="sheetCursor" hidden></div></div></div>
   </div>
   <p id="scoreNote"></p>
+  <details id="scoreMore" class="fold"><summary>Save the score or connect MIDI</summary><div class="row compact"><button id="sheetPdf">Save score as PDF</button><button id="sheet" title="Saves MusicXML for MuseScore, Sibelius, Finale and Dorico">Save for notation programs</button><button id="midiConnect">Connect MIDI</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
+  </details>
   </details>
   <details id="pianoBox" open><summary><h3>Piano</h3></summary>
   <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>
   <p><span class="mouse-only">Click the keys or type A W S E D F T G Y H U J K.</span><span class="touch-only">Tap the keys. Swipe them sideways for lower and higher notes.</span> Keys light up as the sequence plays.</p>
   </details>
 </div>
-</section>
-<section id="aligncard" class="card">
-  <div class="row compact"><h2>Alignment</h2><a id="toExplorer" href="explore.html?from=studio" title="Explore this alignment by keyboard, screen reader and sound">Open in Explorer</a><span id="alphabet" class="badge"></span><label class="push">Jump to <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><button id="enlarge" aria-pressed="false">Enlarge</button><button id="blast">BLAST at NCBI</button></div>
-  <p><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy <span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV. An underline marks a difference from the reference.</p>
-  <canvas id="overview" height="53"></canvas>
-  <p id="place"></p>
-  <div class="row compact" id="viewerTools"><label>Colors <select id="palette"></select></label><label>Show <select id="letters"><option>All letters</option><option>Only differences</option></select></label><label>Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option></select></label><label><input id="logo" type="checkbox"> Sequence logo</label><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button><span id="motifInfo" class="hint" role="status"></span></div>
-  <p id="paletteKey"></p>
-  <div id="gridBox"><canvas id="gridHead"></canvas><canvas id="grid"></canvas></div>
-  <div id="info"></div><div id="cellInfo"></div>
-  <div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button><span class="hint mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="hint touch-only">Tap to seek. Swipe to move along. Type From and To for a range.</span></div>
-  <details id="mapBox"><summary>Folded map (Hilbert curve)</summary><div id="mapLayout"><canvas id="map2" role="img" aria-label="The alignment folded into a square"></canvas><div><p>The whole alignment, folded into a square from the top left. Neighboring columns stay close together, so a region shows as a patch. The curve runs from Start to End. The outlined part is what the alignment above shows, and the ring marks the current column. Click to go there.</p><p id="mapView"></p><label>Color by <select id="mapColor"><option>Conservation</option><option>Reference letters</option><option>Gaps</option></select></label><label>Folds <select id="folds"><option>Automatic</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><p id="mapInfo"></p></div></div></details>
-</section>
-<nav id="tabs" aria-label="Studio panels"></nav>
-<div id="panes"></div>
+</div>
 <footer>SONATAseq: Sonification Of Nucleotide and Amino acid sequences Through Alignments. Audio and analysis run in your browser. <a href="help.html">Help</a> · <a href="help.html#privacy">Privacy</a> · <a href="index.html#licence">MIT License</a></footer>
 </main>
 <div id="bar"><details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
@@ -167,6 +178,7 @@
 <script src="js/features/touch.js"></script>
 <script src="js/features/compare.js"></script>
 <script src="js/features/structure.js"></script>
+<script src="js/features/layout.js"></script>
 <script src="js/features/share.js"></script>
 <script src="js/features/figures.js"></script>
 <script src="js/features/spectrogram.js"></script>

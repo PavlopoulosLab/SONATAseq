@@ -145,4 +145,4 @@ refresh = function() {
     if (!$('used').hidden) renderUsed()
 };
 // The panel sits in the bar at the bottom. The page keeps that much room free, so nothing is hidden behind it.
-if (globalThis.ResizeObserver) new ResizeObserver(() => document.body.style.setProperty('--bar', $('bar').offsetHeight + 'px')).observe($('bar'));
+if (globalThis.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--bar', $('bar').offsetHeight + 'px')).observe($('bar'));

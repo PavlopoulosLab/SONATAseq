@@ -22,7 +22,10 @@ let toast;
 // Buttons built from text name their action here instead of carrying code, so the page can forbid
 // scripts inside markup. Only these actions work, followed by plain numbers or a letter.
 const ACTIONS = {
-    tab: i => tab(i),
+    tab: i => {
+        tab(i);
+        reachPanel()
+    },
     open: i => tab(i, true),
     seek: i => seek(i),
     show: i => {
@@ -92,9 +95,7 @@ function tab(i, scroll = false) {
         roll()
     }
     if (i === 4) analysis();
-    if (scroll) $('tabs').scrollIntoView({
-        block: 'center'
-    })
+    if (scroll) reachPanel()
 }
 const scales = {
     'Major pentatonic': [0, 2, 4, 7, 9],

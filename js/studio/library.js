@@ -9,8 +9,7 @@ function pick(i) {
     if (k === 'RNA') src = src.split('\n').map(l => l.startsWith('>') ? l : l.replaceAll('T', 'U')).join('\n');
     load(src, t + ' · ' + ids);
     preset(j);
-    openSource(null);
-    window.scrollTo(0, 0)
+    leaveLibrary()
 }
 $('db').onchange = () => {
     $('accession').placeholder = ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'URS00002C9E9D'][$('db').selectedIndex]
@@ -75,6 +74,12 @@ function openSource(name) {
         $(box).open = box === name;
         $(button).setAttribute('aria-expanded', String(box === name))
     }
+}
+// After a choice in the library the page goes back up to the sequence. A choice made elsewhere leaves it where it is.
+function leaveLibrary() {
+    const chosenThere = $('library').open;
+    openSource(null);
+    if (chosenThere) window.scrollTo(0, 0)
 }
 for (const [button, box] of Object.entries(sources)) $(button).onclick = () => openSource($(box).open ? null : box);
 $('save').onclick = () => tab(6, true);

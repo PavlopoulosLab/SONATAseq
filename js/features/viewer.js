@@ -71,7 +71,7 @@ function drawGrid(o, w) {
         [head, width] = surface('gridHead', 24 + (logo ? LOGO + 4 : 0)),
         [g] = surface('grid', 1 + rows.length * step),
         base = 24 + LOGO;
-    left = Math.min(145, width * .27);
+    left = Math.min(158, width * .3);
     const count = Math.max(1, Math.floor((width - left) / z));
     first = clamp(pos - Math.floor(count * .33), 0, Math.max(0, L - count));
     const end = viewEnd = Math.min(L, first + count),
@@ -100,7 +100,7 @@ function drawGrid(o, w) {
                 color = same ? null : gap(a) ? P.gap : plain ? themed(a) : colorOf(a, i);
             g.globalAlpha = i < A || i > B ? .25 : motifHits.length && !motifCells[j]?.has(i) ? .3 : r.mute ? .36 : 1;
             if (color) rect(g, color, small ? x : x + 1, y, small ? z : z - 2, tall);
-            if (!small) text(g, same ? '·' : a, x + z / 2 - 3.5, y + 15, same || !color ? P.label : gap(a) ? P.gaptext : plain ? P.celltext : SS.inkOn(color));
+            if (!small) text(g, same ? '·' : a, x + z / 2 - 4, y + 15, same || !color ? P.label : gap(a) ? P.gaptext : plain ? P.celltext : SS.inkOn(color));
             if (!small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, plain || !color ? P.mark : SS.inkOn(color), x + 2, y + 18, z - 4, 2);
             if (c.v.some(v => v.a.replace('U', 'T') === a.replace('U', 'T'))) rect(g, pink, x + (small ? 0 : 1), y, small ? z : z - 2, 4);
             g.globalAlpha = 1
