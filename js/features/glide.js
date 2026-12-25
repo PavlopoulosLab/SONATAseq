@@ -1,5 +1,5 @@
 'use strict';
-// The whole alignment in eight seconds, then its conserved stretches one by one: first the overview, then the detail.
+// A preview of the whole alignment in eight seconds, then its conserved stretches one by one: first the overview, then the detail.
 const GLIDE_SECONDS = 8,
     GLIDE_STEPS = 25,
     KEPT_SHARE = .9,
@@ -7,6 +7,20 @@ const GLIDE_SECONDS = 8,
 let gliding = null;
 // The share of all rows that have the most common letter. A gap counts against it.
 const keptShare = c => (c.c[c.top] || 0) / rows.length;
+// The same for the rows that are heard, column by column. The preview plays this.
+function heardShares() {
+    const heard = heardRows();
+    if (heard.length === rows.length) return cols.map(keptShare);
+    return cols.map((_, i) => {
+        const tally = {};
+        let most = 0;
+        for (const j of heard) {
+            const x = rows[j].seq[i];
+            if (!gap(x)) most = Math.max(most, tally[x] = (tally[x] || 0) + 1)
+        }
+        return most / heard.length
+    })
+}
 
 function conservedRuns() {
     const out = [];
@@ -26,32 +40,40 @@ async function startGlide() {
     if (playing) stop();
     await audio();
     stopGlide();
-    const o = ctx.createOscillator(),
+    glideFrom(0, pos)
+}
+// `from` is the share of the preview that has been heard already, when it goes on with other rows.
+function glideFrom(from, back) {
+    const shares = heardShares(),
+        o = ctx.createOscillator(),
         g = ctx.createGain(),
         pan = ctx.createStereoPanner(),
-        at = ctx.currentTime + .08,
+        now = ctx.currentTime + .08,
+        // When the whole preview would have begun.
+        at = now - from * GLIDE_SECONDS,
         steps = Math.min(L, GLIDE_SECONDS * GLIDE_STEPS),
         loud = .22 * num('volume') / 100;
     o.type = 'triangle';
     o.connect(g).connect(pan).connect(ctx.destination);
-    for (let k = 0; k < steps; k++) {
-        const from = Math.floor(k * L / steps),
-            some = cols.slice(from, Math.max(from + 1, Math.floor((k + 1) * L / steps))),
-            share = some.reduce((s, c) => s + keptShare(c), 0) / some.length;
-        o.frequency.setTargetAtTime(220 * 2 ** (2.5 * share), at + k * GLIDE_SECONDS / steps, .008)
+    for (let k = Math.floor(from * steps); k < steps; k++) {
+        const first = Math.floor(k * L / steps),
+            some = shares.slice(first, Math.max(first + 1, Math.floor((k + 1) * L / steps))),
+            share = some.reduce((s, x) => s + x, 0) / some.length;
+        o.frequency.setTargetAtTime(220 * 2 ** (2.5 * share), Math.max(now, at + k * GLIDE_SECONDS / steps), .008)
     }
-    g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(loud, at + .04);
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(loud, now + .04);
     g.gain.setValueAtTime(loud, at + GLIDE_SECONDS - .05);
     g.gain.linearRampToValueAtTime(0, at + GLIDE_SECONDS);
-    pan.pan.setValueAtTime(-.8, at);
+    pan.pan.setValueAtTime(1.6 * from - .8, now);
     pan.pan.linearRampToValueAtTime(.8, at + GLIDE_SECONDS);
-    o.start(at);
+    o.start(now);
     o.stop(at + GLIDE_SECONDS + .05);
     gliding = {
         o,
         g,
-        back: pos,
+        at,
+        back,
         // The marker walks along, so that the eye finds what the ear heard.
         timer: setInterval(() => {
             const i = Math.floor((ctx.currentTime - at) / GLIDE_SECONDS * L);
@@ -75,8 +97,9 @@ function stopGlide() {
     showGlide()
 }
 function showGlide() {
-    $('glide').textContent = gliding ? '■ Stop the overview' : '▶︎ Hear it all in 8 seconds';
-    $('glide').disabled = rows.length < 2
+    $('glide').textContent = gliding ? '■ Stop the preview' : '▶︎ Preview in 8 seconds';
+    $('glide').disabled = heardRows().length < 2;
+    $('glide').title = $('glide').disabled ? 'Choose two or more rows to compare' : ''
 }
 let glideFor = null;
 function showRuns() {
@@ -93,6 +116,12 @@ $('glide').onclick = () => gliding ? stopGlide() : startGlide().catch(e => tell(
 silenceListeners.push(stopGlide);
 const refreshBeforeGlide = refresh;
 refresh = function() {
+    // A change of settings stops all sound. The preview then goes on from the same place, like the music does.
+    const { at, back } = gliding ?? {},
+        of = cols;
     refreshBeforeGlide();
-    showRuns()
+    showRuns();
+    showGlide();
+    const from = at === undefined ? 1 : clamp((ctx.currentTime - at) / GLIDE_SECONDS, 0, 1);
+    if (from < 1 && of === cols && heardRows().length > 1) glideFrom(from, back)
 };

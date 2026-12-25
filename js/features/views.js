@@ -145,7 +145,7 @@ load = function(src, title) {
 };
 
 const MODE_NOTES = {
-    Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it. Choose Direct to hear every letter, or open Overview and conserved stretches under the alignment for a first impression.',
+    Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it. Choose Direct to hear every letter, or press Preview in 8 seconds under the alignment for a first impression.',
     Direct: 'Direct: all sequences sound together, each on the instrument you choose. Every letter plays its note from the Note map, in its own column. No band is added.',
     Consensus: 'Consensus: one note per column, for its most common letter.',
     Differences: 'Differences: only letters that differ from the reference row sound.',

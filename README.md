@@ -70,7 +70,7 @@ The bundled examples work without an internet connection. Fetching records and B
 
 **I am a BioMedical Scientist**
 - Opens arranged, like the musician view. In the Direct listening mode, all sequences sound together, every letter plays its own note, in its own column, with no band or effects
-- An overview of the whole alignment in 8 seconds, then its conserved stretches one by one
+- A preview of the whole alignment in 8 seconds, as one tone for the rows you hear, then its conserved stretches one by one
 - Choice of the rows you hear, and a neighbor joining tree beside the alignment to hear one branch against another
 - Domains, sites, folds and disease variants from UniProt and AlphaMissense predictions, seen and heard, with any listed variant played beside the normal protein
 - Repeats by self-similarity, local rhythm by wavelets, rows compared as melodies, and three-base word signatures

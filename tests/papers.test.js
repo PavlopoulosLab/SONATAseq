@@ -1,6 +1,7 @@
 // Ideas taken from published sonification work, in the order an independent reading ranked them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { openStudio } from './helpers/studio.js';
 import { FakeAudio } from './helpers/audio.js';
 
@@ -24,7 +25,61 @@ test('the overview glides from 220 Hz for no agreement to about 1245 Hz for full
     assert.equal(run('playing'), false);
     assert.match($('glide').textContent, /Stop/);
     $('glide').click();
-    assert.match($('glide').textContent, /Hear/)
+    assert.match($('glide').textContent, /Preview/)
+});
+
+const preview = async url => {
+    const page = openStudio({ url }), made = [];
+    page.give('AudioContext', class extends FakeAudio { constructor() { super(); made.push(this) } });
+    const tones = () => made[0].nodes.filter(n => n.kind === 'Oscillator').map(n => n.frequency.steps.filter(s => s[0] === 'target').map(s => s[1]));
+    page.$('glide').click();
+    await settle();
+    return { ...page, tones }
+};
+
+test('a row switched off during the preview leaves it at once, and the preview goes on', async () => {
+    const { run, $, tones } = await preview('?lib=0&view=science&mode=Direct');
+    run("{ const b = $('hearList').querySelectorAll('input')[2]; b.checked = false; b.onchange() } 1");
+    await settle();
+    assert.equal(tones().length, 2, 'a new tone takes over');
+    assert.equal(run('!!gliding'), true);
+    assert.match($('glide').textContent, /Stop/);
+    // It carries on from where it was, on the two rows that are left.
+    const [all, two] = tones(), from = run('L') - two.length,
+        i = run('cols.findIndex((c, i) => i >= ' + from + ' && c.share < 1 && rows[0].seq[i] === rows[1].seq[i])');
+    assert.ok(i >= 0 && all[i] < two[i - from]);
+    assert.ok(Math.abs(two[i - from] - 220 * 2 ** 2.5) < 1, 'rows 1 and 2 agree there');
+    run("(chooseRows([0]), 1)");
+    await settle();
+    assert.equal(run('!!gliding'), false, 'one row alone has nothing to compare');
+    assert.equal($('glide').disabled, true);
+    run("(chooseRows([0, 1, 2]), 1)");
+    assert.equal($('glide').disabled, false)
+});
+
+test('another alignment ends the preview, and the conserved stretches still describe every row', async () => {
+    const { run } = await preview('?lib=0&view=science&mode=Direct'),
+        list = run('JSON.stringify(conservedRuns())');
+    run('(chooseRows([0, 1]), 1)');
+    assert.equal(run('JSON.stringify(conservedRuns())'), list);
+    run('(pick(1), 1)');
+    await settle();
+    assert.equal(run('!!gliding'), false)
+});
+
+test('the page says that the preview is not the music', () => {
+    const { $ } = openStudio({ url: '?lib=0&view=science' });
+    assert.match($('glideNote').textContent, /preview, not the music/i);
+    assert.match($('glideNote').textContent, /Play/)
+});
+
+test('the help and the hints call the preview by the name on its button', () => {
+    const { run, $ } = openStudio({ url: '?lib=0&view=science' }),
+        manual = readFileSync(new URL('../js/data/manual.js', import.meta.url), 'utf8');
+    for (const text of [manual, $('soundNote').textContent]) {
+        assert.doesNotMatch(text, /hear it all in 8|open overview and/i);
+        assert.match(text, /preview in 8 seconds/i)
+    }
 });
 
 test('conserved stretches are listed, longest first, and each can be heard', () => {
