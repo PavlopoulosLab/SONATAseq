@@ -1,0 +1,29 @@
+'use strict';
+// Start the studio, then apply a sample link (?lib=0&view=science) or a share link (#s=...).
+tab(0);
+demo(0);
+setView('music');
+
+function openSampleLink() {
+    const q = new URLSearchParams(location.search),
+        index = (name, list) => {
+            const i = q.has(name) ? Number(q.get(name)) : -1;
+            return within(i, list) ? i : null
+        };
+    let i;
+    if ((i = index('demo', demos)) !== null) demo(i);
+    if ((i = index('lib', shelf)) !== null) pick(i);
+    const pair = q.get('pair');
+    if (pair && Object.hasOwn(ensCache, pair)) openPair(ensCache[pair], pair.includes('DNA') ? 1 : pair.includes('RNA') ? 2 : 0, pair);
+    if (q.get('view') === 'science') setView('science');
+    if ((i = index('method', bioModes)) !== null) chooseBio(i);
+    if ((i = index('tab', pages)) !== null) tab(i)
+}
+
+function openShareLink() {
+    if (!location.hash.startsWith('#s=')) return;
+    if (!applyState(SS.decodeSettings(location.hash.slice(3)))) tell('That share link is damaged, so the current settings are kept.')
+}
+openSampleLink();
+openShareLink();
+window.addEventListener('hashchange', openShareLink);

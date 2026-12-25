@@ -1,0 +1,5 @@
+CHROM,POS,REF,ALT
+demo,2,C,T
+demo,5,G,A
+demo,8,C,T
+demo,16,C,G

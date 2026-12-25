@@ -1,0 +1,12 @@
+/* Help topic text, used by the in-app manual and help.html. */
+.topic h2, #manualArticle h2 { font-size: clamp(22px, 2.4vw, 30px); margin: 7px 0 15px; }
+.topic h3, #manualArticle h3 { margin: 24px 0 10px; font-size: 18px; }
+.topic p, .topic li, .topic dd, #manualArticle p, #manualArticle li, #manualArticle dd { color: var(--text); font-size: 14px; line-height: 1.67; margin: 0 0 12px; max-width: 76ch; }
+.topic p.intro, #manualArticle p.intro { font-size: 16px; }
+.topic dt, #manualArticle dt { font-weight: 650; color: var(--accent); margin-bottom: 3px; }
+.topic li, #manualArticle li { padding-left: 6px; }
+.topic li::marker, #manualArticle li::marker { font-weight: bold; color: var(--accent); }
+.topic aside, #manualArticle aside { padding: 14px 16px; border-radius: 9px; background: var(--accent-soft); line-height: 1.6; margin: 18px 0; }
+.topic pre, #manualArticle pre { background: var(--raised); padding: 15px; overflow: auto; border-radius: 9px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 var(--mono); }
+.topic a, #manualArticle a { display: block; margin: 10px 0; }
+#manualArticle mark { background: #ffe5a7; color: #152239; border-radius: 3px; }

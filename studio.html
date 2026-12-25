@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rnacentral.org https://rest.ensembl.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Play DNA, RNA and protein alignments as music, and analyse them, in your browser.">
+<title>Studio · Sequence Sonifier</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/studio.css">
+<link rel="stylesheet" href="css/article.css">
+<script src="js/theme.js"></script>
+</head>
+<body data-view="music">
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span><h1>Sequence Sonifier</h1></a>
+  <div class="views" role="group" aria-label="Studio view">
+    <button data-view-button="music" aria-pressed="true">Music</button>
+    <button data-view-button="science" aria-pressed="false">Science</button>
+  </div>
+  <div class="tools">
+    <button id="open">Import data</button>
+    <button id="share">Share settings</button>
+    <button id="save">Export</button>
+    <button id="helpLaunch" aria-haspopup="dialog" aria-keyshortcuts="?">Help</button>
+    <button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button>
+  </div>
+</header>
+<noscript><p style="padding:20px">The studio needs JavaScript to play and analyse sequences.</p></noscript>
+<main>
+<section id="hero" class="card">
+  <div class="row compact"><div><div class="sub">Now loaded</div><h2 id="dataLabel"></h2></div><select class="push" id="example" aria-label="Synthetic example"></select><button id="demo">Load example</button></div>
+  <div class="stats" id="stats"></div>
+  <div class="row compact"><label>Style <select id="style"></select></label><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option></select></label><button id="recommend">Suggest a mix</button><span class="push hint" id="length"></span></div>
+  <p id="desc"></p>
+</section>
+<details id="importer">
+  <summary>Alignment and variant files</summary>
+  <p>Paste aligned FASTA or one sequence per line, or drop a file anywhere on the page. Dots and dashes are gaps. Asterisks are silent stops. Short rows receive trailing gaps. This app does not align sequences.</p>
+  <div class="row compact"><label class="file">FASTA or RNA JSON<input class="vh" type="file" id="fasta"></label><label>Alphabet <select id="type"><option>Auto</option><option>DNA</option><option>RNA</option><option>Protein</option></select></label><button id="load" class="primary">Load alignment</button><button id="clear">Clear text</button></div>
+  <textarea id="input" rows="5" aria-label="Alignment text"></textarea>
+  <div id="msg" role="status"></div>
+  <hr>
+  <h2>Reference and SNVs</h2>
+  <p>Choose the forward reference sequence and its first 1-based position. Coordinates skip gaps. Accepts plain VCF or a CSV / TSV with POS, REF, ALT and optional CHROM and ID. Supply one contig or enter its exact name. Only single nucleotide substitutions are marked. Genotypes and FILTER are not evaluated.</p>
+  <div class="fields"><label>Reference row<select id="ref"></select></label><label>First position<input id="origin" type="number" min="1" value="1"></label><label>Contig filter<input id="contig" placeholder="Auto for one contig"></label></div>
+  <textarea id="variants" rows="3" placeholder="POS,REF,ALT&#10;4,T,C" aria-label="Variant text"></textarea>
+  <div class="row"><label class="file">Choose VCF or table<input class="vh" type="file" id="vcf"></label><button id="apply" class="primary">Map variants</button><button id="remove">Remove variants</button></div>
+  <p id="report"></p>
+  <div id="variantTable" class="scroll"></div>
+</details>
+<section id="stage" class="card" aria-label="Live score and keyboard">
+  <div class="row compact"><h2>Live score</h2><button id="tap" title="Tap the beat">Tap tempo</button><span class="mono" id="bpm"></span><button class="push" id="midiConnect">Connect MIDI</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
+  <p id="midiStatus" role="status"></p>
+  <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
+  <div id="keys" role="group" aria-label="Piano keyboard"></div>
+  <p>Click the keys or type A W S E D F T G Y H U J K. Keys light up as the sequence plays.</p>
+</section>
+<section id="aligncard" class="card">
+  <div class="row compact"><h2>Alignment</h2><span id="alphabet" class="badge"></span><label class="push">Jump to <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button><label>Zoom <select id="zoom"><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label></div>
+  <p><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy <span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV. An underline marks a difference from the reference.</p>
+  <canvas id="overview" height="53"></canvas>
+  <div id="gridBox"><canvas id="grid"></canvas></div>
+  <div id="info"></div>
+  <div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button><span class="hint">Click to seek. Shift + click twice selects a range. Space plays.</span></div>
+</section>
+<nav id="tabs" aria-label="Studio panels"></nav>
+<div id="panes"></div>
+<footer>Sequence Sonifier. Audio and analysis run in your browser. <a href="help.html">Help</a> · <a href="help.html#privacy">Privacy</a> · <a href="index.html#licence">MIT License</a></footer>
+</main>
+<div id="bar"><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
+<div id="notice" role="status"></div>
+<div id="drop" hidden>Drop a FASTA, VCF, CSV or project file</div>
+<dialog id="manual" aria-labelledby="manualTitle"><div id="manualTop"><h2 id="manualTitle">Studio help</h2><button id="manualMenu">Topics</button><input id="manualSearch" type="search" aria-label="Search help" placeholder="Search topics, controls or examples" autocomplete="off"><button id="manualClose" aria-label="Close help">Close ×</button></div><div id="manualBody"><div id="manualNav" role="navigation" aria-label="Help topics"></div><article tabindex="-1" id="manualArticle"></article></div><div id="manualBottom"><button id="manualPrev">Previous</button><span id="manualPlace"></span><button id="manualNext">Next</button><button class="primary" id="manualGo"></button></div></dialog>
+<script src="js/core/share.js"></script>
+<script src="js/core/tap.js"></script>
+<script src="js/core/compare.js"></script>
+<script src="js/core/validate.js"></script>
+<script src="js/core/midiout.js"></script>
+<script src="js/studio/base.js"></script>
+<script src="js/studio/model.js"></script>
+<script src="js/studio/music.js"></script>
+<script src="js/studio/audio.js"></script>
+<script src="js/studio/views.js"></script>
+<script src="js/studio/export.js"></script>
+<script src="js/data/library.js"></script>
+<script src="js/studio/library.js"></script>
+<script src="js/data/pairs.js"></script>
+<script src="js/studio/pairs.js"></script>
+<script src="js/studio/research.js"></script>
+<script src="js/data/manual.js"></script>
+<script src="js/studio/manual.js"></script>
+<script src="js/features/views.js"></script>
+<script src="js/features/keyboard.js"></script>
+<script src="js/features/score.js"></script>
+<script src="js/features/tempo.js"></script>
+<script src="js/features/midi.js"></script>
+<script src="js/features/dnd.js"></script>
+<script src="js/features/compare.js"></script>
+<script src="js/features/share.js"></script>
+<script src="js/features/boot.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Tutorial, sample outputs, input formats and how to read results in Sequence Sonifier.">
+<title>Help · Sequence Sonifier</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/article.css">
+<script src="js/theme.js"></script>
+</head>
+<body>
+<header class="wrap site-head">
+  <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>Sequence Sonifier</a>
+  <nav aria-label="Site"><a href="studio.html">Studio</a><a href="help.html">Help</a><a href="help.html#samples">Examples</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
+</header>
+<div class="wrap help">
+<nav aria-label="Help contents">
+  <div class="sub">Basics</div>
+  <a href="#tutorial">Tutorial</a><a href="#samples">Sample outputs</a><a href="#results">Reading the results</a><a href="#formats">Input formats</a>
+  <div class="sub">All topics</div>
+  <div id="toc"></div>
+  <div class="sub">About</div>
+  <a href="#privacy">Privacy</a><a href="#browsers">Browsers and limits</a><a href="#references">References</a>
+</nav>
+<article>
+<section id="tutorial">
+  <h1>Help</h1>
+  <h2>Tutorial: your first five minutes</h2>
+  <ol>
+    <li>Open <a href="studio.html?lib=0">the alpha globin example</a> and press Play. The cursor moves across the alignment, one column at a time.</li>
+    <li>In the Music view, pick another style, or mute rows in Band mixer.</li>
+    <li>Switch to Science. Open Compare and press Only the differences.</li>
+    <li>Press Import data and paste your own aligned FASTA.</li>
+    <li>Open Export to save a WAV, a MIDI file, tables or the whole project.</li>
+  </ol>
+</section>
+<section id="samples">
+  <h2>Sample outputs</h2>
+  <p>Each link opens the Studio with real input and live results, exactly as your own data would appear.</p>
+  <ul class="samples"><li><a href="studio.html?lib=0">Alpha globins</a><span>Human, mouse and chicken hemoglobin as a reggae arrangement.</span></li><li><a href="studio.html?lib=2">Mitochondrial DNA</a><span>The first 192 bases of the human mitochondrion, on wooden mallets.</span></li><li><a href="studio.html?demo=1&view=science&tab=4">Variants on a synthetic alignment</a><span>Four marked substitutions with conservation and entropy tracks.</span></li><li><a href="studio.html?lib=0&view=science&tab=9">Compare two species</a><span>Human against mouse alpha globin, with identity and every difference.</span></li><li><a href="studio.html?lib=0&view=science&method=4&tab=8">A published property mapping</a><span>Hydrophobicity of aligned rows, sounding together.</span></li><li><a href="studio.html?pair=PAX6%20protein">A pair of related genes</a><span>Human and mouse PAX6, aligned by Ensembl.</span></li></ul>
+</section>
+<section id="results">
+  <h2>Reading the results</h2>
+  <table>
+    <thead><tr><th>You see or hear</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>Consensus share (track above the alignment)</td><td>The fraction of non-gap letters in a column that match the most common one. A full bar means all present letters agree.</td></tr>
+      <tr><td>Entropy, in bits</td><td>Shannon entropy of the letters in a column, gaps excluded. Zero means one letter only; higher means more mixed.</td></tr>
+      <tr><td>Low complexity</td><td>A window of the reference whose entropy is at or below your threshold. It is a screening aid, not a filter such as SEG or DUST.</td></tr>
+      <tr><td>Imported SNV</td><td>A single base substitution from your VCF or table whose REF matches the chosen reference row. Mismatches are reported and skipped.</td></tr>
+      <tr><td>Periodicity peaks</td><td>Strong periods in the reference letters, such as 3 bases in coding DNA. No significance test is applied.</td></tr>
+      <tr><td>Identity in Compare</td><td>Equal letters divided by the columns where both rows have a letter.</td></tr>
+      <tr><td>Arranged mode</td><td>For enjoyment. Pitches move toward chords, rows take turns and a band is added. The accompaniment is generated, not measured.</td></tr>
+      <tr><td>Direct, Consensus, Differences, Entropy and research mappings</td><td>For inspection. The pitch follows a stated rule. Turn off random rests and filters before drawing conclusions.</td></tr>
+      <tr><td>Listening experiment</td><td>A pilot exercise with six trials. It is not evidence that listening is as accurate as looking.</td></tr>
+    </tbody>
+  </table>
+  <p>Sonification helps you notice patterns. Confirm anything you find with an established analysis method.</p>
+</section>
+<section id="formats">
+  <h2>Input formats</h2>
+  <p>Download these files to check the expected layout, then drop them on the Studio.</p>
+  <ul>
+    <li><a href="samples/alpha-globins.fasta" download>alpha-globins.fasta</a>: aligned protein FASTA</li>
+    <li><a href="samples/variant-walk.fasta" download>variant-walk.fasta</a>: aligned DNA with gaps</li>
+    <li><a href="samples/variant-walk.csv" download>variant-walk.csv</a>: variants as a table</li>
+    <li><a href="samples/variant-walk.vcf" download>variant-walk.vcf</a>: the same variants as VCF</li>
+  </ul>
+  <p>Limits: 64 sequences, 20,000 columns and 500,000 cells; files up to 5 MB; WAV export up to 180 seconds.</p>
+</section>
+<div id="topics"></div>
+<section id="privacy">
+  <h2>Privacy</h2>
+  <p>This site has no server code, accounts, cookies, analytics or third-party scripts. Sequences, variants and project files are read and processed in your browser.</p>
+  <p>If you fetch a record or look up orthologs, your browser sends the identifier or gene symbol you typed to the chosen service (UniProt, ENA, NCBI, RNAcentral or Ensembl), which has its own privacy policy. The host that serves these pages may keep ordinary web server logs.</p>
+  <p>Your color theme choice is kept in your browser's local storage. Share links contain settings only.</p>
+</section>
+<section id="browsers">
+  <h2>Browsers and limits</h2>
+  <p>You need a current browser with Web Audio. MIDI output also needs Web MIDI, available in Chrome, Edge and Firefox but not Safari. Sound starts only after you press a button, because browsers require it. On iPhone and iPad, turn off silent mode.</p>
+</section>
+<section id="references">
+  <h2>References</h2>
+  <ul id="refs"></ul>
+</section>
+</article>
+</div>
+<footer class="wrap site-foot" id="licence">
+  Sequence Sonifier is free and open source under the <a href="LICENSE">MIT License</a>, © 2026 Georgios Pavlopoulos.
+  <a href="help.html#privacy">Privacy</a> · <a href="https://github.com/PavlopoulosLab/Sequence-Sonifier">Source code</a> · <a href="https://github.com/PavlopoulosLab/Sequence-Sonifier/issues">Report a problem</a>
+</footer>
+<script src="js/data/manual.js"></script>
+<script src="js/help.js"></script>
+</body>
+</html>

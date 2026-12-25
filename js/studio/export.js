@@ -1,0 +1,197 @@
+'use strict';
+// CSV, FASTA, MIDI, WAV and project files.
+const chdr = ['Column', 'Ref pos', 'Ref', 'Consensus', 'Share', 'Missing', 'H bits', 'Local H', 'Low', 'Variable', 'SNVs'],
+    colrow = (c, i) => [i + 1, c.coord, c.ref, c.top, c.n ? c.share.toFixed(4) : '', rows.length - c.n, c.n ? c.h.toFixed(4) : '', c.local?.toFixed(4), +c.low, +c.variable, c.v.map(v => v.r + '>' + v.a).join('|')];
+
+function download(file, data, type = 'text/plain') {
+    let a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], {
+        type
+    }));
+    a.download = file;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+}
+
+function csv(file, header, array) {
+    download(file + '.csv', [header, ...array].map(row => row.map(x => '"' + String(x ?? '').replaceAll('"', '""') + '"').join(',')).join('\r\n'), 'text/csv')
+}
+const events = () => plan.flatMap(x => x.a);
+$('colcsv').onclick = () => csv('columns', chdr, cols.map(colrow));
+$('fftCsv').onclick = () => {
+    fourier();
+    csv('sequence-spectrum', ['cycles_per_residue', 'period', 'power'], seqSpec)
+};
+$('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r.name + '\n' + r.seq).join('\n'));
+$('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan]));
+
+function controls() {
+    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB'].includes(e.id))
+}
+$('project').onclick = () => download('sonifier.json', JSON.stringify({
+    version: 1,
+    marks,
+    raw,
+    label,
+    variantText,
+    A,
+    B,
+    settings: Object.fromEntries(controls().map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value])),
+    map,
+    rows: rows.map(({
+        seq,
+        name,
+        ...rest
+    }) => rest)
+}), 'application/json');
+$('restore').onchange = async function() {
+    try {
+        let x = JSON.parse(await this.files[0].text());
+        if (x.version !== 1 || !Array.isArray(x.rows) || !x.rows.every(r => instruments.includes(r.sound) && roles.includes(r.role) && ['octave', 'level', 'pan'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 100)) || !Object.entries(x.map).every(([k, n]) => /^[A-Z]$/.test(k) && Number.isInteger(n) && n >= -1 && n < 120)) throw Error('Invalid project');
+        $('type').value = x.settings.type;
+        load(x.raw, String(x.label));
+        preset(styles.findIndex(s => s[0] === x.settings.style));
+        controls().forEach(e => {
+            let v = x.settings[e.id];
+            if (v == null) return;
+            if (e.type === 'checkbox') e.checked = !!v;
+            else if (e.tagName !== 'SELECT' || Array.from(e.options).some(o => o.value === v)) e.value = v
+        });
+        rows.forEach((r, i) => {
+            for (let k of ['sound', 'role', 'level', 'mute', 'solo', 'octave', 'pan']) r[k] = x.rows[i][k]
+        });
+        marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);
+        map = x.map;
+        $('variants').value = x.variantText;
+        variants();
+        renderMap();
+        mixer();
+        $('from').value = x.A + 1;
+        $('to').value = x.B + 1;
+        range();
+        tell('Project restored')
+    } catch (e) {
+        tell(e.message)
+    }
+    this.value = ''
+};
+
+function midiBytes() {
+    let tracks = new Map(),
+        ppq = 480,
+        tempo = bioID() >= 0 ? 30 * num('bioSpeed') : num('tempo'),
+        unit = ppq * tempo / 60,
+        free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15],
+        {
+            n,
+            d
+        } = timing();
+
+    function word(a, k) {
+        return Array.from({
+            length: k
+        }, (_, j) => a >>> 8 * (k - 1 - j) & 255)
+    }
+
+    function variable(a) {
+        let b = [a & 127];
+        while (a >>= 7) b.unshift(128 | (a & 127));
+        return b
+    }
+
+    function chunk(t, a) {
+        return [...t.split('').map(c => c.charCodeAt(0)), ...word(a.length, 4), ...a]
+    }
+    for (let e of events()) {
+        let key = e.sound;
+        if (!tracks.has(key)) {
+            let ch = key === 'Drums' ? 9 : free.shift();
+            if (ch == null) throw Error('MIDI limit of 15 pitched sounds. Reduce the number of instruments.');
+            tracks.set(key, {
+                ch,
+                notes: [
+                    [0, [192 + ch, voices[key]]]
+                ]
+            })
+        }
+        let {
+            ch,
+            notes
+        } = tracks.get(key);
+        notes.push([Math.round(e.at * unit), [144 + ch, e.p, clamp(Math.round(e.v * 110), 1, 127)]], [Math.round((e.at + e.l) * unit), [128 + ch, e.p, 0]])
+    }
+    let tail = [0, 255, 47, 0],
+        out = [...chunk('MThd', [0, 1, ...word(tracks.size + 1, 2), 1, 224]), ...chunk('MTrk', [0, 255, 81, 3, ...word(Math.round(60000000 / tempo), 3), 0, 255, 88, 4, n, Math.log2(d), 24, 8, ...tail])];
+    for (let {
+            notes
+        }
+        of tracks.values()) {
+        notes.sort((a, b) => a[0] - b[0]);
+        let l = 0,
+            bytes = [];
+        for (let [t, v] of notes) {
+            bytes.push(...variable(t - l), ...v);
+            l = t
+        }
+        out = out.concat(chunk('MTrk', bytes.concat(tail)))
+    }
+    return Uint8Array.from(out)
+}
+$('midi').onclick = () => {
+    try {
+        download('sonifier.mid', midiBytes(), 'audio/midi')
+    } catch (e) {
+        tell(e.message)
+    }
+};
+
+function wavBytes(audio) {
+    let n = audio.length,
+        b = new ArrayBuffer(44 + n * 4),
+        v = new DataView(b);
+
+    function str(i, s) {
+        for (let j = 0; j < s.length; j++) v.setUint8(i + j, s.charCodeAt(j))
+    }
+
+    function w(i, x) {
+        v.setUint32(i, x, true)
+    }
+    str(0, 'RIFF');
+    w(4, 36 + n * 4);
+    str(8, 'WAVEfmt ');
+    w(16, 16);
+    w(20, 131073);
+    w(24, audio.sampleRate);
+    w(28, audio.sampleRate * 4);
+    w(32, 1048580);
+    str(36, 'data');
+    w(40, n * 4);
+    for (let j = 0; j < 2; j++) {
+        let d = audio.getChannelData(j);
+        for (let i = 0; i < n; i++) v.setInt16(44 + 4 * i + 2 * j, clamp(d[i], -1, 1) * 32767, true)
+    }
+    return b
+}
+$('wav').onclick = async function() {
+    let duration = plan.length * timing().dt,
+        ev = events();
+    if (duration > 180 || ev.length > 20000) return tell('Choose a range under 180 seconds and 20,000 events.');
+    this.disabled = true;
+    silence();
+    $('progress').textContent = 'Rendering locally…';
+    try {
+        let c = new OfflineAudioContext(2, Math.ceil(44100 * (duration + 2)), 44100),
+            o = routing(c);
+        for (let e of ev) sound(o, e, e.at);
+        let buf = await c.startRendering();
+        download('sonifier.wav', wavBytes(buf), 'audio/wav');
+        $('progress').textContent = 'Stereo WAV ready · 44.1 kHz · 16 bit'
+    } catch (e) {
+        $('progress').textContent = e.message
+    } finally {
+        this.disabled = false
+    }
+};

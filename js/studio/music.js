@@ -1,0 +1,171 @@
+'use strict';
+// Turns the alignment into a timed plan of notes.
+const patterns = ['x', 'x.', '.x', 'x..', '!..x..x.'];
+
+function timing() {
+    if (bioID() >= 0) return {
+        dt: 1 / num('bioSpeed'),
+        ticks: 8,
+        n: 4,
+        d: 4
+    };
+    let [n, d] = val('meter').split('/').map(Number), unit = [2, 1, .5, .25, 1 / 3][$('step').selectedIndex], ticks = Math.max(1, Math.round(n * 4 / d / unit));
+    return {
+        ticks,
+        dt: 60 / num('tempo') * n * 4 / d / ticks,
+        n,
+        d
+    }
+}
+const test = (c, t) => t === 'Variable' ? c.variable : t === 'Conserved' ? c.conserved : t === 'SNV' ? c.v.length : t === 'Low complexity' ? c.low : t === 'Gaps' || t === 'With gaps' ? c.n < rows.length : true;
+
+function prepare() {
+    bioCompute();
+    let studyID = bioID();
+    let {
+        ticks,
+        dt,
+        n,
+        d
+    } = timing(), beat = val('beat'), mode = val('mode'), arr = mode === 'Arranged', sc = scales[val('scale')], minor = sc.includes(3) && !sc.includes(4) || val('scale') === 'Blues', di = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], root = 48 + names.indexOf(val('key')), prog = progressions[$('prog').selectedIndex], len = B - A + 1, solo = rows.some(x => x.solo), seed = num('seed'), pattern = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x', phrase = ticks * num('phrase'), swing = num('swing') / 200, hum = num('human') / 1000, density = num('density') / 100, gate = num('sustain') / 100, oct = 12 * num('oct'), form = val('form'), threshold = num('random') / 100, breath = num('breath'), drop = num('drop'), site = val('site'), lc = val('lcMode'), rare = num('rare'), common = num('common'), back = [0, 1, 2].map(j => [val('sound' + j), num('back' + j) / 100]), bell = num('accent') / 100;
+    manual = val('stops').split(',').map(s => s.trim().split('-').map(Number)).filter(a => a[0] > 0);
+    plan = [];
+    let ct = 0;
+
+    function degree(x) {
+        return root + di[x % 7] + 12 * Math.floor(x / 7)
+    }
+    const allowed = x => !gap(x) && map[x] >= 0 && ((counts[x] || 0) * 100 / Math.max(1, total) >= rare && (counts[x] || 0) * 100 / Math.max(1, total) <= common);
+    let selected = rows.map((r, j) => [r, j]).filter(([r]) => !r.mute && (!solo || r.solo) && r.level);
+    for (let i = A; i <= B; i++) {
+        let j = i - A,
+            c = cols[i],
+            b = Math.floor(j / ticks),
+            s = j % ticks,
+            phase = s / ticks,
+            turn = Math.floor(j / phrase),
+            ch = +prog[b % prog.length] - 1;
+        if (form === 'Build & resolve' && b === Math.floor((len - 1) / ticks) && b > 1) ch = 0;
+        let chord = [degree(ch), degree(ch + 2), degree(ch + 4)],
+            name = names[chord[0] % 12] + (chord[1] - chord[0] === 3 ? 'm' : ''),
+            t = (j + (j % 2 ? swing : 0)) * dt,
+            du = dt * (1 + (j % 2 ? -swing : swing)),
+            a = [],
+            tag = pattern[j % pattern.length],
+            rest = tag === '.' || j % phrase >= phrase - Math.min(phrase, breath) || drop && b % drop === drop - 1 || manual.some(([l, h]) => i + 1 >= l && i + 1 <= (h || l)) || rnd(i * 373 + seed) < threshold || !test(c, site) || lc === 'Mute regions' && c.low || lc === 'Only regions' && !c.low;
+        plan.push({
+            t,
+            a,
+            name: arr ? name : '',
+            rest
+        });
+        if (rest) continue;
+
+        function add(sound, p, l, v, pan, src, offset = 0) {
+            if (!v) return;
+            let at = Math.max(0, t + offset + hum * (rnd(seed + ct * 121) - .5));
+            a.push({
+                sound,
+                p: clamp(Math.round(p), 12, 119),
+                l: Math.max(.025, l),
+                v: v * (tag === '!' ? 1.18 : 1) * (c.low && lc === 'Soften regions' ? .3 : 1),
+                pan,
+                src,
+                at,
+                i
+            });
+            ct++;
+            if (ct > 510000) throw Error('Too many notes. Select a smaller range or reduce active tracks.')
+        }
+        if (bell && c.v.length) add('Bells', 88, .16, bell * .5, 0, 'Marker');
+        if (studyID >= 0) {
+            researchNotes(c, studyID, selected, add, du);
+            continue
+        }
+        if (['Consensus', 'Entropy', 'Imported SNVs'].includes(mode)) {
+            let r = selected[0]?.[0];
+            if (!r) continue;
+            let list = mode === 'Imported SNVs' ? c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : x.a.replace('U', 'T')) : [c.top];
+            for (let x of list)
+                if (allowed(x)) add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45][x.charCodeAt(0) % 4] : (mode === 'Entropy' ? 60 + Math.round(c.h * 6) : map[x]) + oct + 12 * r.octave, du * gate, r.level / 100, r.pan / 100, mode);
+            continue
+        }
+        let main = 0;
+        for (let [r, k] of selected) {
+            let x = r.seq[i];
+            if (!allowed(x) || mode === 'Differences' && (gap(c.ref) || x === c.ref)) continue;
+            let p = map[x],
+                l = du * gate,
+                v = r.level / 100,
+                role = r.role;
+            if (arr) {
+                let lead = role === 'Lead',
+                    chance = rnd(seed + 333 * j + k * 713);
+                if (form === 'Trade phrases' && turn % 2 && ['Lead', 'Answer'].includes(role)) {
+                    lead = !lead;
+                    role = lead ? 'Lead' : 'Answer'
+                }
+                if (!solo && form === 'Build & resolve' && b === 0 && k > 1) continue;
+                if (!solo && main >= 4 || chance >= density * (lead ? 1 : .86)) continue;
+                if (role === 'Answer' && phase < .5 || role === 'Anchor' && s % Math.max(1, Math.round(ticks / 2)) || role === 'Pulse' && s % 2 === 0 || role === 'Sustain' && s !== 0 || role === 'Spark' && s % 4 !== 3) continue;
+                p = 60 + (p - 60 + 120) % 12;
+                if (s === 0 || !lead || phase === .5) {
+                    let candidates = chord.flatMap(y => [y - 12, y, y + 12, y + 24]);
+                    p = candidates.reduce((x, y) => Math.abs(y - p) < Math.abs(x - p) ? y : x)
+                }
+                if (role === 'Anchor') {
+                    p = chord[0] - 12;
+                    l *= 1.6
+                }
+                if (role === 'Sustain') l *= Math.min(4, ticks);
+                if (role === 'Spark') p += 12;
+                if (role === 'Pulse') l *= .48;
+                v *= lead ? 1 : .68;
+                main++
+            }
+            if (!arr) v /= Math.sqrt(Math.max(1, selected.length / 2));
+            add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45, 46, 49, 37][x.charCodeAt(0) % 7] : p + oct + 12 * r.octave, l, v, r.pan / 100, 'Row ' + (k + 1))
+        }
+        if (!arr || form === 'Rows only' || solo || !c.n || !selected.length) continue;
+        let u = Math.floor(phase * 8),
+            off = s % 2 === 1,
+            reg = beat === 'Reggae',
+            slow = ['Ambient', 'Chamber'].includes(beat),
+            latin = beat === 'Bossa',
+            jazz = ['Swing', 'Blues'].includes(beat),
+            triple = ['Waltz', '6/8'].includes(beat),
+            house = beat === 'House',
+            light = form === 'Build & resolve' && b === 0;
+        let hit = reg ? off : latin ? [0, 3, 6].includes(u) : jazz ? [1, 4, 7].includes(u) : triple ? s % 2 === 0 : slow ? s === 0 : house ? off : s % 4 === 0;
+        if (hit)
+            for (let y of chord) add(back[0][0], y + oct, slow ? dt * ticks * .88 : reg || house ? dt * .35 : dt * 1.35, back[0][1] * .4, -.23, 'Harmony');
+        if (s === 0 || (!slow && (reg ? [3, 4, 7].includes(u) : latin ? [3, 4].includes(u) : jazz ? s % 2 === 0 : u === 4))) add(back[1][0], chord[(u === 4 || u === 3) ? 2 : 0] - 12 + oct, dt * (s === 0 ? 1.75 : .86), back[1][1] * .9, 0, 'Bass');
+        let drum = (p, v) => add('Drums', p, .13, v * back[2][1], .06, 'Kit');
+        if (!light || s === 0) {
+            if (reg ? u === 4 : house ? !off : latin ? [0, 3, 4, 7].includes(u) : s === 0 || !triple && u === 4) drum(36, 1.15);
+            if (reg ? u === 4 : triple ? s === 2 || s === 4 : latin ? [2, 5].includes(u) : [2, 6].includes(u)) drum(reg || latin ? 37 : 38, .77);
+            if (!slow && (off || house || jazz || beat === 'Lo-fi')) drum(s === ticks - 1 && b % 2 ? 46 : 42, off ? .39 : .22);
+            if (j % phrase === phrase - 2) drum(45, .69)
+        }
+    }
+    $('length').textContent = len + ' columns · ' + (len * dt).toFixed(1) + ' s · ' + ct.toLocaleString() + ' events';
+    $('patternHint').textContent = ticks + ' columns per bar · ' + (dt * 1000).toFixed(0) + ' ms per column before swing. Column durations fit the chosen meter.';
+    $('pattern').innerHTML = Array.from({
+        length: Math.min(ticks, 32)
+    }, (_, i) => '<button onclick="toggleBeat(' + i + ')" class="' + (pattern[i % pattern.length] === '.' ? '' : 'sel') + '">' + (i + 1) + ' ' + pattern[i % pattern.length] + '</button>').join('');
+    $('musicHelp').textContent = mode === 'Arranged' ? 'Chord order · ' + [...prog].map(z => {
+        let y = +z - 1;
+        return names[degree(y) % 12] + (degree(y + 2) - degree(y) === 3 ? 'm' : '')
+    }).join('  →  ') + '. Click beat buttons under Rhythm & stops to insert rests.' : 'The band is off in this mode. Row notes follow the mapping rules in Guide.';
+}
+
+function toggleBeat(i) {
+    let pat = patterns[$('mask').selectedIndex] || val('custom') || 'x',
+        a = Array.from({
+            length: timing().ticks
+        }, (_, j) => pat[j % pat.length]);
+    a[i] = a[i] === '.' ? 'x' : '.';
+    $('mask').value = 'Custom pattern';
+    $('custom').value = a.join('');
+    refresh()
+}
