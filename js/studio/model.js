@@ -85,7 +85,7 @@ function load(src, title) {
     label = title;
     $('input').value = src;
     $('msg').textContent = pad ? 'Unequal lengths. Shorter rows padded at the right.' : 'Loaded ' + rows.length + ' rows' + (read.format ? ' from ' + read.format + ' format' : '') + '.' + (read.note ? ' ' + read.note : '');
-    $('dataLabel').textContent = title + (pad ? ' · right padded' : '');
+    $('dataLabel').innerHTML = SS.sourceHtml(title + (pad ? ' · right padded' : ''));
     $('alphabet').textContent = kind;
     $('ref').innerHTML = rows.map((r, j) => '<option value="' + j + '">' + (j + 1) + ' · ' + esc(r.name) + '</option>').join('');
     $('origin').value = 1;
@@ -176,7 +176,7 @@ function seat(style, i) {
 }
 
 function mixer() {
-    $('mixer').innerHTML = table(['Sequence', 'Sound', 'Role', 'Octave', 'Level', 'Pan', 'Mute', 'Solo'], rows.map((r, i) => [esc(r.name), ...['sound', 'role', 'octave', 'level', 'pan', 'mute', 'solo'].map((k, j) => {
+    $('mixer').innerHTML = table(['Sequence', 'Sound', 'Role', 'Octave', 'Level', 'Pan', 'Mute', 'Solo'], rows.map((r, i) => [SS.sourceHtml(r.name), ...['sound', 'role', 'octave', 'level', 'pan', 'mute', 'solo'].map((k, j) => {
         let a = ' aria-label="' + k + ' ' + (i + 1) + '" data-edit="' + i + ' ' + k + '"';
         return j < 3 ? '<select' + a + '>' + opts([instruments, roles, [-3, -2, -1, 0, 1, 2, 3]][j]).replace('>' + r[k] + '</option>', ' selected>' + r[k] + '</option>') + '</select>' : j < 5 ? '<input type="range" min="' + (j === 4 ? -100 : 0) + '" max="100" value="' + r[k] + '"' + a + '>' : '<input type="checkbox" ' + (r[k] ? 'checked' : '') + a + '>'
     })]))
@@ -209,7 +209,7 @@ function notesFor(order, others = []) {
 }
 
 function renderMap() {
-    $('map').innerHTML = Object.keys(map).map(x => '<div class="row compact"><button ' + act('hear', x) + '>' + x + '</button><select aria-label="Note for ' + x + '" data-note="' + x + '">' + [-1, ...Array.from({
+    $('map').innerHTML = Object.keys(map).map(x => '<div class="row compact" style="--letter:' + SS.letterColor(x) + ';--high:' + (map[x] < 0 ? 0 : Math.round(clamp((map[x] - 36) / 72, .04, 1) * 100)) + '%"><button ' + act('hear', x) + '>' + x + '</button><select aria-label="Note for ' + x + '" data-note="' + x + '">' + [-1, ...Array.from({
         length: 96
     }, (_, i) => i + 24)].map(n => '<option value="' + n + '" ' + (n === map[x] ? 'selected' : '') + '>' + (n < 0 ? 'Rest' : pitch(n)) + '</option>').join('') + '</select></div>').join('')
 }

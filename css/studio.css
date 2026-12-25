@@ -226,8 +226,9 @@ body:has(#manual[open]) { overflow: hidden; }
     .tools { flex-wrap: nowrap; gap: 5px; margin-left: auto; }
     .tools .icon, .tools .theme-toggle { width: 40px; padding-inline: 0; }
     #menuOpen { padding-inline: 10px; }
-    .views { order: 1; flex: 1; }
+    .topbar .views { order: 1; flex: 1; }
     .views button { flex: auto; padding-inline: 6px; font-size: 13px; }
+    #stage .views { flex: 1 0 100%; }
     #explorerLink { order: 1; padding-inline: 10px; }
     .card, details { padding: 12px; }
     .dock { gap: 6px; padding: 8px 3%; }
@@ -294,3 +295,46 @@ body:has(#manual[open]) { overflow: hidden; }
 #stage details { margin: 0; padding: 0; border: 0; background: none; }
 #stage summary { padding: 8px 0; }
 #stage summary h3 { display: inline; }
+
+/* Each letter in its own color; the bar underneath rises with its pitch. */
+#map .row { position: relative; overflow: hidden; padding: 8px 8px 13px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--letter) 55%, var(--line)); background: color-mix(in srgb, var(--letter) 20%, var(--surface)); }
+#map .row::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; width: var(--high); background: var(--letter); }
+#map .row button { background: var(--letter); color: #04121f; border-color: transparent; font-weight: 700; min-width: 40px; }
+
+/* The sound forecast, the largest number on the page. */
+#forecastBox { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.forecast { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 40px; margin: 12px 0; padding: 14px 20px; border-radius: 12px; background: var(--accent-soft); }
+.forecast p { margin: 0; }
+.forecastScore { display: flex; align-items: center; gap: 14px; }
+.forecastScore strong { font: 700 58px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--text); }
+.forecastScore span { font-size: 19px; font-weight: 700; color: var(--text); }
+.forecastScore small { display: block; font-weight: 400; }
+.forecastMeters { flex: 1 1 300px; display: grid; gap: 8px; }
+.forecastMeters > div { display: grid; grid-template-columns: 70px 1fr 34px; align-items: center; gap: 12px; }
+.forecastMeters .meter { height: 11px; border-radius: 6px; }
+.forecastMeters b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+#forecastFacts { margin: 0 0 12px; padding-left: 20px; line-height: 1.7; }
+#forecastBox details { margin: 8px 0 0; padding: 0; border: 0; background: none; }
+#forecastBox summary { padding: 6px 0; font-weight: 400; color: var(--muted); }
+#forecastBox details p { max-width: 80ch; }
+#paletteTable { overflow-x: auto; }
+#paletteTable table { margin-top: 14px; }
+
+/* Sheet music stays black on white in both themes, like paper. */
+#sheetScroll { max-height: 620px; overflow: auto; border-radius: 6px; background: #fff; border: 1px solid var(--line); }
+#sheetPaper { position: relative; min-width: 640px; max-width: 1000px; margin: auto; }
+#sheetPage { display: block; width: 100%; height: auto; }
+#sheetCursor { position: absolute; width: 3px; margin-left: -1px; border-radius: 2px; background: #d9480f; opacity: .75; pointer-events: none; }
+#engraving { position: fixed; z-index: 30; left: 50%; bottom: calc(var(--bar, 75px) + 16px); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: 92vw; padding: 12px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 8px 30px rgb(0 0 0 / .3); }
+#engraving[hidden] { display: none; }
+#engraving label { color: var(--text); font-variant-numeric: tabular-nums; }
+#engraving progress { width: 200px; accent-color: var(--accent); }
+
+#playBox { width: min(640px, 94vw); }
+#playBox h2 { margin-top: 0; font-size: 23px; }
+#playBox .forecast { gap: 16px 28px; }
+#playBox .forecastScore strong { font-size: 72px; }
+#playBox .forecastScore { flex: 1 1 100%; }
+#playFacts { margin: 0; padding-left: 20px; line-height: 1.7; }
+#playNow { min-width: 130px; }
+#gramTools { margin-bottom: 22px; }

@@ -18,7 +18,7 @@ $('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r
 $('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3)]));
 
 function controls() {
-    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork', 'motif', 'shareLink', 'blastRow', 'blastPart', 'blastProgram'].includes(e.id))
+    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'gramFormat', 'gramDpi', 'gramColors', 'bpm', 'pace', 'blastPart', 'blastProgram'].includes(e.id))
 }
 const projectState = () => ({
     version: 1,
@@ -211,19 +211,23 @@ function wavBytes(audio) {
     }
     return b
 }
-$('wav').onclick = async function() {
-    let duration = plan.length * timing().dt,
+// The selected range as sound, with the mix, effects and audio filter, plus a tail in seconds.
+async function renderRange(tail = 0) {
+    const duration = plan.length * timing().dt,
         ev = events();
-    if (duration > 180 || ev.length > 20000) return tell('Choose a range under 180 seconds and 20,000 events.');
+    if (!ev.length) throw Error('Nothing sounds in this range.');
+    if (duration > 180 || ev.length > 20000) throw Error('Choose a range under 180 seconds and 20,000 events.');
+    const c = new OfflineAudioContext(2, Math.ceil(44100 * (duration + tail)), 44100),
+        o = routing(c);
+    for (const e of ev) sound(o, e, e.at);
+    return c.startRendering()
+}
+$('wav').onclick = async function() {
     this.disabled = true;
     silence();
     $('progress').textContent = 'Rendering locally…';
     try {
-        let c = new OfflineAudioContext(2, Math.ceil(44100 * (duration + 2)), 44100),
-            o = routing(c);
-        for (let e of ev) sound(o, e, e.at);
-        let buf = await c.startRendering();
-        download('sonataseq.wav', wavBytes(buf), 'audio/wav');
+        download('sonataseq.wav', wavBytes(await renderRange(2)), 'audio/wav');
         $('progress').textContent = 'Stereo WAV ready · 44.1 kHz · 16 bit'
     } catch (e) {
         $('progress').textContent = e.message

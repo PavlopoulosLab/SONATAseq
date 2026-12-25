@@ -403,7 +403,9 @@ function open(data) {
     $('reference').replaceChildren(...al.rows.map((r, i) => el('option', i + 1 + '. ' + r.name, { value: i })));
     placeReference(data);
     $('position').max = al.length;
-    $('title').textContent = title;
+    // Records named in the sequences are linked beside the title, up to eight.
+    const records = [...new Set(al.rows.flatMap(r => SS.sourceLinks(r.name).filter(x => x.url).map(x => x.text)))].filter(id => !title.includes(id)).slice(0, 8);
+    $('title').innerHTML = SS.sourceHtml(title + (records.length ? ' · ' + records.join(' ') : ''));
     pos = clamp(data.pos ?? 0, 0, al.length - 1);
     listFindings();
     renew();
@@ -417,7 +419,7 @@ function openAndSay(data) {
 
 const pairText = h => [h.source, h.target].map(x => '>' + x.species.replace('_', ' ') + '\n' + x.align_seq).join('\n'),
     EXAMPLES = [
-        ...families.map((text, i) => ({ name: shelf[i][0] + ', protein, 3 species', title: shelf[i][0], text, type: 'Protein' })),
+        ...shelf.filter(x => families[x[2]]).map(([title, type, ids]) => ({ name: title + ', protein, 3 species', title, text: families[ids], type })),
         ...Object.keys(ensCache).map(k => ({ name: k + ', human and mouse', title: k, text: pairText(ensCache[k]), type: k.includes('DNA') ? 'DNA' : k.includes('RNA') ? 'RNA' : 'Protein' })),
         { name: 'Made-up DNA with gaps and variants', title: 'Variant walk, made-up data', file: 'samples/variant-walk', type: 'DNA' }
     ];

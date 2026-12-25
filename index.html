@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#081222">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Play DNA, RNA and proteins as music, then study what you heard. Free, in your browser, with nothing to install.">
+<meta name="description" content="Hear DNA, RNA and proteins. A source of ideas for musicians, and a working tool for biomedical scientists, including those with low vision or hearing loss. Free, in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="SONATAseq: listen to the sounds of life hidden in sequences">
-<meta property="og:description" content="Play DNA, RNA and proteins as music, then study what you heard. Hear insulin, or your own name.">
+<meta property="og:description" content="A source of ideas for musicians, and a working tool for biomedical scientists, including those with low vision or hearing loss.">
 <title>SONATAseq: play DNA, RNA and proteins</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/theme.css">
@@ -25,8 +25,8 @@
 <div class="hero wrap">
   <div>
     <h1>Listen to the sounds of life hidden in sequences</h1>
-    <p><b>SONATAseq</b>, the Sonification Of Nucleotide and Amino acid sequences Through Alignments, turns DNA, RNA and proteins into music you can arrange and signals you can study.</p>
-    <div class="actions"><button class="btn primary" id="hear">Play insulin</button><a class="btn" href="studio.html">Open the studio</a><span id="reading" aria-hidden="true"></span></div>
+    <p><b>SONATAseq</b>, the Sonification Of Nucleotide and Amino acid sequences Through Alignments, turns DNA, RNA and proteins into sound. For musicians it is a source of ideas. For biomedical scientists it is a working tool, including for those with low vision or hearing loss.</p>
+    <div class="actions"><button class="btn primary" id="hear">Play insulin</button><a class="btn" href="studio.html">Open the studio</a><a class="btn" href="explore.html">Open the Explorer</a><span id="reading" aria-hidden="true"></span></div>
   </div>
   <span class="logo"><img class="only-light" src="assets/logo-light.svg" alt="Logo: a treble clef holding a DNA ladder and the letters A, C, G and T on a wavy staff"><img class="only-dark" src="assets/logo-dark.svg" alt="Logo: a treble clef holding a DNA ladder and the letters A, C, G and T on a wavy staff"></span>
 </div>
@@ -34,7 +34,7 @@
   <canvas id="stave" role="img" aria-label="Letters of the chosen sequence as notes on a wavy staff"></canvas>
   <div class="wrap">
     <div class="controls">
-      <fieldset><legend>Molecule</legend><button data-song="insulin" aria-pressed="true">Insulin</button><button data-song="hemoglobin" aria-pressed="false">Hemoglobin</button><button data-song="mitochondrion" aria-pressed="false">Mitochondrial DNA</button></fieldset>
+      <fieldset><legend>Molecule</legend><button data-song="insulin" aria-pressed="true">Insulin</button><button data-song="hemoglobin" aria-pressed="false">Hemoglobin</button><button data-song="mitochondrion" aria-pressed="false">Mitochondrial DNA</button><button data-song="glow" aria-pressed="false">Jellyfish glow</button><button data-song="silk" aria-pressed="false">Silk</button><button data-song="telomere" aria-pressed="false">Telomere DNA</button><button data-song="micro" aria-pressed="false">microRNA</button></fieldset>
       <form id="nameForm"><label for="name">Or your name, as a protein</label><span><input id="name" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Ada"><button>Play my name</button></span></form>
       <fieldset><legend>Sound</legend><button data-sound="glass" aria-pressed="true">Glass</button><button data-sound="island" aria-pressed="false">Island</button><button data-sound="night" aria-pressed="false">Night drive</button></fieldset>
     </div>
@@ -44,8 +44,8 @@
 
 <section class="wrap moods">
   <div>
-    <h2>One protein, fifteen moods</h2>
-    <p>Each sequence is a player. Each column is a beat. Pick a style and the studio builds a band around hemoglobin, or around whatever you load.</p>
+    <h2>Stuck for an idea? Start with a gene</h2>
+    <p>Each sequence is a player. Each column is a beat. One protein, fifteen moods: pick a style and the studio builds a band around hemoglobin, or around whatever you load.</p>
     <p>Then make it yours: mix the players, tap a tempo, play along on the piano, send MIDI to your own instruments, and keep the result as WAV, MIDI or sheet music.</p>
     <a class="btn primary" href="studio.html">Make music</a>
   </div>
@@ -68,11 +68,23 @@
   </ul>
 </section>
 
+<section class="wrap access">
+  <h2>Do real analysis by ear, by touch or by eye</h2>
+  <p>Most alignment viewers assume you can see a wall of colored letters. The Explorer gives biomedical scientists with low vision or hearing loss the same results in a form they can use.</p>
+  <ul>
+    <li><b>Low vision or blindness:</b> move by keyboard, hear or read in braille what each column holds, and jump to the next conserved region, difference, gap or variant.</li>
+    <li><b>Hearing loss or deafness:</b> everything that sounds is also drawn as bars and written as text.</li>
+    <li><b>Everyone:</b> save findings with their evidence, and export them as a text report or a table.</li>
+  </ul>
+  <p>It is new, and researchers with low vision or hearing loss have not tried it yet. If that is you, please <a href="https://github.com/PavlopoulosLab/SONATAseq/issues">tell us what to fix</a>.</p>
+  <a class="btn primary" href="explore.html">Open the Explorer</a> <a class="btn" href="help.html#accessibility">Vision and hearing support</a>
+</section>
+
 <section class="evidence">
   <div class="wrap">
     <div>
       <h2>Hear a pattern. Then check it.</h2>
-      <p>In the scientist view nothing is arranged: every letter plays its own note, in its own column, beside the numbers behind it.</p>
+      <p>Choose the Direct listening mode and nothing is arranged: every letter plays its own note, in its own column, beside the numbers behind it.</p>
       <ul>
         <li>Conservation, entropy, low complexity and periodicity</li>
         <li>Variants from VCF files, and <a href="studio.html?lib=0&amp;view=science&amp;tab=9">two species side by side</a></li>
@@ -85,13 +97,6 @@
   </div>
 </section>
 
-<section class="wrap access">
-  <h2>For people who see less, or hear less</h2>
-  <p>The Explorer opens an alignment to screen readers, braille displays and the keyboard. A rising and falling tone gives the overview, words give the detail, and a report keeps what you found.</p>
-  <p>Hard of hearing? The same signal is drawn as bars and written as text, so nothing there depends on sound.</p>
-  <a class="btn primary" href="explore.html">Open the Explorer</a> <a class="btn" href="help.html#accessibility">Vision and hearing support</a>
-</section>
-
 <section class="wrap tracks" id="examples">
   <h2>Start with one of these</h2>
   <ul>
@@ -99,8 +104,13 @@
     <li><a href="studio.html?lib=7"><b>Human insulin</b><img src="assets/home/insulin.svg" alt="" loading="lazy"><span>The hormone that steers blood sugar, rolling in 6/8</span><time>0:38</time></a></li>
     <li><a href="studio.html?lib=2"><b>Mitochondrial DNA</b><img src="assets/home/mitochondrial-dna.svg" alt="" loading="lazy"><span>The first 192 bases, on wooden mallets</span><time>0:57</time></a></li>
     <li><a href="studio.html?lib=6"><b>Milk casein</b><img src="assets/home/casein.svg" alt="" loading="lazy"><span>A cow protein on dusty lo-fi tape</span><time>1:28</time></a></li>
+    <li><a href="studio.html?lib=10"><b>Jellyfish glow</b><img src="assets/home/gfp.svg" alt="" loading="lazy"><span>Green fluorescent protein, as house</span><time>0:58</time></a></li>
+    <li><a href="studio.html?lib=12"><b>Silk</b><img src="assets/home/silk.svg" alt="" loading="lazy"><span>A silkworm thread, spun from tiny repeats</span><time>1:19</time></a></li>
+    <li><a href="studio.html?lib=8"><b>Histone H4</b><img src="assets/home/histone.svg" alt="" loading="lazy"><span>Human, pea and yeast, almost in unison</span><time>0:37</time></a></li>
+    <li><a href="studio.html?lib=17"><b>Human telomere</b><img src="assets/home/telomere.svg" alt="" loading="lazy"><span>The tip of chromosome 1, a six letter DNA loop</span><time>1:11</time></a></li>
+    <li><a href="studio.html?lib=21"><b>Huntingtin mRNA</b><img src="assets/home/huntingtin.svg" alt="" loading="lazy"><span>RNA with the CAG repeat behind Huntington disease</span><time>2:30</time></a></li>
     <li><a href="studio.html?pair=PAX6%20protein"><b>PAX6</b><img src="assets/home/pax6.svg" alt="" loading="lazy"><span>Human and mouse versions of an eye gene, as a swing duet</span><time>2:06</time></a></li>
-    <li><a href="studio.html?demo=1&amp;view=science&amp;tab=4"><b>Variant walk</b><img src="assets/home/variant-walk.svg" alt="" loading="lazy"><span>Four marked mutations in a synthetic alignment, played plain</span><time>0:28</time></a></li>
+    <li><a href="studio.html?demo=1&amp;view=science&amp;tab=4&amp;mode=Direct"><b>Variant walk</b><img src="assets/home/variant-walk.svg" alt="" loading="lazy"><span>Four marked mutations in a synthetic alignment, played plain</span><time>0:28</time></a></li>
   </ul>
 </section>
 

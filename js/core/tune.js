@@ -18,13 +18,21 @@
             sequence: 'MALWMRLLPLLALLALWGPDPAAAFVNQHLCGSHLVEALYLVCGERGFFYTPKTRREAEDLQVGQVELGGGPGAGSLQPLALEGSLQKRGIVEQCCTSICSLYQLENYCN'
         },
         hemoglobin: { title: 'human beta globin', type: 'protein', lib: 1, sequence: 'MVHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH' },
-        mitochondrion: { title: 'human mitochondrial DNA', type: 'dna', lib: 2, sequence: 'GATCACAGGTCTATCACCCTATTAACCACTCACGGGAGCTCTCCATGCATTTGGTATTTTCGTCTGGGGGGTATGCACGCGATAGCATTGCGAGACGCTGGAGCCGGAGCACCCTATGTCGCAGTATCTGTCTTTGATTCCTGCCTCATCCTATTATTTATCGCACCTACGTTCAATATTACAGGCGAACAT' }
+        mitochondrion: { title: 'human mitochondrial DNA', type: 'dna', lib: 2, sequence: 'GATCACAGGTCTATCACCCTATTAACCACTCACGGGAGCTCTCCATGCATTTGGTATTTTCGTCTGGGGGGTATGCACGCGATAGCATTGCGAGACGCTGGAGCCGGAGCACCCTATGTCGCAGTATCTGTCTTTGATTCCTGCCTCATCCTATTATTTATCGCACCTACGTTCAATATTACAGGCGAACAT' },
+        glow: { title: 'green fluorescent protein from a jellyfish', type: 'protein', lib: 10, sequence: 'MSKGEELFTGVVPILVELDGDVNGHKFSVSGEGEGDATYGKLTLKFICTTGKLPVPWPTLVTTFSYGVQCFSRYPDHMKQHDFFKSAMPEGYVQERTIFFKDDGNYKTRAEVKFEGDTLVNRIELKGIDFKEDGNILGHKLEYNYNSHNVYIMADKQKNGIKVNFKIRHNIEDGSVQLADHYQQNTPIGDGPVLLPDNHYLSTQSALSKDPNEKRDHMVLLEFVTAAGITHGMDELYK' },
+        silk: { title: 'silk, from the middle of silkworm fibroin', type: 'protein', lib: 12, sequence: 'VGAGAGAGAAAGSGAGAGAGYGAASGAGAGAGAGAGAGYGTGAGAGAGAGYGAGAGAGAGAGYGAGAGAGAGAGYGAGAGAGAGAGYGAGAGAGAGAGYGAGAGAGAGAGYGAASGAGAGAGYGQGVGSGAASGAGAGAGAGSAAGSGAGAGAGTGAGAGYGAGAGAGAGAGYGAASGTGAGYGAGAGAGYGGASGAGAG' },
+        telomere: { title: 'human chromosome 1, a telomere', type: 'dna', lib: 17, sequence: 'CACCCTAAACCCTAACCCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCCTAAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTAACCCTA' },
+        micro: { title: 'the let-7 microRNA hairpin', type: 'rna', lib: 23, sequence: 'UGGGAUGAGGUAGUAGGUUGUAUAGUUUUAGGGUCACACCCACCACUGGGAGAUAACUAUACAAUCUACUGUCUUUCCUA' }
     };
     SS.residueName = (letter, kind) => (kind === 'Protein' ? NAMES[letter] : letter === 'U' ? 'uracil' : BASES[letter]?.[0]) ?? null;
     // Latin letters only, without accents.
     SS.letters = text => text.normalize('NFD').toUpperCase().replace(/[^A-Z]/g, '');
     SS.tune = (letters, type) => Array.from(letters, letter => {
-        if (type === 'dna') return { letter, name: BASES[letter][0], pitch: BASES[letter][1], level: (BASES[letter][1] - 60) / 12, hue: 'ACGT'.indexOf(letter) };
+        if (type !== 'protein') {
+            const base = letter === 'U' ? 'T' : letter,
+                pitch = BASES[base][1];
+            return { letter, name: letter === 'U' ? 'uracil' : BASES[base][0], pitch, level: (pitch - 60) / 12, hue: 'ACGT'.indexOf(base) }
+        }
         const place = ORDER.indexOf(letter);
         if (place < 0) return { letter, name: null, pitch: null, level: .5, hue: null };
         const degree = Math.floor(place * .75);

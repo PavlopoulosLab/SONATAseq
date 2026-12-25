@@ -1,6 +1,6 @@
 'use strict';
 // Publication figures of the selected range: preview, then save as a drawing or an image.
-$('p6').insertAdjacentHTML('beforeend', card('Save a figure', '<p>Figures cover the selected range and are 180 mm wide on white, ready for print. SVG and PDF are drawings that stay sharp at any size. PNG, JPG and TIFF are images at the resolution you choose.</p><div class="fields"><label>Figure<select id="figKind"><option value="alignment">Alignment</option><option value="profile">Column profile</option><option value="spectrum">Periodicity</option><option value="notes">Notes over time</option></select></label><label>Format<select id="figFormat">' + opts(['SVG', 'PDF', 'PNG', 'JPG', 'TIFF']) + '</select></label><label>Resolution<select id="figDpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="1200">1200 dpi</option></select></label></div><div class="row"><button class="primary" id="figSave">Save figure</button><span class="hint" id="figInfo" role="status"></span></div><div id="figBox"><img id="figPreview" alt=""></div>'));
+$('p6').insertAdjacentHTML('beforeend', card('Save a figure', '<p>Figures cover the selected range and are 180 mm wide on white, ready for print. SVG and PDF are drawings that stay sharp at any size. PNG, JPG and TIFF are images at the resolution you choose.</p><div class="fields"><label>Figure<select id="figKind"><option value="alignment">Alignment</option><option value="profile">Column profile</option><option value="spectrum">Periodicity</option><option value="notes">Notes over time</option></select></label><label>Format<select id="figFormat">' + opts(['SVG', 'PDF', 'PNG', 'JPG', 'TIFF']) + '</select></label><label>Resolution<select id="figDpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="1200">1200 dpi</option></select></label></div><div class="row"><button class="primary" id="figSave">Save figure</button><button id="toGram">Save a spectrogram</button><span class="hint" id="figInfo" role="status"></span></div><div id="figBox"><img id="figPreview" alt=""></div>'));
 
 const FIGURE_NAMES = {
         alignment: 'alignment',
@@ -97,26 +97,26 @@ async function imageBytes(fig, format, dpi) {
     return (format === 'PNG' ? SS.setPngDpi : SS.setJpegDpi)(new Uint8Array(await blob.arrayBuffer()), dpi)
 }
 
-$('figSave').onclick = async function() {
-    const format = val('figFormat'),
-        dpi = num('figDpi'),
-        name = FIGURE_NAMES[val('figKind')] + (format in IMAGE_TYPES ? '-' + dpi + 'dpi' : '') + '.' + (format === 'TIFF' ? 'tif' : format.toLowerCase());
-    this.disabled = true;
+// `make` returns the figure, or a promise of it.
+async function saveFigure(button, name, format, dpi, make) {
+    const file = name + (format in IMAGE_TYPES ? '-' + dpi + 'dpi' : '') + '.' + (format === 'TIFF' ? 'tif' : format.toLowerCase());
+    button.disabled = true;
     try {
-        const fig = figure(val('figKind'));
-        if (format === 'SVG') download(name, SS.toSvg(fig), 'image/svg+xml');
-        else if (format === 'PDF') download(name, SS.toPdf(fig), 'application/pdf');
+        const fig = await make();
+        if (format === 'SVG') download(file, SS.toSvg(fig), 'image/svg+xml');
+        else if (format === 'PDF') download(file, SS.toPdf(fig), 'application/pdf');
         else {
             tell('Drawing at ' + dpi + ' dpi…');
-            download(name, await imageBytes(fig, format, dpi), IMAGE_TYPES[format])
+            download(file, await imageBytes(fig, format, dpi), IMAGE_TYPES[format])
         }
-        tell('Saved ' + name)
+        tell('Saved ' + file)
     } catch (e) {
         tell(e.message)
     } finally {
-        this.disabled = false
+        button.disabled = false
     }
-};
+}
+$('figSave').onclick = () => saveFigure($('figSave'), FIGURE_NAMES[val('figKind')], val('figFormat'), num('figDpi'), () => figure(val('figKind')));
 
 // Buttons beside the plots lead straight to their figure.
 function openFigure(kind) {

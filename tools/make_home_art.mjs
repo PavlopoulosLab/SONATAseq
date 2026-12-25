@@ -24,6 +24,11 @@ for (const [name, open] of [
     ['variant-walk', 'demo(1)'],
     ['casein', 'pick(6)'],
     ['insulin', 'pick(7)'],
+    ['gfp', 'pick(10)'],
+    ['silk', 'pick(12)'],
+    ['histone', 'pick(8)'],
+    ['telomere', 'pick(17)'],
+    ['huntingtin', 'pick(21)'],
     ['pax6', "openPair(ensCache['PAX6 protein'], 0, 'PAX6 protein')"]
 ]) {
     run(`(${open}, 1)`);

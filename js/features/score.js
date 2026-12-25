@@ -3,10 +3,12 @@
 const STEPS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
 const stillness = matchMedia('(prefers-reduced-motion: reduce)');
 const diatonic = p => Math.floor(p / 12) * 7 + STEPS[p % 12];
-let scoreFrame = 0;
+let scoreFrame = 0,
+    sheetShown = false;
 
 function drawScore() {
     if (view !== 'music' || !plan.length || !$('scoreBox').open) return;
+    if (sheetShown) return followSheet();
     const H = innerWidth < 760 ? 180 : 230,
         [g, w] = surface('score', H),
         now = playing ? ctx.currentTime - start : plan[pos - A]?.t ?? 0,

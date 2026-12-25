@@ -32,7 +32,7 @@ function hearPair(kind) {
         b = num('cmpB');
     savedMix ??= {
         rows: rows.map(({ mute, solo, pan }) => ({ mute, solo, pan })),
-        mode: val('mode'),
+        sound: takeSound(),
         ref: val('ref')
     };
     silence();
@@ -46,7 +46,7 @@ function hearPair(kind) {
         r.solo = false;
         r.pan = kind === 'both' && a !== b ? j === a ? -100 : j === b ? 100 : 0 : 0
     });
-    $('mode').value = kind === 'diff' ? 'Differences' : 'Direct';
+    putSound({ mode: kind === 'diff' ? 'Differences' : 'Direct', ...PLAIN });
     mixer();
     pos = A;
     refresh();
@@ -57,7 +57,7 @@ function restoreMix() {
     if (!savedMix) return;
     silence();
     rows.forEach((r, j) => Object.assign(r, savedMix.rows[j]));
-    $('mode').value = savedMix.mode;
+    putSound(savedMix.sound);
     $('ref').value = savedMix.ref;
     savedMix = null;
     $('ref').onchange();

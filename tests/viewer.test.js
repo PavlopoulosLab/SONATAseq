@@ -241,3 +241,26 @@ test('the place line and the map follow the cursor', () => {
     page.$('map2').onclick({ clientX: 1, clientY: 1, target: page.$('map2') });
     assert.equal(page.run('pos'), 0)
 });
+
+test('the folded map says which part is in view, and outlines exactly those cells', () => {
+    const page = openStudio({ url: '?pair=ACTB%20DNA&view=science' });
+    page.$('mapBox').open = true;
+    page.run('seek(600)');
+    const [from, to] = page.run('[first, viewEnd]');
+    assert.ok(from <= 600 && 600 < to && to - from < 200);
+    assert.equal(page.$('mapView').textContent, 'In view above: columns ' + (from + 1) + ' to ' + to + ' of 1,125, outlined on the map.');
+    const cells = SS.hilbertSpan(from, to, 4 ** 6, 1125);
+    for (let step = 0; step < 4 ** 6; step++) {
+        const column = SS.hilbertColumn(step, 4 ** 6, 1125);
+        assert.equal(step >= cells[0] && step < cells[1], column >= from && column < to)
+    }
+});
+
+test('the outline of a stretch of the curve closes on itself', () => {
+    for (const [a, b, folds] of [[0, 1, 1], [0, 16, 2], [5, 40, 3], [100, 333, 5]]) {
+        const degree = {};
+        for (const [p, q] of SS.hilbertOutline(a, b, folds)) for (const end of [p, q]) degree[end] = (degree[end] ?? 0) + 1;
+        assert.ok(Object.keys(degree).length >= 4 && Object.values(degree).every(n => n % 2 === 0))
+    }
+    assert.equal(SS.hilbertOutline(0, 16, 2).length, 16)
+});

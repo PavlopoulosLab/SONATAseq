@@ -36,6 +36,7 @@ function text(g, s, x, y, color = P.text) {
     g.fillText(s, x, y)
 }
 let first = 0,
+    viewEnd = 0,
     left = 0,
     cell = 22;
 

@@ -65,7 +65,7 @@ test('water-loving residues sound higher, and each base has its own pitch', () =
 test('the front page plays the same sequences as the library', () => {
     const run = core(),
         { run: studio } = openStudio();
-    for (const [key, i] of [['insulin', 7], ['hemoglobin', 1], ['mitochondrion', 2]])
+    for (const [key, i] of [['insulin', 7], ['hemoglobin', 1], ['mitochondrion', 2], ['glow', 10], ['silk', 12], ['telomere', 17], ['micro', 23]])
         assert.equal(run(`SS.SONGS.${key}.sequence`), studio(`(pick(${i}), rows[0].seq.replace(/-/g, ''))`), key)
 });
 

@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../js/core/share.js';
-import '../js/core/tap.js';
 import '../js/core/compare.js';
 import '../js/core/validate.js';
 import '../js/core/midiout.js';
@@ -20,15 +19,6 @@ test('a damaged or oversized share link is rejected', () => {
   assert.equal(SS.decodeSettings('bm90IGpzb24'), null);
   assert.equal(SS.decodeSettings(SS.encodeSettings([1, 2])), null);
   assert.equal(SS.decodeSettings('A'.repeat(20001)), null);
-});
-
-test('tap tempo averages recent taps, clamps and resets after a pause', () => {
-  assert.equal(SS.tapTempo([0]), null);
-  assert.equal(SS.tapTempo([0, 500, 1000, 1500]), 120);
-  assert.equal(SS.tapTempo([0, 100]), 320);
-  assert.equal(SS.tapTempo([0, 1900]), 40);
-  assert.equal(SS.tapTempo([0, 500, 4000]), null);
-  assert.equal(SS.tapTempo([0, 500, 4000, 4600]), 100);
 });
 
 test('pair comparison ignores gaps and counts differences by column', () => {

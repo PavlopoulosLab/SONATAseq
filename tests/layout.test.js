@@ -69,7 +69,7 @@ test('the selected panel stays marked after a change of view', () => {
 
 test('in Science a column of five letters is five notes, each on the instrument of its row', () => {
     const { run } = openStudio();
-    run("(setView('science'), $('type').value = 'Protein', load('>a\\nA\\n>b\\nR\\n>c\\nN\\n>d\\nD\\n>e\\nC', 'five'), rows.forEach((r, i) => r.sound = ['Piano', 'Violin', 'Flute', 'Harp', 'Bells'][i]), refresh(), 1)");
+    run("(setView('science'), $('mode').value = 'Direct', $('mode').onchange(), $('type').value = 'Protein', load('>a\\nA\\n>b\\nR\\n>c\\nN\\n>d\\nD\\n>e\\nC', 'five'), rows.forEach((r, i) => r.sound = ['Piano', 'Violin', 'Flute', 'Harp', 'Bells'][i]), refresh(), 1)");
     const notes = run('events().map(e => [e.sound, e.p])');
     assert.deepEqual(notes.map(n => n[0]), ['Piano', 'Violin', 'Flute', 'Harp', 'Bells']);
     assert.equal(new Set(notes.map(n => n[1])).size, 5);

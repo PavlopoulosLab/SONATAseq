@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../js/core/musicxml.js';
+import '../js/core/figures.js';
+import '../js/core/engrave.js';
 import { openStudio } from './helpers/studio.js';
 
 const SS = globalThis.SS,
@@ -76,4 +78,103 @@ test('the live score and the piano fold away on their own, and stay that way', (
     const again = openStudio({ localStorage: first.localStorage });
     assert.equal(again.$('pianoBox').open, false);
     assert.equal(again.$('scoreBox').open, true)
+});
+
+const planOf = (notes, more = {}) => SS.scorePlan({ title: 'T', tempo: 90, beats: 4, unit: 4, columns: 8, perBar: 8, parts: [{ name: 'P', drums: false, notes }], ...more }),
+    scale = n => Array.from({ length: n }, (_, i) => ({ at: i, length: 1, p: 60 + i % 13 }));
+
+test('the engraved pages hold every bar, inside the paper', () => {
+    const score = SS.engrave(planOf(scale(800), { columns: 800 }));
+    assert.ok(score.count > 1);
+    for (let k = 0; k < score.count; k++) {
+        const { width, height, items } = score.page(k);
+        for (const [x, y] of items.flatMap(i => i.shape ?? i.points ?? [[i.x, i.y]])) assert.ok(x >= 0 && x <= width && y >= 0 && y <= height && Number.isFinite(x + y), [k, x, y].join(' '))
+    }
+    const spots = Array.from({ length: 800 }, (_, c) => score.place(c));
+    for (let c = 1; c < 800; c++) {
+        const [a, b] = [spots[c - 1], spots[c]];
+        assert.ok(b.page > a.page || b.page === a.page && (b.y > a.y || b.y === a.y && b.x > a.x), 'column ' + c + ' comes after the one before')
+    }
+    assert.equal(spots.at(-1).page, score.count - 1)
+});
+
+test('accidentals are written once in a bar and taken back with a natural', () => {
+    const signs = pitches => {
+        const count = SS.engrave(planOf(pitches.map((p, at) => ({ at, length: 1, p })))).page(0).items.length;
+        return count
+    };
+    assert.equal(signs([61, 61, 61, 61]) - signs([60, 60, 60, 60]), 4, 'one sharp, four strokes');
+    assert.equal(signs([61, 60, 60, 60]) - signs([61, 61, 61, 61]), 4 + 0, 'one natural more')
+});
+
+test('the score view shows pages that follow the position, and can be turned by hand', () => {
+    const { run, $, localStorage } = openStudio({ url: '?lib=0' });
+    assert.equal($('sheetView').hidden, true);
+    $('showSheet').click();
+    assert.equal($('showSheet').getAttribute('aria-pressed'), 'true');
+    assert.equal($('sheetView').hidden, false);
+    assert.ok($('sheetPage').src.startsWith('data:image/svg+xml,'));
+    assert.match($('pageNow').textContent, /^Page 1 of \d+$/);
+    $('pageOn').click();
+    assert.match($('pageNow').textContent, /^Page 2/);
+    run('(seek(L - 1), 1)');
+    assert.match($('pageNow').textContent, /^Page (\d+) of \1$/);
+    assert.equal($('sheetCursor').hidden, false);
+    assert.equal(openStudio({ localStorage }).$('sheetView').hidden, false);
+    $('showMoving').click();
+    assert.equal($('sheetView').hidden, true)
+});
+
+test('the score is saved as a PDF page by page, with progress, and can be stopped', async () => {
+    const { run, $, downloads } = openStudio({ url: '?lib=0' }),
+        seen = [];
+    run('(globalThis.waiting = [], setTimeout = f => (waiting.push(f), 0), 1)');
+    const tick = async () => {
+        for (let i = 0; i < 60; i++) {
+            seen.push($('engravingBar').value + '/' + $('engravingBar').max);
+            run('(waiting.splice(0).forEach(f => f()), 1)');
+            await new Promise(setImmediate)
+        }
+    };
+    $('sheetPdf').click();
+    assert.equal($('engraving').hidden, false);
+    await tick();
+    const pages = run('engravedScore().count');
+    assert.ok(new Set(seen).size >= pages);
+    assert.equal($('engraving').hidden, true);
+    assert.equal(downloads.length, 1);
+    assert.equal(downloads[0].type, 'application/pdf');
+    $('sheetPdf').click();
+    $('engravingStop').click();
+    await tick();
+    assert.equal(downloads.length, 1)
+});
+
+test('a PDF of several pages has a correct cross-reference table', () => {
+    const score = SS.engrave(planOf(scale(800), { columns: 800 })),
+        pdf = Buffer.from(SS.pdfFile('T', Array.from({ length: score.count }, (_, k) => SS.pdfPage(score.page(k))))).toString('latin1');
+    assert.equal(+/\/Count (\d+)/.exec(pdf)[1], score.count);
+    const table = pdf.slice(+/startxref\n(\d+)/.exec(pdf)[1]);
+    [...table.matchAll(/^(\d{10}) 00000 n/gm)].forEach((m, i) => assert.ok(pdf.slice(+m[1]).startsWith(i + 1 + ' 0 obj')))
+});
+
+test('the tempo can be typed or chosen by name, and stays inside its limits', () => {
+    const { run, $ } = openStudio({ url: '?lib=0' }),
+        type = x => {
+            $('bpm').value = x;
+            $('bpm').onchange();
+            return run("num('tempo')")
+        };
+    assert.equal(type('133'), 133);
+    assert.equal($('pace').value, '');
+    assert.equal(type('9999'), 320);
+    assert.equal(type('1'), 40);
+    assert.equal(type(''), 40);
+    assert.equal($('bpm').value, '40');
+    $('pace').value = '120';
+    $('pace').onchange();
+    assert.equal(run("num('tempo')"), 120);
+    assert.equal($('bpm').value, '120');
+    run("($('tempo').value = 90, refresh(), 1)");
+    assert.equal($('pace').value, '90')
 });

@@ -46,13 +46,13 @@
     }
 
     function describe() {
-        if (!song.name) return song.type === 'dna' ? 'The first ' + notes.length + ' bases of ' + song.title + '. Each of the four bases has its own pitch.' : 'The ' + notes.length + ' amino acids of ' + song.title + '. Water-loving ones sound higher. The backing band is added.';
+        if (!song.name) return song.type !== 'protein' ? 'The ' + (song.type === 'dna' ? 'first ' : '') + notes.length + ' bases of ' + song.title + '. Each of the four bases has its own pitch.' : 'The ' + notes.length + ' amino acids of ' + song.title + '. Water-loving ones sound higher. The backing band is added.';
         const list = song.silent.join(', ').replace(/, (?=[^,]*$)/, ' and ');
         return song.title + ' as amino acids. ' + (list ? list + (song.silent.length > 1 ? ' are' : ' is') + ' not among the 20 standard ones, so ' + (song.silent.length > 1 ? 'they rest.' : 'it rests.') : 'Every letter is one of the 20 standard ones.') + ' Your name stays in this browser.'
     }
 
     function idle() {
-        $('hear').textContent = song.name ? 'Play my name' : { 7: 'Play insulin', 1: 'Play hemoglobin', 2: 'Play mitochondrial DNA' }[song.lib];
+        $('hear').textContent = song.name ? 'Play my name' : { 7: 'Play insulin', 1: 'Play hemoglobin', 2: 'Play mitochondrial DNA', 10: 'Play the glow', 12: 'Play silk', 17: 'Play a telomere', 23: 'Play a microRNA' }[song.lib];
         $('reading').textContent = '';
         draw()
     }

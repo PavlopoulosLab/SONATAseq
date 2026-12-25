@@ -18,12 +18,12 @@
     const ADVANCE = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, ...Array(10).fill(556), 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
     SS.textWidth = (text, size) => Array.from(text).reduce((w, c) => w + (c === '…' ? 1000 : ADVANCE[c.codePointAt(0) - 32] ?? 600), 0) * size / 1000;
 
-    function shorten(text, size, room) {
+    const shorten = SS.shorten = (text, size, room) => {
         if (SS.textWidth(text, size) <= room) return text;
         const letters = Array.from(text);
         while (letters.length && SS.textWidth(letters.join('') + '…', size) > room) letters.pop();
         return letters.join('') + '…'
-    }
+    };
 
     // Other letters get the hue the studio uses on screen: hsl(code * 47, 59%, 74%).
     const letterColour = SS.letterColor = x => {
@@ -260,6 +260,52 @@
         return c.page(bottom + 38)
     };
 
+    // One color per level, from quiet to loud. Lightness always moves one way, so it also reads in grey.
+    const RAMPS = {
+        'Light, for print': ['#ffffff', '#a9ddd4', '#1b8f7f', '#0b4a5c', '#04162b'],
+        'Dark, as on screen': ['#07111f', '#30207a', '#2f5fc4', '#2bb8b4', '#d2ffe9']
+    };
+    SS.spectrogramColors = Object.keys(RAMPS);
+    const ramp = stops => Array.from({ length: 256 }, (_, i) => {
+        const at = i / 255 * (stops.length - 1),
+            k = Math.min(stops.length - 2, Math.floor(at)),
+            part = j => {
+                const [a, b] = [stops[k], stops[k + 1]].map(h => parseInt(h.slice(j, j + 2), 16));
+                return Math.round(a + (b - a) * (at - k)).toString(16).padStart(2, '0')
+            };
+        return '#' + part(1) + part(3) + part(5)
+    });
+
+    SS.spectrogramFigure = ({ cols, rows, db, floor, low, high, duration }, colors = SS.spectrogramColors[0]) => {
+        const LEFT = 58,
+            TOP = 34,
+            H = 230,
+            plot = WIDTH - LEFT - 10,
+            palette = ramp(RAMPS[colors]),
+            y = f => TOP + H * Math.log(high / f) / Math.log(high / low),
+            c = canvas('Spectrogram');
+        c.items.push({ image: { cols, rows, palette, pixels: Uint8Array.from(db, v => Math.round(255 * (1 - v / floor))) }, x: LEFT, y: TOP, w: plot, h: H });
+        c.line([[LEFT, TOP], [LEFT + plot, TOP], [LEFT + plot, TOP + H], [LEFT, TOP + H], [LEFT, TOP]], MUTED, .75);
+        for (const f of [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter(f => f <= high)) {
+            c.line([[LEFT - 4, y(f)], [LEFT, y(f)]], MUTED, .75);
+            c.text(f, LEFT - 7, y(f) + 3, { anchor: 'end', size: 8 })
+        }
+        for (const t of ticks(0, duration, 7)) {
+            const x = LEFT + t / duration * plot;
+            c.line([[x, TOP + H], [x, TOP + H + 4]], MUTED, .75);
+            c.text(t, x, TOP + H + 15, { anchor: 'middle', size: 8 })
+        }
+        c.text('Time (s)', LEFT + plot / 2, TOP + H + 29, { anchor: 'middle' });
+        c.text('Frequency (Hz)', 9, TOP + H / 2, { anchor: 'middle', turn: true });
+        const bar = 128,
+            at = LEFT + plot - bar;
+        palette.filter((_, i) => i % 4 === 0).forEach((fill, i) => c.rect(at + i * bar / 64, 4, bar / 64 + (i < 63 ? .3 : 0), 8, fill));
+        c.line([[at, 4], [at + bar, 4], [at + bar, 12], [at, 12], [at, 4]], MUTED, .5);
+        for (const v of [floor, floor / 2, 0]) c.text(v, at + bar * (1 - v / floor), 22, { anchor: v === 0 ? 'end' : v === floor ? 'start' : 'middle', size: 8 });
+        c.text('Level (dB below the loudest)', at - 8, 11.5, { anchor: 'end', size: 8 });
+        return c.page(TOP + H + 37)
+    };
+
     const n = v => String(+v.toFixed(2)),
         xml = s => s.replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]).replace(/[\0-\x08\x0b\x0c\x0e-\x1f]/g, '');
 
@@ -267,12 +313,22 @@
     function* grouped(items) {
         let boxes = null;
         for (const i of items) {
-            if (i.w !== undefined) {
-                if (boxes?.fill !== i.fill) {
+            if (i.image) {
+                if (boxes) yield boxes;
+                boxes = null;
+                yield i
+            } else if (i.w !== undefined) {
+                if (!boxes?.boxes || boxes.fill !== i.fill) {
                     if (boxes) yield boxes;
                     boxes = { fill: i.fill, boxes: [] }
                 }
                 boxes.boxes.push(i)
+            } else if (i.shape) {
+                if (!boxes?.shapes || boxes.fill !== i.fill) {
+                    if (boxes) yield boxes;
+                    boxes = { fill: i.fill, shapes: [] }
+                }
+                boxes.shapes.push(i.shape)
             } else {
                 if (boxes) yield boxes;
                 boxes = null;
@@ -284,11 +340,13 @@
 
     // Sized in millimetres, or in pixels when a pixel width is given.
     SS.toSvg = (fig, pixels) => {
-        const size = pixels ? `width="${pixels}" height="${Math.round(pixels * fig.height / fig.width)}"` : `width="180mm" height="${n(fig.height / 96 * 25.4)}mm"`,
+        const size = pixels ? `width="${pixels}" height="${Math.round(pixels * fig.height / fig.width)}"` : `width="${n(fig.width / 96 * 25.4)}mm" height="${n(fig.height / 96 * 25.4)}mm"`,
             out = [`<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 ${n(fig.width)} ${n(fig.height)}" font-family="Arial, Helvetica, sans-serif"><title>${xml(fig.title)}</title><rect width="100%" height="100%" fill="#ffffff"/>`];
         for (const i of grouped(fig.items)) {
             if (i.boxes) out.push(`<path fill="${i.fill}" d="${i.boxes.map(b => `M${n(b.x)} ${n(b.y)}h${n(b.w)}v${n(b.h)}h${n(-b.w)}z`).join('')}"/>`);
+            else if (i.shapes) out.push(`<path fill="${i.fill}" d="${i.shapes.map(s => s.map((p, k) => (k ? 'L' : 'M') + n(p[0]) + ' ' + n(p[1])).join('') + 'z').join('')}"/>`);
             else if (i.points) out.push(`<polyline fill="none" stroke="${i.stroke}" stroke-width="${i.width}" stroke-linejoin="round" points="${i.points.map(p => n(p[0]) + ',' + n(p[1])).join(' ')}"/>`);
+            else if (i.image) out.push(`<image x="${n(i.x)}" y="${n(i.y)}" width="${n(i.w)}" height="${n(i.h)}" preserveAspectRatio="none" href="${SS.pngUrl(i.image)}"/>`);
             else if (i.letters) out.push(`<text font-size="${i.size}" fill="${i.fill}" text-anchor="middle" y="${n(i.y)}" x="${i.xs.map(n).join(' ')}">${xml(i.letters)}</text>`);
             else out.push(`<text font-size="${i.size}" fill="${i.fill}"${i.bold ? ' font-weight="bold"' : ''}${i.anchor && i.anchor !== 'start' ? ` text-anchor="${i.anchor}"` : ''} ${i.turn ? `transform="translate(${n(i.x)} ${n(i.y)}) rotate(-90)"` : `x="${n(i.x)}" y="${n(i.y)}"`}>${xml(i.text)}</text>`)
         }
@@ -301,8 +359,10 @@
         return (code < 32 || code > 255 || code > 126 && code < 160 && ch.codePointAt(0) === code ? 63 : code).toString(16).padStart(2, '0')
     }).join('') + '>';
 
-    SS.toPdf = fig => {
-        const colour = hex => [1, 3, 5].map(k => n(parseInt(hex.slice(k, k + 2), 16) / 255)).join(' '),
+    // The drawing commands of one page.
+    SS.pdfPage = fig => {
+        const images = [],
+            colour = hex => [1, 3, 5].map(k => n(parseInt(hex.slice(k, k + 2), 16) / 255)).join(' '),
             out = [`.75 0 0 -.75 0 ${n(fig.height * .75)} cm`],
             write = (text, x, y, i) => {
                 const w = SS.textWidth(text, i.size),
@@ -311,16 +371,29 @@
             };
         for (const i of grouped(fig.items)) {
             if (i.boxes) out.push(colour(i.fill) + ' rg', ...i.boxes.map(b => `${n(b.x)} ${n(b.y)} ${n(b.w)} ${n(b.h)} re`), 'f');
+            else if (i.shapes) out.push(colour(i.fill) + ' rg', ...i.shapes.map(s => s.map((p, k) => `${n(p[0])} ${n(p[1])} ${k ? 'l' : 'm'}`).join('\n') + '\nh'), 'f');
             else if (i.points) out.push(`${colour(i.stroke)} RG ${i.width} w 1 j`, i.points.map((p, k) => `${n(p[0])} ${n(p[1])} ${k ? 'l' : 'm'}`).join('\n'), 'S');
+            else if (i.image) out.push(`q ${n(i.w)} 0 0 ${n(-i.h)} ${n(i.x)} ${n(i.y + i.h)} cm /I${images.push(i.image) - 1} Do Q`);
             else {
                 out.push(colour(i.fill) + ' rg');
                 if (i.letters) Array.from(i.letters).forEach((x, k) => write(x, i.xs[k], i.y, { ...i, anchor: 'middle' }));
                 else write(i.text, i.x, i.y, i)
             }
         }
-        const stream = out.join('\n'),
+        return { images, stream: out.join('\n'), width: fig.width * .75, height: fig.height * .75 }
+    };
+
+    SS.pdfFile = (title, pages) => {
+        // Objects 1 to 5 are shared; then each page takes two, and the images follow.
+        const images = pages.flatMap(p => p.images || []),
+            pictures = p => p.images?.length ? ` /XObject << ${p.images.map((x, k) => `/I${k} ${6 + 2 * pages.length + images.indexOf(x)} 0 R`).join(' ')} >>` : '',
+            picture = x => {
+                const data = Array.from(x.pixels, b => b.toString(16).padStart(2, '0')).join('') + '>';
+                return `<< /Type /XObject /Subtype /Image /Width ${x.cols} /Height ${x.rows} /BitsPerComponent 8 /ColorSpace [/Indexed /DeviceRGB 255 <${x.palette.join('').replaceAll('#', '')}>] /Filter /ASCIIHexDecode /Length ${data.length} >>\nstream\n${data}\nendstream`
+            },
             font = name => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`,
-            objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(fig.width * .75)} ${n(fig.height * .75)}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>`, `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`, font('Helvetica'), font('Helvetica-Bold'), `<< /Title ${latin(fig.title)} /Creator (SONATAseq) >>`];
+            objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${pages.map((_, i) => 6 + 2 * i + ' 0 R').join(' ')}] /Count ${pages.length} >>`, font('Helvetica'), font('Helvetica-Bold'), `<< /Title ${latin(title)} /Creator (SONATAseq) >>`,
+                ...pages.flatMap((p, i) => [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(p.width)} ${n(p.height)}] /Contents ${7 + 2 * i} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${pictures(p)} >> >>`, `<< /Length ${p.stream.length} >>\nstream\n${p.stream}\nendstream`]), ...images.map(picture)];
         let file = '%PDF-1.4\n';
         const offsets = objects.map((o, i) => {
             const at = file.length;
@@ -328,7 +401,8 @@
             return at
         });
         const start = file.length;
-        file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+        file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info 5 0 R >>\nstartxref\n${start}\n%%EOF\n`;
         return Uint8Array.from(file, ch => ch.charCodeAt(0))
-    }
+    };
+    SS.toPdf = fig => SS.pdfFile(fig.title, [SS.pdfPage(fig)])
 })();

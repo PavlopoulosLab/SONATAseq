@@ -70,12 +70,41 @@ function drawMap() {
         here = SS.hilbertStart(pos, cells, L);
     g.drawImage(mapPicture, 0, 0);
     g.scale(sharp, sharp);
-    // A tail shows where the cursor came from.
-    g.strokeStyle = P.cursor;
-    g.lineWidth = 2;
-    g.beginPath();
-    for (let step = Math.max(0, here - Math.max(3, Math.round(cells * .02))); step <= here; step++) g.lineTo(...middle(step));
-    g.stroke();
+    // The part shown in the alignment above: the rest is dimmed, and a line runs around it.
+    const [start, end] = SS.hilbertSpan(first, viewEnd, cells, L);
+    if (end - start < cells) {
+        g.globalAlpha = .45;
+        for (let step = 0; step < cells; step++)
+            if (step < start || step >= end) {
+                const [x, y] = SS.hilbertCell(step, folds);
+                rect(g, P.bg, x * z, y * z, z + .3, z + .3)
+            }
+        g.globalAlpha = 1;
+        g.lineCap = 'round';
+        const edges = SS.hilbertOutline(start, end, folds);
+        for (const [color, width] of [[P.bg, 5], [P.cursor, 2.5]]) {
+            g.strokeStyle = color;
+            g.lineWidth = width;
+            g.beginPath();
+            for (const [p, q] of edges) {
+                g.moveTo(p[0] * z, p[1] * z);
+                g.lineTo(q[0] * z, q[1] * z)
+            }
+            g.stroke()
+        }
+    }
+    $('mapView').textContent = 'In view above: columns ' + (first + 1).toLocaleString('en') + ' to ' + viewEnd.toLocaleString('en') + ' of ' + L.toLocaleString('en') + (end - start < cells ? ', outlined on the map.' : ', the whole alignment.');
+    // Where the curve starts and ends.
+    g.font = '700 12px Arial';
+    for (const [step, words] of [[0, 'Start 1'], [cells - 1, 'End ' + L]]) {
+        const [cx, cy] = middle(step),
+            wide = SS.textWidth(words, 13) + 12,
+            left = clamp(cx - wide / 2, 2, size - wide - 2),
+            top = clamp(cy - 9, 2, size - 20);
+        rect(g, P.text, left, top, wide, 18);
+        text(g, words, left + 6, top + 13, P.bg)
+    }
+    // The ring goes last, so the labels never cover it.
     const [x, y] = middle(here);
     for (const [color, width] of [[P.bg, 6], [P.cursor, 3]]) {
         g.strokeStyle = color;

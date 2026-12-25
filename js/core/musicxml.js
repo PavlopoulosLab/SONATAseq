@@ -38,16 +38,18 @@
             (drum?.[3] ? `<notehead>${drum[3]}</notehead>` : '') + (marks ? `<notations>${marks}</notations>` : '') + '</note>'
     }
 
+    // The written form of a score: parts, bars, and in each bar chords and rests with lengths that exist on paper.
     // Times are in columns of the alignment: { at, length, p, short }. Notes of a part that start together
     // become a chord. A chord ends when the next one starts, so each part stays one readable line.
-    SS.musicXml = ({ title, tempo, beats, unit, columns, perBar, parts, flats = false }) => {
-        const bar = DIVISIONS * 4 * beats / unit,
+    SS.scorePlan = score => {
+        const { beats, unit, columns, perBar, parts } = score,
+            bar = DIVISIONS * 4 * beats / unit,
             beat = unit === 8 && beats % 3 === 0 ? DIVISIONS * 1.5 : unit === 8 ? DIVISIONS / 2 : DIVISIONS,
             triplets = perBar % 3 === 0 && bar / perBar % 3 !== 0,
             at = column => Math.round(column * bar / perBar),
             bars = Math.max(1, Math.ceil(columns / perBar)),
             end = bars * bar;
-        const partXml = (part, k) => {
+        const lay = part => {
             const starts = new Map();
             for (const n of part.notes) {
                 const from = at(n.at);
@@ -58,22 +60,20 @@
             }
             const times = [...starts.keys()].sort((a, b) => a - b),
                 measures = Array.from({ length: bars }, () => []),
-                average = part.notes.reduce((s, n) => s + n.p, 0) / Math.max(1, part.notes.length),
-                info = { part: { ...part, flats }, k };
+                average = part.notes.reduce((s, n) => s + n.p, 0) / Math.max(1, part.notes.length);
             let now = 0;
             // Cuts at bar lines, then into written lengths.
             const write = (from, to, chord) => {
-                const pieces = [];
+                const pieces = [],
+                    notes = chord && [...chord.values()].sort((a, b) => a.p - b.p).map(({ p }) => part.drums ? { p: DRUMS[p] ? p : 38, drum: DRUMS[p] ?? DRUMS[38] } : { p }),
+                    short = !!chord && [...chord.values()].some(n => n.short);
                 for (let a = from; a < to;) {
                     const stop = Math.min(to, (Math.floor(a / bar) + 1) * bar),
                         shift = Math.floor(a / bar) * bar;
                     for (const p of split(a - shift, stop - shift, beat, triplets)) pieces.push([p, shift / bar]);
                     a = stop
                 }
-                pieces.forEach(([piece, m], i) => {
-                    if (!chord) return measures[m].push(noteXml(piece, null, info));
-                    [...chord.values()].sort((a, b) => a.p - b.p).forEach((n, j) => measures[m].push(noteXml(piece, n, { ...info, chord: j > 0, tieIn: i > 0 && !part.drums, tieOut: i < pieces.length - 1 && !part.drums, short: n.short && pieces.length === 1 && j === 0 })))
-                })
+                pieces.forEach(([piece, m], i) => measures[m].push({ ...piece, chord: notes, tieIn: !!chord && i > 0 && !part.drums, tieOut: !!chord && i < pieces.length - 1 && !part.drums, short: short && pieces.length === 1 }))
             };
             times.forEach((from, i) => {
                 const chord = starts.get(from),
@@ -84,7 +84,16 @@
                 now = to
             });
             if (now < end) write(now, end, null);
-            const clef = part.drums ? '<sign>percussion</sign>' : average < 57 ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>',
+            return { ...part, measures, clef: part.drums ? 'drums' : average < 57 ? 'F' : 'G' }
+        };
+        return { ...score, flats: !!score.flats, bar, beat, bars, parts: parts.map(lay) }
+    };
+
+    SS.musicXml = score => {
+        const { title, tempo, beats, unit, parts, flats } = score.bars ? score : SS.scorePlan(score);
+        const partXml = (part, k) => {
+            const measures = part.measures.map(pieces => pieces.flatMap(piece => piece.chord ? piece.chord.map((n, j) => noteXml(piece, n, { part: { ...part, flats }, k, chord: j > 0, tieIn: piece.tieIn, tieOut: piece.tieOut, short: piece.short && j === 0 })) : [noteXml(piece, null, { part, k })]));
+            const clef = part.drums ? '<sign>percussion</sign>' : part.clef === 'F' ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>',
                 first = `<attributes><divisions>${DIVISIONS}</divisions><key><fifths>0</fifths></key><time><beats>${beats}</beats><beat-type>${unit}</beat-type></time><clef>${clef}</clef></attributes>` +
                 (k === 1 ? `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${tempo}</per-minute></metronome></direction-type><sound tempo="${tempo}"/></direction>` : '');
             return `<part id="P${k}">\n` + measures.map((notes, m) => `<measure number="${m + 1}">${m ? '' : first}${notes.join('')}</measure>`).join('\n') + '\n</part>'

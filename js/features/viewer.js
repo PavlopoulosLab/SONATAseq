@@ -74,7 +74,7 @@ function drawGrid(o, w) {
     left = Math.min(145, width * .27);
     const count = Math.max(1, Math.floor((width - left) / z));
     first = clamp(pos - Math.floor(count * .33), 0, Math.max(0, L - count));
-    const end = Math.min(L, first + count),
+    const end = viewEnd = Math.min(L, first + count),
         gapEvery = [5, 10, 50, 100].find(n => n * z > 40) ?? 100;
     o.strokeStyle = P.cursor;
     o.lineWidth = 1;

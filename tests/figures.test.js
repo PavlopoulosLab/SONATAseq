@@ -184,7 +184,7 @@ test('PNG and JPEG files are stamped with their resolution', () => {
 
 test('the studio draws all four figures from what is loaded', () => {
     const { run } = openStudio();
-    run("pick(0); setView('science')");
+    run("pick(0); setView('science'); $('mode').value = 'Direct'; $('mode').onchange(); 1");
     for (const kind of ['alignment', 'profile', 'spectrum', 'notes']) inside(run(`figure('${kind}')`));
     assert.ok(texts(run("figure('profile')")).includes('Reference GES score'));
     assert.equal(run("figure('notes').items.filter(i => i.part === 'note').length"), run('events().length'));

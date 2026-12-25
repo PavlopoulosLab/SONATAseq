@@ -11,21 +11,63 @@
 
 <p align="center"><i>Listen to the sounds of life hidden in sequences</i></p>
 
-<p align="center">Hear DNA, RNA and protein alignments. Arrange them as music, or listen to them as data.</p>
+<p align="center">A source of ideas for musicians. A working tool for biomedical scientists, including those with low vision or hearing loss.</p>
 
 SONATAseq is a web app that runs entirely in the browser. Each row of an alignment is a player and each column is a moment in time. Musicians get styles, a band mixer and a playable keyboard. Scientists get conservation, variants, periodicity and published property mappings beside the sound.
+
+## Run it on your computer
+
+You need a current browser and Python 3, which only serves the files. There is nothing to build or install. Tested in Chromium browsers only so far.
+
+**1. Get the files.** With Git:
+
+```bash
+git clone https://github.com/PavlopoulosLab/SONATAseq.git
+cd SONATAseq
+```
+
+Without Git: press the green **Code** button on GitHub, choose **Download ZIP**, unpack it and open a terminal in that folder. If the repository is private, both ways need a GitHub account that has been given access.
+
+**2. Start it.**
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+On Windows, type `py` in place of `python3`. The `--bind` part keeps the folder private to your computer. Without it, anyone on the same network can browse it.
+
+**3. Open <http://localhost:8000>** and press Play insulin.
+
+| Page | Address |
+| --- | --- |
+| Front page | <http://localhost:8000> |
+| Studio, with alpha globins loaded | <http://localhost:8000/studio.html?lib=0> |
+| Explorer, for screen reader, braille and keyboard | <http://localhost:8000/explore.html> |
+| Help | <http://localhost:8000/help.html> |
+
+**To stop,** press Ctrl+C in the terminal. **To update,** run `git pull` and reload the page.
+
+If something goes wrong:
+
+- **Address already in use:** another program has port 8000. Use another number, such as 8080, in the command and in the address.
+- **Blank page or missing parts:** open the `http://localhost` address, not the file itself. Opening `index.html` by double-click is not supported.
+- **No sound:** press Play once, since browsers wait for a click before they allow sound. Then check the volume in the app and on the computer.
+- **Old version after an update:** reload with Ctrl+Shift+R, or Cmd+Shift+R on a Mac.
+
+The bundled examples work without an internet connection. Fetching records and BLAST need one.
 
 ## Features
 
 **I am a musician**
 - Fifteen styles, a band mixer, rhythm and pattern editor, and frequency filters
 - Live score on a wavy five-line staff, and a three-octave keyboard that lights up
-- Tap tempo and live MIDI output
-- Stereo WAV and MIDI export
-- Sheet music as MusicXML, for MuseScore, Sibelius, Finale and Dorico
+- Tempo by number or by name, and live MIDI output
+- Stereo WAV, MIDI and spectrogram export
+- A full score on real staves that follows the music, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
+- A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
 
 **I am a BioMedical Scientist**
-- Opens with the direct mapping: all sequences sound together, every letter plays its own note, in its own column, with no band or effects
+- Opens arranged, like the musician view. In the Direct listening mode, all sequences sound together, every letter plays its own note, in its own column, with no band or effects
 - Consensus share, Shannon entropy, low complexity, sequence periodicity
 - Single nucleotide variants from VCF, CSV or TSV
 - Note mappings from molecular properties: water affinity and residue size for proteins, purines and pyrimidines or base pairing for DNA and RNA
@@ -33,17 +75,18 @@ SONATAseq is a web app that runs entirely in the browser. Each row of an alignme
 - Codon listening in one or all three reading frames, and nearest-neighbor helix stability
 - Two-sequence comparison: identity, difference list, one sequence per ear
 - An alignment viewer with nine protein and five nucleotide palettes (Clustal X, Zappo, Taylor, hydrophobicity, BLOSUM62, identity, color-blind safe), sequence logo, row sorting, motif search in PROSITE style and a full-window view
-- A folded map of the whole alignment along a Hilbert curve, with more folds for longer sequences and a ring at the current column
+- A folded map of the whole alignment along a Hilbert curve, with more folds for longer sequences, and with the start, the end, the visible part and the current column marked
 - One press to open NCBI BLAST with a chosen sequence filled in
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
-- Print-ready figures (alignment, column profile, periodicity, notes): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
+- Print-ready figures (alignment, column profile, periodicity, notes, spectrogram): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
 - CSV and FASTA export
 
 **Everywhere**
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
+- 26 real proteins, DNA and RNA records to start from, with links to their sources
+- The sound scores shown before anything plays, if you want them
 - A choice of 25 instruments for each sequence
 - Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, RNAcentral, Ensembl orthologs)
-- Share links that carry settings, never sequences
 - Share settings as a link or QR code. It carries settings and at most the number of a bundled example, never your sequences. Links made on `localhost` work only on that computer
 - Undo and redo, and sessions saved to one readable JSON file with every parameter
 - A panel that lists the parameters behind whatever is playing
@@ -61,19 +104,9 @@ SONATAseq is suitable for people with low vision or blindness, and for people wh
 
 It has not yet been tried by blind, low-vision or hard of hearing researchers, or checked with a screen reader or braille display. The Studio's alignment is a drawing that screen readers cannot read, so use the Explorer instead.
 
-## Run it locally
-
-There is no build step and there are no dependencies. Serve the folder with any static web server:
-
-```bash
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-Then open <http://localhost:8000>. The `--bind` part keeps the folder private to your computer. Without it, anyone on the same network can browse it.
-
 ## Deploy
 
-Copy the four HTML pages with `assets`, `css`, `js` and `samples` to any static host that serves HTTPS. Leave out `.git`, `tests`, `tools` and any local notes. All paths are relative, so a sub-directory works too. With GitHub Pages: *Settings → Pages → Deploy from a branch → `main` / root* (a private repository needs a paid GitHub plan for Pages).
+To put it online for others, copy the four HTML pages with `assets`, `css`, `js` and `samples` to any static host that serves HTTPS. Leave out `.git`, `tests`, `tools` and any local notes. All paths are relative, so a sub-directory works too. With GitHub Pages: *Settings → Pages → Deploy from a branch → `main` / root* (a private repository needs a paid GitHub plan for Pages, and the site itself is normally public even then).
 
 ### Security headers
 
@@ -132,11 +165,13 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 
 ## Data sources
 
-Protein records from [UniProtKB](https://www.uniprot.org/help/license) (CC BY 4.0), with globin examples aligned offline using FAMSA. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Ortholog pairs from Ensembl. Accessions are kept in the FASTA headers.
+Protein records from [UniProtKB](https://www.uniprot.org/help/license) (CC BY 4.0), with globin examples aligned offline using FAMSA. DNA and other RNA from NCBI Nucleotide. Short RNA from RNAcentral. Ortholog pairs from Ensembl. Accessions are kept in the FASTA headers.
 
 Palette rules: Clustal X as documented by Jalview, Taylor (1997), hydropathy from Kyte and Doolittle (1982), color-blind safe set by Okabe and Ito.
 
 Property values: BLOSUM62 (Henikoff and Henikoff 1992), residue volumes (Zamyatnin 1972, via IMGT), DNA stacking energies (SantaLucia 1998, unified set) and RNA stacking energies (Xia et al. 1998, from the Turner 2004 table of the Nearest Neighbor Database).
+
+Sound forecast: harmony uses the interval class index of Huron (1994); equal weights for key, harmony and melody are our choice.
 
 ## License
 

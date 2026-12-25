@@ -33,7 +33,7 @@ const PLAIN = {
     common: 100,
     bypass: true
 };
-// Each view keeps its own listening mode and effects. Science starts from the plain ones.
+// Each view keeps its own listening mode and effects. Both start arranged.
 let sounds = { music: null, science: null },
     musicMode = 'Arranged';
 
@@ -62,7 +62,7 @@ function setView(name, showPanel = true) {
     const changed = view !== name;
     if (changed) {
         sounds[view] = takeSound();
-        putSound(sounds[name] ?? { mode: 'Direct', ...PLAIN })
+        if (sounds[name]) putSound(sounds[name])
     }
     view = name;
     document.body.dataset.view = name;
@@ -102,16 +102,29 @@ document.addEventListener('themechange', () => {
     if (page === 8) lab()
 });
 
-// Loading an example or picking a style arranges a band. In Science that waits for the Music view.
+// Loading an example or picking a style arranges a band, for both views.
 const arrange = preset;
 preset = function(i) {
     arrange(i);
     musicMode = val('mode');
-    if (view === 'music') return;
-    sounds.music = { ...takeSound(), mode: musicMode };
-    if (musicMode !== 'Arranged') return;
-    putSound({ mode: 'Direct', ...PLAIN });
-    refresh()
+    arrangedSound = null;
+    if (view === 'science') sounds.music = { ...takeSound(), mode: musicMode }
+};
+
+// In Science, leaving Arranged also drops its rests, swing and timing variation, so that the data is heard as it is.
+// Coming back to Arranged brings them back.
+let arrangedSound = null,
+    modeBefore = 'Arranged';
+const chooseMode = $('mode').onchange;
+$('mode').onchange = () => {
+    const mode = val('mode');
+    if (view === 'science' && bioID() < 0 && mode !== modeBefore) {
+        if (modeBefore === 'Arranged') {
+            arrangedSound = { ...takeSound(), mode: 'Arranged' };
+            putSound(PLAIN)
+        } else if (mode === 'Arranged') putSound(arrangedSound ?? { ...presetValues($('style').selectedIndex), bypass: true, mode })
+    }
+    chooseMode()
 };
 const loadRowsIntoView = load;
 load = function(src, title) {
@@ -120,7 +133,7 @@ load = function(src, title) {
 };
 
 const MODE_NOTES = {
-    Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it.',
+    Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it. Choose Direct to hear the data itself.',
     Direct: 'Direct: all sequences sound together, each on the instrument you choose. Every letter plays its note from the Note map, in its own column. No band is added.',
     Consensus: 'Consensus: one note per column, for its most common letter.',
     Differences: 'Differences: only letters that differ from the reference row sound.',
@@ -134,6 +147,7 @@ const refreshSound = refresh;
 refresh = function() {
     if (view === 'music' && bioID() < 0) musicMode = val('mode');
     refreshSound();
+    modeBefore = val('mode');
     const altered = Object.keys(PLAIN).some(id => id === 'bypass' ? !$(id).checked : val(id) !== String(PLAIN[id]));
     $('soundNote').textContent = (MODE_NOTES[val('mode')] ?? explanations[bioID()]) + (altered ? ' Rest, timing, filter or echo settings are on and change what you hear.' : '')
 };

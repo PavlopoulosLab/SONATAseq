@@ -40,6 +40,30 @@
         return step
     };
 
+    // The cells that show columns `from` up to, not including, `to`: first step and the one after the last.
+    SS.hilbertSpan = (from, to, cells, length) => {
+        const start = Math.min(cells - 1, SS.hilbertStart(from, cells, length)),
+            end = to >= length ? cells : SS.hilbertStart(to, cells, length);
+        return [start, Math.max(start + 1, end)]
+    };
+    // The border of a stretch of the curve, as cell edges [[x, y], [x, y]].
+    SS.hilbertOutline = (start, end, folds) => {
+        const inside = (x, y) => {
+                if (x < 0 || y < 0 || x >= 2 ** folds || y >= 2 ** folds) return false;
+                const step = SS.hilbertStep(x, y, folds);
+                return step >= start && step < end
+            },
+            edges = [];
+        for (let step = start; step < end; step++) {
+            const [x, y] = SS.hilbertCell(step, folds);
+            if (!inside(x, y - 1)) edges.push([[x, y], [x + 1, y]]);
+            if (!inside(x, y + 1)) edges.push([[x, y + 1], [x + 1, y + 1]]);
+            if (!inside(x - 1, y)) edges.push([[x, y], [x, y + 1]]);
+            if (!inside(x + 1, y)) edges.push([[x + 1, y], [x + 1, y + 1]])
+        }
+        return edges
+    };
+
     // The alignment is stretched over the whole curve: which column a cell starts with, and where a column starts.
     SS.hilbertColumn = (step, cells, length) => Math.min(length - 1, Math.floor(step * length / cells));
     SS.hilbertStart = (column, cells, length) => cells < length ? Math.min(cells - 1, Math.floor((column + 1) * cells / length - 1e-9)) : Math.ceil(column * cells / length)

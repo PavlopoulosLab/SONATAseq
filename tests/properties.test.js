@@ -9,7 +9,7 @@ const TRANSITIONS = ['AG', 'CT'],
     TRANSVERSIONS = ['AC', 'AT', 'GC', 'GT'];
 const loaded = (fasta, type) => {
     const studio = openStudio();
-    studio.run(`(setView('science'), $('type').value = '${type}', load(${JSON.stringify(fasta)}, 'x'), 1)`);
+    studio.run(`(setView('science'), $('mode').value = 'Direct', $('mode').onchange(), $('type').value = '${type}', load(${JSON.stringify(fasta)}, 'x'), 1)`);
     return studio
 };
 const choose = (studio, id, value) => {

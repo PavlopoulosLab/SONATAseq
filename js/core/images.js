@@ -12,6 +12,51 @@
         return ~crc >>> 0
     }
 
+    // A picture of palette numbers as a PNG address. Kept uncompressed, so it needs no library.
+    SS.pngUrl = ({ cols, rows, palette, pixels }) => {
+        const wide = cols + 1,
+            size = wide * rows,
+            blocks = Math.ceil(size / 65535),
+            data = new Uint8Array(2 + size + 5 * blocks + 4),
+            view = new DataView(data.buffer);
+        data.set([0x78, 1]);
+        let a = 1,
+            b = 0,
+            at = 2;
+        for (let i = 0; i < size; i++) {
+            if (i % 65535 === 0) {
+                const length = Math.min(65535, size - i);
+                data[at] = size - i <= 65535 ? 1 : 0;
+                view.setUint16(at + 1, length, true);
+                view.setUint16(at + 3, 65535 - length, true);
+                at += 5
+            }
+            // Every line starts with its filter number, 0.
+            const v = i % wide ? pixels[(i / wide | 0) * cols + i % wide - 1] : 0;
+            data[at++] = v;
+            a = (a + v) % 65521;
+            b = (b + a) % 65521
+        }
+        view.setUint32(at, (b << 16 | a) >>> 0);
+        const chunk = (name, body) => {
+                const out = new Uint8Array(12 + body.length),
+                    v = new DataView(out.buffer);
+                v.setUint32(0, body.length);
+                out.set(Array.from(name, x => x.charCodeAt(0)), 4);
+                out.set(body, 8);
+                v.setUint32(8 + body.length, crc32(out.subarray(4, 8 + body.length)));
+                return out
+            },
+            head = new Uint8Array(13);
+        new DataView(head.buffer).setUint32(0, cols);
+        new DataView(head.buffer).setUint32(4, rows);
+        head.set([8, 3], 8);
+        let text = '';
+        for (const part of [Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10), chunk('IHDR', head), chunk('PLTE', Uint8Array.from(palette.flatMap(h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16))))), chunk('IDAT', data), chunk('IEND', new Uint8Array(0))])
+            for (let i = 0; i < part.length; i += 8192) text += String.fromCharCode(...part.subarray(i, i + 8192));
+        return 'data:image/png;base64,' + btoa(text)
+    };
+
     // Adds a pHYs chunk after the 33 bytes of signature and header. PNG counts whole dots
     // per metre; rounding up keeps 300 dpi from being read back as 299.999.
     SS.setPngDpi = (png, dpi) => {

@@ -145,7 +145,7 @@ test('settings listed as unused in a mode really do not change what plays', () =
 test('playing shows the parameters in use, and later changes show there too', async () => {
     const studio = openStudio();
     assert.equal(studio.$('used').hidden, true);
-    studio.run("(pick(0), setView('science'), showUsed(), 1)");
+    studio.run("(pick(0), setView('science'), $('mode').value = 'Direct', $('mode').onchange(), showUsed(), 1)");
     assert.equal(studio.$('used').hidden, false);
     const text = studio.$('usedBody').textContent;
     for (const word of ['Alpha globins', 'Direct', 'Steel pan', 'Speed', 'Notes']) assert.ok(text.includes(word), word);

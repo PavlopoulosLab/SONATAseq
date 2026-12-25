@@ -17,6 +17,11 @@ function openSampleLink() {
     const pair = q.get('pair');
     if (pair && Object.hasOwn(ensCache, pair)) openPair(ensCache[pair], pair.includes('DNA') ? 1 : pair.includes('RNA') ? 2 : 0, pair);
     if (q.get('view') === 'science') setView('science');
+    const mode = q.get('mode');
+    if (mode && Array.from($('mode').options).some(o => o.value === mode)) {
+        $('mode').value = mode;
+        $('mode').onchange()
+    }
     if ((i = index('method', bioModes)) !== null) chooseBio(i);
     if ((i = index('tab', pages)) !== null) tab(i)
 }
