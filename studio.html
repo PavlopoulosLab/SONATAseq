@@ -125,6 +125,8 @@
 <section class="card" id="listenSetup">
   <div class="row compact"><label class="music-only">Style <select id="style"></select></label><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><button id="recommend" class="music-only">Suggest a mix</button><button id="instruments">Choose instruments</button><span class="push hint" id="length"></span></div>
   <p id="desc"></p>
+<div class="row compact" id="findRow"><button id="findNotes" class="primary" aria-describedby="findHint">Find the best notes</button><span class="hint" id="findHint"></span></div>
+  <div id="schemes"></div>
 <details id="forecastBox">
   <summary><h3>Sound forecast</h3> <span id="forecastLine"></span></summary>
   <p>Calculated from the notes, before you press Play. 0 is what random notes score, 100 is as smooth as it gets.</p>
@@ -178,6 +180,7 @@
 <script src="js/core/musicxml.js"></script>
 <script src="js/core/engrave.js"></script>
 <script src="js/core/forecast.js"></script>
+<script src="js/core/mapsearch.js"></script>
 <script src="js/core/sources.js"></script>
 <script src="js/core/groups.js"></script>
 <script src="js/core/uncertain.js"></script>
@@ -234,6 +237,7 @@
 <script src="js/features/glide.js"></script>
 <script src="js/features/lessons.js"></script>
 <script src="js/features/rows.js"></script>
+<script src="js/features/schemes.js"></script>
 <script src="js/features/tree.js"></script>
 <script src="js/features/map.js"></script>
 <script src="js/features/structure3d.js"></script>

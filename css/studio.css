@@ -367,6 +367,18 @@ body:has(#manual[open]) { overflow: hidden; }
 #map .row::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; width: var(--high); background: var(--letter); }
 #map .row button { background: var(--letter); color: #04121f; border-color: transparent; font-weight: 700; min-width: 40px; }
 
+/* The search for the best notes. */
+#findRow { margin-top: 16px; }
+#schemes table { margin-top: 10px; }
+#schemes:not(:empty) { overflow-x: auto; }
+#schemes td:last-child { white-space: nowrap; text-align: right; }
+@media (max-width: 640px) {
+    /* Room for the name, the score and the button. */
+    #schemes :is(th, td):nth-child(n+3):not(:last-child) { display: none; }
+    #schemes table { display: table; min-width: 0; width: 100%; }
+    #schemes td { white-space: normal !important; }
+    #schemes button { white-space: nowrap; padding-inline: 10px; }
+}
 /* The sound forecast: one line, which opens to the full account. */
 #forecastBox { margin: 14px 0 0; padding: 4px 16px; border: 0; border-radius: 11px; background: var(--accent-soft); }
 #forecastBox > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 0; }

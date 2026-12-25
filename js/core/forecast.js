@@ -18,7 +18,8 @@
     };
     // What notes picked blindly from two octaves of the piano get, on average. Levels count up from chance.
     const CHANCE = { inKey: .629, harmony: Array.from({ length: 12 }, (_, d) => SS.consonance(0, d)).reduce((s, x) => s + x) / 12, melody: .531 },
-        level = (name, x, best = 1) => x === null ? null : clamp((x - CHANCE[name]) / (best - CHANCE[name]));
+        above = (name, x, best = 1) => x === null ? null : Math.min(1, (x - CHANCE[name]) / (best - CHANCE[name])),
+        level = (...args) => { const x = above(...args); return x === null ? null : clamp(x) };
 
     // Notes: { at, l, p, v, part, band, letter }. `band` marks accompaniment, which is not judged on its own.
     SS.forecast = (notes, limit = 4000) => {
@@ -81,9 +82,12 @@
         const harmony = shared ? smooth / shared : null,
             melody = moves ? small / moves : null,
             levels = { inKey: level('inKey', inKey), harmony: level('harmony', harmony, MAJOR_CHORD), melody: level('melody', melody) },
-            shares = Object.values(levels).filter(x => x !== null);
+            shares = Object.values(levels).filter(x => x !== null),
+            // The same mean without a floor. It still tells two poor sounds apart, which a search needs to find its way.
+            slopes = [above('inKey', inKey), above('harmony', harmony, MAJOR_CHORD), above('melody', melody)].filter(x => x !== null);
         return {
             score: Math.round(sum(shares, x => x) / shares.length * 100),
+            slope: sum(slopes, x => x) / slopes.length,
             levels, inKey, harmony, melody, key,
             clash: shared ? clashes / shared : null,
             same: moves ? same / moves : null,

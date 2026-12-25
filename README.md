@@ -67,6 +67,7 @@ The bundled examples work without an internet connection. Fetching records and B
 - Stereo WAV, separate tracks in one ZIP, MIDI, spectrogram and video export
 - A full score on real staves that follows the music, on a dark or a light page, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
 - A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
+- Find the best notes: tries thousands of note mappings, uses the one with the highest forecast and recommends several others, for proteins also a balance between smooth sound and similar amino acids staying close
 
 **I am a BioMedical Scientist**
 - Opens arranged, like the musician view. In the Direct listening mode, all sequences sound together, every letter plays its own note, in its own column, with no band or effects
