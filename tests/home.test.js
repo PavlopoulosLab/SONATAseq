@@ -34,7 +34,7 @@ test('the theme is dark until the visitor picks light, and the pick is kept', ()
 });
 
 test('every page is dark before any script runs', () => {
-    for (const page of ['index.html', 'studio.html', 'help.html']) assert.match(read(page), /<html lang="en" data-theme="dark">/)
+    for (const page of ['index.html', 'studio.html', 'explore.html', 'help.html']) assert.match(read(page), /<html lang="en" data-theme="dark">/)
 });
 
 test("a phone's browser bar takes the page background of each theme", () => {

@@ -1,4 +1,4 @@
-// Opens the real studio.html in a fresh context and returns a way to run code in it.
+// Opens the real studio.html, or another page, in a fresh context and returns a way to run code in it.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { Page, Option, Storage } from './dom.js';
@@ -6,17 +6,19 @@ import { Page, Option, Storage } from './dom.js';
 const root = new URL('../../', import.meta.url);
 export const read = path => readFileSync(new URL(path, root), 'utf8');
 
-export function openStudio({ url = '', sessionStorage = new Storage(), localStorage = new Storage(), navigation = 'navigate' } = {}) {
-    const document = new Page(read('studio.html')),
+export function openStudio({ file = 'studio.html', confirm = () => true, url = '', sessionStorage = new Storage(), localStorage = new Storage(), navigation = 'navigate' } = {}) {
+    const document = new Page(read(file)),
         [, search, hash] = /^(\?[^#]*)?(#.*)?$/.exec(url).map(x => x ?? ''),
         listeners = {},
         downloads = [];
     const page = {
         document, sessionStorage, localStorage, Option, console, URLSearchParams, TextEncoder, TextDecoder,
         btoa, atob, AbortSignal, structuredClone,
-        location: { search, hash, origin: 'http://localhost', pathname: '/studio.html' },
+        location: { search, hash, origin: 'http://localhost', pathname: '/' + file },
         performance: { now: () => performance.now(), getEntriesByType: () => [{ type: navigation }] },
         navigator: {},
+        history: { replaceState() {} },
+        confirm,
         NodeFilter: { SHOW_TEXT: 4 },
         CustomEvent: class { constructor(type) { this.type = type } },
         Image: class {},

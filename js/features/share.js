@@ -1,6 +1,6 @@
 'use strict';
 // Share links carry settings and the id of a bundled example, never sequences, names or variants.
-const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'space', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'stretch', 'bioSpeed', 'mapBy', 'bright', 'charge', 'frame'];
+const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'space', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'stretch', 'bioSpeed', 'mapBy', 'bright', 'charge', 'frame', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'folds'];
 const PATTERNS = {
     stops: /^[0-9, -]{0,200}$/,
     custom: /^[x!.]{0,64}$/i
@@ -79,7 +79,36 @@ function applyMix(mix) {
     })
 }
 
+const read = id => $(id).type === 'checkbox' ? $(id).checked : val(id);
+// What the page starts with, before any style or visitor has changed it.
+const FRESH = Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, read(id)]));
+const styleSettings = i => Object.fromEntries(Object.entries({ ...FRESH, ...presetValues(i) }).filter(([id]) => SHARED.includes(id)));
+
+// Short links say only what differs from the style they name, so their QR codes stay easy to scan.
+function shrink(state) {
+    const i = Math.max(0, styles.findIndex(x => x[0] === state.style)),
+        usual = styleSettings(i),
+        { mix, map: notes, r, s, tab: at, ...rest } = state,
+        c = Object.fromEntries(Object.entries(state.c).filter(([id, value]) => String(value) !== String(usual[id]))),
+        same = (a, b) => JSON.stringify(a) === JSON.stringify(b),
+        seats = rows.map((_, j) => Object.values(seat(i, j))),
+        plain = notesFor(SS.NOTE_ORDERS[kind][state.c.mapBy], Object.keys(counts).sort());
+    return {
+        ...rest, v: 2, c,
+        ...s ? { s } : {},
+        ...at ? { tab: at } : {},
+        ...same(mix, seats) ? {} : { mix },
+        ...same(notes, plain) ? {} : { map: notes },
+        ...r[0] === 0 && r[1] === L - 1 ? {} : { r }
+    }
+}
+
 function applyState(state) {
+    if (state?.v === 2 && state.c && typeof state.c === 'object') {
+        const i = styles.findIndex(x => x[0] === state.style);
+        if (i < 0) return false;
+        state = { tab: 0, ...state, v: 1, c: { ...styleSettings(i), ...state.c } }
+    }
     if (state?.v !== 1 || !state.c) return false;
     setView(state.view === 'science' ? 'science' : 'music', false);
     const s = state.s;
@@ -110,17 +139,53 @@ function applyState(state) {
     mixer();
     refresh();
     setView(view);
-    if (within(state.tab, pages)) tab(state.tab);
+    // A panel of the other view would switch the view.
+    if (VIEW_TABS[view].includes(state.tab)) tab(state.tab);
     return true
 }
 
-$('share').onclick = async () => {
-    const url = location.origin + location.pathname + '#s=' + SS.encodeSettings(collectState()),
-        note = source ? 'Link copied. It reopens this example with your settings.' : 'Link copied. It carries your settings only, not your sequences.';
+// Another page on the same site would keep its own address, so the link is built from this one.
+const shareLink = () => location.origin + location.pathname + '#s=' + SS.encodeSettings(shrink(collectState()));
+const QUIET = 4;
+
+// Dark on white with a clear margin in either theme, as scanners expect.
+function drawCode(canvas, code, scale) {
+    const size = (code.length + 2 * QUIET) * scale;
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext('2d');
+    rect(g, '#ffffff', 0, 0, size, size);
+    code.forEach((row, y) => row.forEach((dark, x) => {
+        if (dark) rect(g, '#000000', (x + QUIET) * scale, (y + QUIET) * scale, scale, scale)
+    }))
+}
+
+$('share').onclick = () => {
+    const url = shareLink(),
+        code = SS.qr(url),
+        // Beyond this a phone camera struggles with the code on a screen.
+        readable = code && code.length <= 101;
+    $('shareLink').value = url;
+    $('shareCarries').textContent = source ? 'Anyone who opens this link gets this example with your settings.' : 'This link carries your settings only. Your sequences stay here, so the other person needs to load them. To pass on everything, use Save session.';
+    $('shareLocal').hidden = /^https:/.test(location.origin) && !/\/\/(localhost|127\.)/.test(location.origin);
+    $('qrBox').hidden = !readable;
+    $('qrLong').hidden = !!readable;
+    if (readable) drawCode($('qr'), code, 8);
+    $('shareSend').hidden = !navigator.share;
+    $('shareDone').textContent = '';
+    $('shareBox').showModal()
+};
+$('shareCopy').onclick = async () => {
     try {
-        await navigator.clipboard.writeText(url);
-        tell(note)
+        await navigator.clipboard.writeText(val('shareLink'));
+        $('shareDone').textContent = 'Link copied.'
     } catch {
-        prompt('Copy this link', url)
+        $('shareLink').select();
+        $('shareDone').textContent = 'Press Ctrl C or Cmd C to copy the selected link.'
     }
 };
+$('shareSend').onclick = () => navigator.share({ title: 'SONATAseq', url: val('shareLink') }).catch(() => {});
+$('qrSave').onclick = () => $('qr').toBlob(async blob => {
+    SS.download('sonataseq-link-code.png', await blob.arrayBuffer(), 'image/png');
+    $('shareDone').textContent = 'Code saved as a PNG image.'
+});
+$('shareClose').onclick = () => $('shareBox').close();

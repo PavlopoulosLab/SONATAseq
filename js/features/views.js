@@ -39,7 +39,11 @@ let sounds = { music: null, science: null },
 
 function putControl(e, value) {
     if (e.type === 'checkbox') e.checked = !!value;
-    else if (e.tagName !== 'SELECT' || Array.from(e.options).some(o => o.value === value)) e.value = value
+    else if (e.tagName === 'SELECT') {
+        if (Array.from(e.options).some(o => o.value === value)) e.value = value
+    } else if (e.type === 'number') {
+        if (value !== '' && Number.isFinite(+value)) e.value = clamp(+value, e.min === '' ? -1e9 : +e.min, e.max === '' ? 1e9 : +e.max)
+    } else e.value = value
 }
 
 function putSound(sound) {

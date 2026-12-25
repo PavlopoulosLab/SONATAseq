@@ -17,7 +17,7 @@ function timing() {
         d
     }
 }
-const test = (c, t) => t === 'Variable' ? c.variable : t === 'Conserved' ? c.conserved : t === 'SNV' ? c.v.length : t === 'Low complexity' ? c.low : t === 'Gaps' || t === 'With gaps' ? c.n < rows.length : true;
+const test = (c, t) => t === 'Variable' ? c.variable : t === 'Conserved' ? c.conserved : t === 'SNV' ? c.v.length : t === 'Motif' ? c.motif : t === 'Low complexity' ? c.low : t === 'Gaps' || t === 'With gaps' ? c.n < rows.length : true;
 
 // Listening modes that read bases together, so they need DNA or RNA.
 const BASE_MODES = ['Codons', 'Helix stability'];
@@ -188,7 +188,7 @@ function prepare() {
     $('patternHint').textContent = ticks + ' columns per bar · ' + (dt * 1000).toFixed(0) + ' ms per column before swing. Column durations fit the chosen meter.';
     $('pattern').innerHTML = Array.from({
         length: Math.min(ticks, 32)
-    }, (_, i) => '<button onclick="toggleBeat(' + i + ')" class="' + (pattern[i % pattern.length] === '.' ? '' : 'sel') + '">' + (i + 1) + ' ' + pattern[i % pattern.length] + '</button>').join('');
+    }, (_, i) => '<button ' + act('beat', i) + ' class="' + (pattern[i % pattern.length] === '.' ? '' : 'sel') + '">' + (i + 1) + ' ' + pattern[i % pattern.length] + '</button>').join('');
     $('musicHelp').textContent = mode === 'Arranged' ? 'Chord order · ' + [...prog].map(z => {
         let y = +z - 1;
         return names[degree(y) % 12] + (degree(y + 2) - degree(y) === 3 ? 'm' : '')

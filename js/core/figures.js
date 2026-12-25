@@ -26,7 +26,7 @@
     }
 
     // Other letters get the hue the studio uses on screen: hsl(code * 47, 59%, 74%).
-    function letterColour(x) {
+    const letterColour = SS.letterColor = x => {
         if (LETTERS[x]) return LETTERS[x];
         const hue = x.charCodeAt(0) * 47 % 360,
             part = n => {
@@ -34,7 +34,7 @@
                 return Math.round(255 * (.74 - .59 * .26 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0')
             };
         return '#' + part(0) + part(8) + part(4)
-    }
+    };
 
     function canvas(title) {
         const items = [];
@@ -64,7 +64,8 @@
         return [...new Set([first, ...ticks(first, last, 7).filter(t => Number.isInteger(t) && t - first > space && last - t > space), last])]
     }
 
-    SS.alignmentFigure = ({ rows, reference, from, to, cols }) => {
+    // `color` gives a letter's color in a column, or null for none. Without it each letter has its own.
+    SS.alignmentFigure = ({ rows, reference, from, to, cols, palette, color = letterColour }) => {
         const PER_LINE = 60,
             NAMES = 104,
             TOTALS = 34,
@@ -92,8 +93,15 @@
                 const at = top + j * rowHeight,
                     piece = r.seq.slice(start, end + 1);
                 c.text(shorten(r.name, 9, NAMES - 8), 0, at + 9.5, { fill: INK, bold: j === reference });
-                Array.from(piece).forEach((x, k) => c.rect(left(start + k) + .3, at, cell - .6, rowHeight - 1.5, isGap(x) ? GAP : letterColour(x)));
-                c.items.push({ letters: piece, xs: Array.from(piece, (_, k) => left(start + k) + cell / 2), y: at + 9, size: 8.5, fill: INK });
+                const inks = new Map();
+                Array.from(piece).forEach((x, k) => {
+                    const fill = isGap(x) ? GAP : color(x, start + k),
+                        ink = palette && fill && SS.inkOn(fill) === '#ffffff' ? '#ffffff' : INK;
+                    if (fill) c.rect(left(start + k) + .3, at, cell - .6, rowHeight - 1.5, fill);
+                    if (!inks.has(ink)) inks.set(ink, []);
+                    inks.get(ink).push(k)
+                });
+                for (const [fill, list] of inks) c.items.push({ letters: list.map(k => piece[k]).join(''), xs: list.map(k => left(start + k) + cell / 2), y: at + 9, size: 8.5, fill });
                 Array.from(piece).forEach((x, k) => {
                     const ref = rows[reference].seq[start + k];
                     if (!isGap(x) && !isGap(ref) && x !== ref) c.rect(left(start + k) + 1, at + rowHeight - 3, cell - 2, 1.3, INK, { part: 'difference', column: start + k })
@@ -116,6 +124,7 @@
             c.text(label, x + 13, y + 12.5, { size: 8 });
             x += SS.textWidth(label, 8) + 30
         }
+        if (palette) c.text('Colors: ' + palette, x, y + 12.5, { size: 8 });
         return c.page(y + 20)
     };
 

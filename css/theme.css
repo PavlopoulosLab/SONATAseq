@@ -93,6 +93,8 @@ button.primary, .btn.primary { background: var(--accent); border-color: var(--ac
 input[type=range] { padding: 0; background: none; border: 0; accent-color: var(--accent); }
 input[type=checkbox] { accent-color: var(--accent); }
 
+.skip { position: absolute; left: 12px; top: -80px; z-index: 50; background: var(--accent); color: var(--accent-ink); padding: 12px 18px; border-radius: 8px; font-weight: 700; }
+.skip:focus { top: 12px; }
 .logo { display: inline-flex; }
 .logo img { display: block; width: 100%; height: auto; }
 :root[data-theme="dark"] .only-light, :root:not([data-theme="dark"]) .only-dark { display: none; }

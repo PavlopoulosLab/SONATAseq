@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#081222">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rnacentral.org https://rest.ensembl.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rnacentral.org https://rest.ensembl.org; object-src 'none'; base-uri 'none'; form-action https://blast.ncbi.nlm.nih.gov">
+<meta name="referrer" content="no-referrer">
 <meta name="description" content="Play DNA, RNA and protein alignments as music, and analyse them, in your browser.">
 <title>Studio · SONATAseq</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -14,12 +15,14 @@
 <script src="js/theme.js"></script>
 </head>
 <body data-view="music">
+<a class="skip" href="explore.html?from=studio">Using a screen reader? Open the Explorer</a>
 <header class="topbar">
   <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span><h1>SONATAseq</h1></a>
   <div class="views" role="group" aria-label="Studio view">
-    <button data-view-button="music" aria-pressed="true">Music</button>
-    <button data-view-button="science" aria-pressed="false">Science</button>
+    <button data-view-button="music" aria-pressed="true">I am a musician</button>
+    <button data-view-button="science" aria-pressed="false">I am a BioMedical Scientist</button>
   </div>
+  <a id="explorerLink" href="explore.html?from=studio" title="Explore this alignment by keyboard, screen reader and sound">Explorer</a>
   <div class="tools">
     <button id="undo" class="icon" aria-label="Undo" aria-keyshortcuts="Meta+Z Control+Z" title="Undo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h8.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
     <button id="redo" class="icon" aria-label="Redo" aria-keyshortcuts="Meta+Shift+Z Control+Y" title="Redo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 4 4 4-4 4m4-4H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
@@ -68,28 +71,39 @@
   <div class="row compact"><h2>Listen</h2><label class="music-only">Style <select id="style"></select></label><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><button id="recommend" class="music-only">Suggest a mix</button><button id="instruments">Choose instruments</button><span class="push hint" id="length"></span></div>
   <p id="desc"></p>
 <div id="stage" role="group" aria-label="Live score and keyboard">
-  <div class="row compact"><h3>Live score</h3><button id="tap" title="Tap the beat">Tap tempo</button><span class="mono" id="bpm"></span><button class="push" id="midiConnect">Connect MIDI</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
+  <details id="scoreBox" open><summary><h3>Live score</h3></summary>
+  <div class="row compact"><button id="sheet" title="Saves MusicXML for MuseScore, Sibelius, Finale and Dorico">Save as sheet music</button><button id="tap" title="Tap the beat">Tap tempo</button><span class="mono" id="bpm"></span><button class="push" id="midiConnect">Connect MIDI</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
   <p id="midiStatus" role="status"></p>
   <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
+  <p>These are the notes you hear, on a treble staff. The line after each note shows how long it lasts. Notes far above or below are drawn in a nearer octave. Save as sheet music writes the full score, with bars, rests and true octaves.</p>
+  </details>
+  <details id="pianoBox" open><summary><h3>Piano</h3></summary>
   <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>
   <p><span class="mouse-only">Click the keys or type A W S E D F T G Y H U J K.</span><span class="touch-only">Tap the keys. Swipe them sideways for lower and higher notes.</span> Keys light up as the sequence plays.</p>
+  </details>
 </div>
 </section>
 <section id="aligncard" class="card">
-  <div class="row compact"><h2>Alignment</h2><span id="alphabet" class="badge"></span><label class="push">Jump to <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button><label>Zoom <select id="zoom"><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label></div>
+  <div class="row compact"><h2>Alignment</h2><a id="toExplorer" href="explore.html?from=studio" title="Explore this alignment by keyboard, screen reader and sound">Open in Explorer</a><span id="alphabet" class="badge"></span><label class="push">Jump to <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><button id="enlarge" aria-pressed="false">Enlarge</button><button id="blast">BLAST at NCBI</button></div>
   <p><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy <span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV. An underline marks a difference from the reference.</p>
   <canvas id="overview" height="53"></canvas>
-  <div id="gridBox"><canvas id="grid"></canvas></div>
-  <div id="info"></div>
+  <p id="place"></p>
+  <div class="row compact" id="viewerTools"><label>Colors <select id="palette"></select></label><label>Show <select id="letters"><option>All letters</option><option>Only differences</option></select></label><label>Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option></select></label><label><input id="logo" type="checkbox"> Sequence logo</label><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button><span id="motifInfo" class="hint" role="status"></span></div>
+  <p id="paletteKey"></p>
+  <div id="gridBox"><canvas id="gridHead"></canvas><canvas id="grid"></canvas></div>
+  <div id="info"></div><div id="cellInfo"></div>
   <div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button><span class="hint mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="hint touch-only">Tap to seek. Swipe to move along. Type From and To for a range.</span></div>
+  <details id="mapBox"><summary>Folded map (Hilbert curve)</summary><div id="mapLayout"><canvas id="map2" role="img" aria-label="The alignment folded into a square"></canvas><div><p>The whole alignment, folded into a square from the top left. Neighboring columns stay close together, so a region shows as a patch. The ring marks the current column. Click to go there.</p><label>Color by <select id="mapColor"><option>Conservation</option><option>Reference letters</option><option>Gaps</option></select></label><label>Folds <select id="folds"><option>Automatic</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><p id="mapInfo"></p></div></div></details>
 </section>
 <nav id="tabs" aria-label="Studio panels"></nav>
 <div id="panes"></div>
 <footer>SONATAseq: Sonification Of Nucleotide and Amino acid sequences Through Alignments. Audio and analysis run in your browser. <a href="help.html">Help</a> · <a href="help.html#privacy">Privacy</a> · <a href="index.html#licence">MIT License</a></footer>
 </main>
-<div id="bar"><details id="used" open hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedBody"></div></details><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
+<div id="bar"><details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="notice" role="status"></div>
 <div id="dropZone" hidden>Drop an alignment, VCF, CSV or session file</div>
+<dialog id="shareBox" aria-labelledby="shareTitle"><h2 id="shareTitle">Share these settings</h2><p id="shareCarries"></p><p id="shareLocal" class="warn">This address works only on this computer. Once the site is on a public server, links made there open for everyone.</p><label for="shareLink">Link</label><div class="row"><input id="shareLink" type="text" readonly><button class="primary" id="shareCopy">Copy link</button><button id="shareSend">Send</button></div><div id="qrBox"><canvas id="qr" role="img" aria-label="QR code of the link above"></canvas><div><p>Point a phone camera at the code to open the link.</p><button id="qrSave">Save code as PNG</button></div></div><p id="qrLong">With this many changes the link is too long for a code that phones can read. Use the link itself.</p><p id="shareDone" role="status"></p><div class="row"><button id="shareClose">Close</button></div></dialog>
+<dialog id="blastBox" aria-labelledby="blastTitle"><h2 id="blastTitle">Search with NCBI BLAST</h2><p>This opens NCBI's BLAST page in a new tab with the sequence filled in. The letters you choose here are sent to NCBI. Its name and the rest of the alignment stay in your browser. Nothing is searched until you press BLAST there.</p><div class="fields"><label>Sequence<select id="blastRow"></select></label><label>Part<select id="blastPart"><option>Whole sequence</option><option>Selected range</option></select></label><label>Search in<select id="blastProgram"></select></label></div><p id="blastInfo" role="status"></p><div class="row"><button class="primary" id="blastGo">Send to NCBI</button><button id="blastClose">Cancel</button></div></dialog>
 <dialog id="manual" aria-labelledby="manualTitle"><div id="manualTop"><h2 id="manualTitle">Studio help</h2><button id="manualMenu">Topics</button><input id="manualSearch" type="search" aria-label="Search help" placeholder="Search topics, controls or examples" autocomplete="off"><button id="manualClose" aria-label="Close help">Close ×</button></div><div id="manualBody"><div id="manualNav" role="navigation" aria-label="Help topics"></div><article tabindex="-1" id="manualArticle"></article></div><div id="manualBottom"><button id="manualPrev">Previous</button><span id="manualPlace"></span><button id="manualNext">Next</button><button class="primary" id="manualGo"></button></div></dialog>
 <script src="js/core/share.js"></script>
 <script src="js/core/tap.js"></script>
@@ -100,6 +114,13 @@
 <script src="js/core/images.js"></script>
 <script src="js/core/midiout.js"></script>
 <script src="js/core/properties.js"></script>
+<script src="js/core/alignment.js"></script>
+<script src="js/core/viewer.js"></script>
+<script src="js/core/hilbert.js"></script>
+<script src="js/core/qr.js"></script>
+<script src="js/core/musicxml.js"></script>
+<script src="js/core/csv.js"></script>
+<script src="js/core/download.js"></script>
 <script src="js/studio/base.js"></script>
 <script src="js/studio/model.js"></script>
 <script src="js/studio/music.js"></script>
@@ -127,6 +148,10 @@
 <script src="js/features/autosave.js"></script>
 <script src="js/features/undo.js"></script>
 <script src="js/studio/manual.js"></script>
+<script src="js/features/sheet.js"></script>
+<script src="js/features/viewer.js"></script>
+<script src="js/features/map.js"></script>
+<script src="js/features/blast.js"></script>
 <script src="js/features/boot.js"></script>
 </body>
 </html>

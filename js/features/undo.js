@@ -2,7 +2,7 @@
 // Undo and redo for everything that shapes the sound or the analysis.
 const UNDO_LIMIT = 100,
     // Where the visitor is looking or listening, rather than what they made.
-    NOT_UNDONE = ['volume', 'loop', 'zoom', 'jump', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'trialSeed', 'bioRef'];
+    NOT_UNDONE = ['volume', 'loop', 'zoom', 'jump', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'folds', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'trialSeed', 'bioRef'];
 let past = [],
     future = [],
     present = null,

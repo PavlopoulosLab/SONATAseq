@@ -123,6 +123,6 @@ test('an older project file without a view opens with its recorded sound', async
 test('every panel card with a help topic has its Help button', () => {
     const { run } = openStudio(),
         labels = run("document.querySelectorAll('.helpTopic').map(b => b.getAttribute('aria-label'))");
-    for (const title of ['Drop files, share settings, compare rows', 'Save a figure', 'Music view, keyboard and MIDI', 'Exports and reproducibility'])
+    for (const title of ['Drop files, share settings, compare rows', 'Save a figure', 'Musician view, keyboard and MIDI', 'Exports and reproducibility'])
         assert.ok(labels.includes('Help for ' + title), title)
 });

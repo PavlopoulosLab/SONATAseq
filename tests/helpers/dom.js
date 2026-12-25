@@ -12,6 +12,7 @@ const blank = () => new Proxy(function() {}, {
 });
 
 class Node {
+    static focused = null;
     constructor(tag, attrs = {}) {
         this.tagName = tag.toUpperCase();
         this.attrs = attrs;
@@ -122,13 +123,20 @@ class Node {
         (this.listeners[event.type] ?? []).forEach(f => f(event));
         return true
     }
-    click() { return this.onclick?.({ target: this }) }
+    // The page's own listeners hear a click after the button does.
+    click() {
+        const event = { type: 'click', target: this },
+            result = this.onclick?.(event);
+        this.top().dispatchEvent(event);
+        return result
+    }
+    top() { return this.parentElement ? this.parentElement.top() : this }
     getContext() { return blank() }
     getBoundingClientRect() { return { left: 0, top: 0, width: 800, height: 100 } }
     showModal() { this.open = true }
     close() { this.open = false; this.onclose?.() }
-    closest() { return null }
-    focus() {}
+    closest(selector) { return matches(this, [selector], null) ? this : this.parentElement?.closest(selector) ?? null }
+    focus() { Node.focused = this }
     scrollIntoView() {}
 }
 
@@ -181,6 +189,7 @@ export class Page extends Node {
         this.documentElement = this.querySelector('html');
         this.body = this.querySelector('body')
     }
+    get activeElement() { return Node.focused ?? this.body }
     getElementById(id) {
         let node = this.found.get(id);
         for (let up = node; up !== this; up = up.parentElement) {

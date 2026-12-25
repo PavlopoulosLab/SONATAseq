@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#081222">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="description" content="Play DNA, RNA and proteins as music, then study what you heard. Free, in your browser, with nothing to install.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="SONATAseq: life is written in letters. Press play.">
+<meta property="og:title" content="SONATAseq: listen to the sounds of life hidden in sequences">
 <meta property="og:description" content="Play DNA, RNA and proteins as music, then study what you heard. Hear insulin, or your own name.">
 <title>SONATAseq: play DNA, RNA and proteins</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -18,12 +19,12 @@
 <body>
 <header class="wrap site-head">
   <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>SONATAseq</a>
-  <nav aria-label="Site"><a href="#examples">Examples</a><a href="help.html">Help</a><a href="studio.html">Studio</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
+  <nav aria-label="Site"><a href="explore.html">Explorer</a><a href="#examples">Examples</a><a href="help.html">Help</a><a href="studio.html">Studio</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
 </header>
 <main>
 <div class="hero wrap">
   <div>
-    <h1>Life is written in letters. Press play.</h1>
+    <h1>Listen to the sounds of life hidden in sequences</h1>
     <p><b>SONATAseq</b>, the Sonification Of Nucleotide and Amino acid sequences Through Alignments, turns DNA, RNA and proteins into music you can arrange and signals you can study.</p>
     <div class="actions"><button class="btn primary" id="hear">Play insulin</button><a class="btn" href="studio.html">Open the studio</a><span id="reading" aria-hidden="true"></span></div>
   </div>
@@ -45,7 +46,7 @@
   <div>
     <h2>One protein, fifteen moods</h2>
     <p>Each sequence is a player. Each column is a beat. Pick a style and the studio builds a band around hemoglobin, or around whatever you load.</p>
-    <p>Then make it yours: mix the players, tap a tempo, play along on the piano, send MIDI to your own instruments, and keep the result as WAV or MIDI.</p>
+    <p>Then make it yours: mix the players, tap a tempo, play along on the piano, send MIDI to your own instruments, and keep the result as WAV, MIDI or sheet music.</p>
     <a class="btn primary" href="studio.html">Make music</a>
   </div>
   <ul>
@@ -71,7 +72,7 @@
   <div class="wrap">
     <div>
       <h2>Hear a pattern. Then check it.</h2>
-      <p>In the Science view nothing is arranged: every letter plays its own note, in its own column, beside the numbers behind it.</p>
+      <p>In the scientist view nothing is arranged: every letter plays its own note, in its own column, beside the numbers behind it.</p>
       <ul>
         <li>Conservation, entropy, low complexity and periodicity</li>
         <li>Variants from VCF files, and <a href="studio.html?lib=0&amp;view=science&amp;tab=9">two species side by side</a></li>
@@ -82,6 +83,13 @@
     </div>
     <figure><img src="assets/home/figure.svg" alt="Alignment of human, mouse and chicken alpha globin with differences underlined and a bar for the consensus share of each column" loading="lazy"><figcaption>Alpha globin in human, mouse and chicken, exactly as the studio exports it.</figcaption></figure>
   </div>
+</section>
+
+<section class="wrap access">
+  <h2>For people who see less, or hear less</h2>
+  <p>The Explorer opens an alignment to screen readers, braille displays and the keyboard. A rising and falling tone gives the overview, words give the detail, and a report keeps what you found.</p>
+  <p>Hard of hearing? The same signal is drawn as bars and written as text, so nothing there depends on sound.</p>
+  <a class="btn primary" href="explore.html">Open the Explorer</a> <a class="btn" href="help.html#accessibility">Vision and hearing support</a>
 </section>
 
 <section class="wrap tracks" id="examples">
@@ -98,7 +106,7 @@
 
 <section class="wrap closing">
   <h2>Nothing to install. Nothing to upload.</h2>
-  <p>Your sequences are processed in your browser and never leave it. There is no account, no cookie and no tracking. Only when you ask for a public record does its identifier go to that database. <a href="help.html#privacy">Privacy note</a></p>
+  <p>Your sequences are processed in your browser and stay there, unless you choose to send one to NCBI BLAST. There is no account, no cookie and no tracking. Only when you ask for a public record does its identifier go to that database. <a href="help.html#privacy">Privacy note</a></p>
   <a class="btn primary" href="studio.html">Open the studio</a>
 </section>
 </main>

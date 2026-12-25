@@ -29,6 +29,7 @@ $('homolog').onclick = async function() {
     try {
         let r = await fetch(url, {
             signal: AbortSignal.timeout(30000),
+            credentials: 'omit',
             referrerPolicy: 'no-referrer'
         });
         if (!r.ok) throw Error('Ensembl HTTP ' + r.status);
@@ -52,7 +53,7 @@ $('homolog').onclick = async function() {
         this.disabled = false
     }
 };
-$('desc').insertAdjacentHTML('afterend', '<div class="row compact" id="easy"><span class="hint">Quick start</span><button class="music-only" onclick="preset(1)">Calm</button><button class="music-only" onclick="preset(6)">Dance</button><button class="music-only" onclick="preset(2)">Jazz</button><button class="science-only" onclick="preset(13);$(\'same\').click();resetCuts()">Compare rows</button><button class="science-only" onclick="preset(14);resetCuts()">Hear differences</button><button class="science-only" onclick="tab(3,true)">See the sound</button><button class="science-only" onclick="tab(4,true)">Analyze repeats</button></div>');
+$('desc').insertAdjacentHTML('afterend', '<div class="row compact" id="easy"><span class="hint">Quick start</span><button class="music-only" data-do="preset 1">Calm</button><button class="music-only" data-do="preset 6">Dance</button><button class="music-only" data-do="preset 2">Jazz</button><button class="science-only" data-do="compareRows">Compare rows</button><button class="science-only" data-do="differences">Hear differences</button><button class="science-only" data-do="open 3">See the sound</button><button class="science-only" data-do="open 4">Analyze repeats</button></div>');
 
 function resetCuts() {
     $('rare').value = 0;

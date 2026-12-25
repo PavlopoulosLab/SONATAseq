@@ -137,5 +137,5 @@ refresh = function() {
     refreshThenList();
     if (!$('used').hidden) renderUsed()
 };
-// On a small screen the panel starts folded, so it does not cover the score.
-if (innerWidth < 760) $('used').open = false;
+// The panel sits in the bar at the bottom. The page keeps that much room free, so nothing is hidden behind it.
+if (globalThis.ResizeObserver) new ResizeObserver(() => document.body.style.setProperty('--bar', $('bar').offsetHeight + 'px')).observe($('bar'));

@@ -6,7 +6,7 @@ const diatonic = p => Math.floor(p / 12) * 7 + STEPS[p % 12];
 let scoreFrame = 0;
 
 function drawScore() {
-    if (view !== 'music' || !plan.length) return;
+    if (view !== 'music' || !plan.length || !$('scoreBox').open) return;
     const H = innerWidth < 760 ? 180 : 230,
         [g, w] = surface('score', H),
         now = playing ? ctx.currentTime - start : plan[pos - A]?.t ?? 0,
@@ -53,6 +53,10 @@ function drawScore() {
                 colour = row ? colours[(row[1] - 1) % 4] : e.src === 'Harmony' || e.src === 'Bass' ? P.text : amber;
             g.globalAlpha = row ? 1 : .55;
             g.fillStyle = colour;
+            // Short lines carry notes that lie above or below the staff.
+            const place = diatonic(p) - diatonic(64);
+            for (let s = -2; s >= place; s -= 2) rect(g, P.text, x - gapY, bottom - s * gapY / 2 + wave(x), gapY * 2, 1.4);
+            for (let s = 10; s <= place; s += 2) rect(g, P.text, x - gapY, bottom - s * gapY / 2 + wave(x), gapY * 2, 1.4);
             rect(g, colour, x, y - 1, Math.max(0, e.l * speed - 4), 2);
             g.beginPath();
             g.ellipse(x, y, gapY * (sounding ? .72 : .55), gapY * (sounding ? .55 : .42), -.35, 0, 7);

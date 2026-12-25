@@ -3,20 +3,10 @@
 const chdr = ['Column', 'Ref pos', 'Ref', 'Consensus', 'Share', 'Missing', 'H bits', 'Local H', 'Low', 'Variable', 'SNVs'],
     colrow = (c, i) => [i + 1, c.coord, c.ref, c.top, c.n ? c.share.toFixed(4) : '', rows.length - c.n, c.n ? c.h.toFixed(4) : '', c.local?.toFixed(4), +c.low, +c.variable, c.v.map(v => v.r + '>' + v.a).join('|')];
 
-function download(file, data, type = 'text/plain') {
-    let a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([data], {
-        type
-    }));
-    a.download = file;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-}
+const download = SS.download;
 
 function csv(file, header, array) {
-    download(file + '.csv', [header, ...array].map(row => row.map(x => '"' + String(x ?? '').replaceAll('"', '""') + '"').join(',')).join('\r\n'), 'text/csv')
+    download(file + '.csv', SS.csv([header, ...array]), 'text/csv')
 }
 const events = () => plan.flatMap(x => x.a);
 $('colcsv').onclick = () => csv('columns', chdr, cols.map(colrow));
@@ -28,7 +18,7 @@ $('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r
 $('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3)]));
 
 function controls() {
-    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork'].includes(e.id))
+    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork', 'motif', 'shareLink', 'blastRow', 'blastPart', 'blastProgram'].includes(e.id))
 }
 const projectState = () => ({
     version: 1,
@@ -72,7 +62,7 @@ function openProject(x) {
     setView(home, false);
     $('type').value = x.settings.type;
     plainMapping();
-    load(x.raw, String(x.label));
+    load(x.raw, String(x.label).slice(0, 200));
     if (x.rows.length !== rows.length) throw Error('Invalid project');
     preset(styles.findIndex(s => s[0] === x.settings.style));
     controls().forEach(e => {
@@ -81,10 +71,11 @@ function openProject(x) {
     let other = home === 'music' ? 'science' : 'music';
     if (x.sounds?.[other]) sounds[other] = x.sounds[other];
     rows.forEach((r, i) => {
-        for (let k of ['sound', 'role', 'level', 'mute', 'solo', 'octave', 'pan']) r[k] = x.rows[i][k]
+        const { sound, role, octave, level, pan, mute, solo } = x.rows[i];
+        Object.assign(r, { sound, role, octave: clamp(Math.round(octave), -3, 3), level: clamp(level, 0, 100), pan, mute: mute === true, solo: solo === true })
     });
     marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);
-    map = x.map;
+    map = SS.safeMap(x.map);
     $('variants').value = x.variantText;
     variants();
     renderMap();
@@ -118,7 +109,8 @@ function openSession(text) {
 }
 $('restore').onchange = async function() {
     const file = this.files[0];
-    if (file) openSession(await file.text());
+    if (file?.size > 2e7) tell('That file is larger than 20 MB, so it was not opened.');
+    else if (file) openSession(await file.text());
     this.value = ''
 };
 

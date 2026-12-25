@@ -62,36 +62,7 @@ function draw() {
     rect(o, P.shade, 0, 0, w * A / L, 53);
     rect(o, P.shade, w * (B + 1) / L, 0, w, 53);
     rect(o, P.cursor, w * (pos + .5) / L, 0, 2, 53);
-    let [g, width] = surface('grid', 50 + rows.length * 25), z = cell = num('zoom');
-    left = Math.min(145, width * .27);
-    let count = Math.max(1, Math.floor((width - left) / z));
-    first = clamp(pos - Math.floor(count * .33), 0, Math.max(0, L - count));
-    rows.forEach((r, j) => text(g, (j === num('ref') ? '◆ ' : '') + r.name.slice(0, Math.floor(left / 7) - 3), 0, 40 + 25 * j, j === num('ref') ? teal : P.label));
-    for (let i = first; i < Math.min(L, first + count); i++) {
-        let c = cols[i],
-            x = left + (i - first) * z;
-        if (i === pos) rect(g, P.column, x, 0, z, 45 + 25 * rows.length);
-        if (i === pos || (i + 1) % 5 === 0 && Math.abs(i - pos) > 2) text(g, i + 1, x, 14, i === pos ? P.cursor : undefined);
-        if (c.low) rect(g, amber, x, 18, z, 3);
-        if (c.v.length) text(g, '◆', x + 2, 22, pink);
-        rows.forEach((r, j) => {
-            let a = r.seq[i],
-                y = 25 + 25 * j,
-                color = gap(a) ? P.gap : ({
-                    A: teal,
-                    C: P.c,
-                    T: amber,
-                    U: amber,
-                    G: purple
-                })[a] || 'hsl(' + a.charCodeAt(0) * 47 % 360 + ' 59% 74%)';
-            g.globalAlpha = i < A || i > B ? .25 : r.mute ? .36 : 1;
-            rect(g, color, x + 1, y, z - 2, 21);
-            text(g, a, x + z / 2 - 3.5, y + 15, gap(a) ? P.gaptext : P.celltext);
-            if (!gap(a) && !gap(c.ref) && a !== c.ref) rect(g, P.mark, x + 2, y + 18, z - 4, 2);
-            if (c.v.some(v => v.a.replace('U', 'T') === a.replace('U', 'T'))) rect(g, pink, x + 1, y, z - 2, 4);
-            g.globalAlpha = 1
-        })
-    }
+    drawGrid(o, w);
     $('seek').value = pos + 1;
     $('position').textContent = (pos + 1) + ' / ' + L;
     let c = cols[pos],
@@ -228,7 +199,7 @@ function analysis() {
         if (!i || !cols[i - 1].low) regions.push([i, i]);
         else regions.at(-1)[1] = i
     });
-    $('regions').innerHTML = regions.length + ' highlighted runs · ' + regions.slice(0, 50).map(([a, b]) => '<button onclick="seek(' + a + ')">' + (a + 1) + '…' + (b + 1) + '</button>').join(' ');
+    $('regions').innerHTML = regions.length + ' highlighted runs · ' + regions.slice(0, 50).map(([a, b]) => '<button ' + act('seek', a) + '>' + (a + 1) + '…' + (b + 1) + '</button>').join(' ');
     $('freq').innerHTML = table(['Letter', 'Count', 'Share', 'Distribution', 'Note', 'Hz'], Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, x]) => [k, x, pct(x / total), '<div class="meter"><div style="width:' + pct(x / total) + '"></div></div>', map[k] < 0 ? 'Rest' : pitch(map[k]), map[k] < 0 ? '' : hz(map[k]).toFixed(2)]));
     $('pairs').innerHTML = table(['Row', ...rows.map((r, j) => j + 1)], rows.map((r, j) => [(j + 1) + ' ' + esc(r.name), ...rows.map(t => {
         let m = 0,

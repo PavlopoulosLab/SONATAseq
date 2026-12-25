@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081222">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Explore a sequence alignment by keyboard, screen reader, braille display and sound, and save what you find.">
+<title>Explorer · SONATAseq</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/explore.css">
+<script src="js/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#position">Skip to the alignment</a>
+<header class="wrap site-head">
+  <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>SONATAseq</a>
+  <nav aria-label="Site"><a href="explore.html" aria-current="page">Explorer</a><a href="studio.html">Studio</a><a href="help.html#topic-25">Help</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
+</header>
+<noscript><p class="wrap">The Explorer needs JavaScript.</p></noscript>
+<main class="wrap explorer">
+<h1>Explorer</h1>
+<p class="lead">Explore an alignment by keyboard, screen reader, braille display and sound, and save what you find. Your sequences stay in your browser.</p>
+
+<section aria-labelledby="openTitle">
+  <h2 id="openTitle">Alignment</h2>
+  <p id="title" class="title"></p>
+  <p><label for="example">Example</label> <select id="example"></select> <button id="openExample">Open example</button></p>
+  <details id="own">
+    <summary>Open your own alignment</summary>
+    <p id="inputHelp">FASTA, Clustal or Stockholm format, already aligned. Up to 64 sequences.</p>
+    <p><label for="file">Alignment file</label> <input type="file" id="file"></p>
+    <p><label for="input">Or paste the text</label><textarea id="input" rows="6" spellcheck="false" aria-describedby="inputHelp"></textarea></p>
+    <p><label for="type">Letters are</label> <select id="type"><option value="Auto">Detected automatically</option><option>Protein</option><option>DNA</option><option>RNA</option></select> <button id="openText">Open this text</button></p>
+  </details>
+  <details>
+    <summary>Reference and variants</summary>
+    <p><label for="reference">Reference sequence</label> <select id="reference"></select></p>
+    <p><label for="first">Number of its first letter</label> <input type="number" id="first" min="1" value="1"></p>
+    <p><label for="variants">Variants for DNA or RNA, as VCF or as lines of position, reference letter, new letter</label><textarea id="variants" rows="4" spellcheck="false"></textarea></p>
+    <p><label for="contig">Contig, if there are several</label> <input id="contig"></p>
+    <p><button id="applyReference">Apply</button></p>
+  </details>
+</section>
+
+<section aria-labelledby="summaryTitle">
+  <h2 id="summaryTitle">Summary</h2>
+  <ul id="summary"></ul>
+</section>
+
+<section aria-labelledby="exploreTitle">
+  <h2 id="exploreTitle">Explore</h2>
+  <p id="keysHint">On the position slider, arrow keys move by column. C goes to the next conserved region, D to a difference, P plays the overview and S saves a finding. Press question mark for all keys.</p>
+  <canvas id="strip" height="64" aria-hidden="true"></canvas>
+  <label for="position" class="big">Position in the alignment</label>
+  <input type="range" id="position" min="1" value="1" aria-describedby="keysHint">
+  <p id="readout" aria-hidden="true"></p>
+  <p class="buttons"><button id="play" class="primary">Play overview</button><button id="readRows">Read every sequence here</button><button id="where">Where am I?</button><button id="mark">Mark start of range</button><button id="saveFinding">Save finding</button></p>
+  <div class="jumps">
+    <div role="group" aria-label="Columns"><span aria-hidden="true">Column</span><button data-jump="column" data-step="-1">Previous<span class="vh"> column</span></button><button data-jump="column" data-step="1">Next<span class="vh"> column</span></button></div>
+    <div role="group" aria-label="Conserved regions"><span aria-hidden="true">Conserved region</span><button data-jump="conserved" data-step="-1">Previous<span class="vh"> conserved region</span></button><button data-jump="conserved" data-step="1">Next<span class="vh"> conserved region</span></button></div>
+    <div role="group" aria-label="Differences"><span aria-hidden="true">Difference</span><button data-jump="difference" data-step="-1">Previous<span class="vh"> difference</span></button><button data-jump="difference" data-step="1">Next<span class="vh"> difference</span></button></div>
+    <div role="group" aria-label="Gaps"><span aria-hidden="true">Gap</span><button data-jump="gap" data-step="-1">Previous<span class="vh"> gap</span></button><button data-jump="gap" data-step="1">Next<span class="vh"> gap</span></button></div>
+    <div role="group" aria-label="Variants"><span aria-hidden="true">Variant</span><button data-jump="variant" data-step="-1">Previous<span class="vh"> variant</span></button><button data-jump="variant" data-step="1">Next<span class="vh"> variant</span></button></div>
+  </div>
+  <h3 id="textTitle">Text view</h3>
+  <p><label for="width">Letters per line</label> <select id="width"><option>20</option><option selected>40</option><option>80</option></select></p>
+  <div id="textBox" role="region" aria-labelledby="textTitle" tabindex="0"><p id="textRange"></p><pre id="textView"></pre></div>
+  <details id="settings">
+    <summary>Sound and speech settings</summary>
+    <p><label for="share">Conserved means</label> <select id="share"><option value="1">Every sequence agrees</option><option value="0.9">90% of the sequences agree</option><option value="0.8">80% of the sequences agree</option><option value="0.7">70% of the sequences agree</option></select></p>
+    <p><label for="min">Shortest conserved region</label> <select id="min"><option value="3">3 columns</option><option value="5" selected>5 columns</option><option value="10">10 columns</option></select></p>
+    <p><label for="detail">Description of a column</label> <select id="detail"><option>Short</option><option>Full</option></select></p>
+    <p><label for="polarity">Well conserved columns sound</label> <select id="polarity"><option>High</option><option>Low</option></select></p>
+    <p><label for="seconds">The overview lasts</label> <select id="seconds"><option value="4">4 seconds</option><option value="8" selected>8 seconds</option><option value="16">16 seconds</option><option value="32">32 seconds</option></select></p>
+    <p><label><input type="checkbox" id="stepSound" checked> Play a tone at each move</label></p>
+    <p><label for="volume">Volume</label> <input type="range" id="volume" min="0" max="100" value="60"></p>
+  </details>
+  <details id="keys">
+    <summary id="keysTitle">All keys</summary>
+    <p>These work while the position slider has focus. Every key also has a button on this page.</p>
+    <dl>
+      <div><dt>Left and Right</dt><dd>One column</dd></div>
+      <div><dt>Page Up and Page Down</dt><dd>Ten columns back or on</dd></div>
+      <div><dt>Home and End</dt><dd>First or last column</dd></div>
+      <div><dt>C</dt><dd>Next conserved region</dd></div>
+      <div><dt>D</dt><dd>Next difference</dd></div>
+      <div><dt>G</dt><dd>Next gap</dd></div>
+      <div><dt>V</dt><dd>Next variant</dd></div>
+      <div><dt>F</dt><dd>Next saved finding</dd></div>
+      <div><dt>Shift with C, D, G, V or F</dt><dd>The previous one</dd></div>
+      <div><dt>P</dt><dd>Play the overview. Press again to stop and move to the column you hear</dd></div>
+      <div><dt>R</dt><dd>Read every sequence at this column</dd></div>
+      <div><dt>W</dt><dd>Say where you are</dd></div>
+      <div><dt>M</dt><dd>Mark the start of a range. S then saves from the mark to here</dd></div>
+      <div><dt>S</dt><dd>Save a finding and write a note. Enter brings you back</dd></div>
+      <div><dt>Question mark</dt><dd>Open this list</dd></div>
+    </dl>
+  </details>
+</section>
+
+<section aria-labelledby="regionsTitle">
+  <h2 id="regionsTitle">Conserved regions</h2>
+  <p id="regionsRule"></p>
+  <div class="scroll"><table id="regions"></table></div>
+</section>
+
+<section aria-labelledby="findingsTitle">
+  <h2 id="findingsTitle" tabindex="-1">Findings</h2>
+  <p id="noFindings">Nothing saved yet. Press S on the position slider, or Save finding.</p>
+  <ol id="findings"></ol>
+  <p class="buttons"><button id="saveReport">Save report as text</button><button id="saveTable">Save table as CSV</button><button id="copyReport">Copy report</button></p>
+</section>
+</main>
+<div id="say" role="status"></div>
+<footer class="wrap site-foot">
+  SONATAseq is free and open source under the <a href="LICENSE">MIT License</a>. <a href="help.html#privacy">Privacy</a> · <a href="https://github.com/PavlopoulosLab/SONATAseq/issues">Report an accessibility problem</a>
+</footer>
+<script src="js/core/formats.js"></script>
+<script src="js/core/compare.js"></script>
+<script src="js/core/tune.js"></script>
+<script src="js/core/alignment.js"></script>
+<script src="js/core/csv.js"></script>
+<script src="js/core/explorer.js"></script>
+<script src="js/core/download.js"></script>
+<script src="js/data/library.js"></script>
+<script src="js/data/pairs.js"></script>
+<script src="js/explore.js"></script>
+</body>
+</html>

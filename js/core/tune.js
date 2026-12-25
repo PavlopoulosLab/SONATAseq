@@ -20,6 +20,7 @@
         hemoglobin: { title: 'human beta globin', type: 'protein', lib: 1, sequence: 'MVHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH' },
         mitochondrion: { title: 'human mitochondrial DNA', type: 'dna', lib: 2, sequence: 'GATCACAGGTCTATCACCCTATTAACCACTCACGGGAGCTCTCCATGCATTTGGTATTTTCGTCTGGGGGGTATGCACGCGATAGCATTGCGAGACGCTGGAGCCGGAGCACCCTATGTCGCAGTATCTGTCTTTGATTCCTGCCTCATCCTATTATTTATCGCACCTACGTTCAATATTACAGGCGAACAT' }
     };
+    SS.residueName = (letter, kind) => (kind === 'Protein' ? NAMES[letter] : letter === 'U' ? 'uracil' : BASES[letter]?.[0]) ?? null;
     // Latin letters only, without accents.
     SS.letters = text => text.normalize('NFD').toUpperCase().replace(/[^A-Z]/g, '');
     SS.tune = (letters, type) => Array.from(letters, letter => {

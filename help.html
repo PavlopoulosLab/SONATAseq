@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#081222">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="description" content="Tutorial, sample outputs, input formats and how to read results in SONATAseq.">
 <title>Help · SONATAseq</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -16,12 +17,12 @@
 <body>
 <header class="wrap site-head">
   <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>SONATAseq</a>
-  <nav aria-label="Site"><a href="studio.html">Studio</a><a href="help.html">Help</a><a href="help.html#samples">Examples</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
+  <nav aria-label="Site"><a href="explore.html">Explorer</a><a href="studio.html">Studio</a><a href="help.html">Help</a><a href="help.html#samples">Examples</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
 </header>
 <div class="wrap help">
 <nav aria-label="Help contents">
   <div class="sub">Basics</div>
-  <a href="#tutorial">Tutorial</a><a href="#samples">Sample outputs</a><a href="#results">Reading the results</a><a href="#formats">Input formats</a>
+  <a href="#tutorial">Tutorial</a><a href="#samples">Sample outputs</a><a href="#results">Reading the results</a><a href="#formats">Input formats</a><a href="#accessibility">Vision and hearing</a>
   <div class="sub">All topics</div>
   <div id="toc"></div>
   <div class="sub">About</div>
@@ -34,10 +35,10 @@
   <h2>Tutorial: your first five minutes</h2>
   <ol>
     <li>Open <a href="studio.html?lib=0">the alpha globin example</a> and press Play. The cursor moves across the alignment, one column at a time.</li>
-    <li>In the Music view, pick another style, or mute rows in Band mixer.</li>
-    <li>Switch to Science. Open Compare and press Only the differences.</li>
+    <li>Choose <b>I am a musician</b>, then pick another style, or mute rows in Band mixer.</li>
+    <li>Switch to <b>I am a BioMedical Scientist</b>. Open Compare and press Only the differences.</li>
     <li>Press Import data and paste your own aligned FASTA.</li>
-    <li>Open Export to save a WAV, a MIDI file, tables, or a print-ready figure. Save session keeps everything in one file.</li>
+    <li>Open Export to save a WAV, a MIDI file, sheet music, tables, or a print-ready figure. Save session keeps everything in one file.</li>
   </ol>
 </section>
 <section id="samples">
@@ -76,11 +77,33 @@
   </ul>
   <p>Limits: 64 sequences, 20,000 columns and 500,000 cells; files up to 5 MB; WAV export up to 180 seconds.</p>
 </section>
+<section id="accessibility">
+  <h2>Vision and hearing</h2>
+  <p>SONATAseq is suitable for people with low vision or blindness, and for people who are hard of hearing or deaf. Start with the <a href="explore.html">Explorer</a>, which offers every result as text, as a picture and as sound.</p>
+  <h3>If you see little or nothing</h3>
+  <ul>
+    <li>The Explorer works from the keyboard and leaves the speaking to your own screen reader or braille display.</li>
+    <li>A written summary comes first. Then move by column, conserved region, difference, gap or variant.</li>
+    <li>The overview plays the whole alignment as one tone in a few seconds. Press P again to stop and land where you heard something.</li>
+    <li>The text view sets the alignment in lines of 20, 40 or 80 letters, to suit a braille display.</li>
+    <li>With low vision, use the large text, the dark or light theme and your browser's zoom. Agreement is marked with signs as well as color.</li>
+  </ul>
+  <h3>If you hear little or nothing</h3>
+  <ul>
+    <li>Everything the Explorer plays is also drawn as bars and written as text. You can turn the sound off and lose nothing.</li>
+    <li>Its pitches stay between 220 and 1250 Hz, below the high pitches that hearing loss often affects first. You can reverse which columns sound high.</li>
+    <li>No result in the Explorer needs both ears.</li>
+    <li>In the Studio, the live score, the alignment cursor and the statistics show what plays. The octave, instruments, filters and volume can be set to suit your hearing.</li>
+  </ul>
+  <h3>Limits</h3>
+  <p>The Studio's alignment is a drawing that a screen reader cannot read, so use the Explorer instead. The Studio's listening experiment includes sound-only trials, and one Compare option plays a sequence in each ear.</p>
+  <p>This support follows published advice (<a href="https://arxiv.org/abs/2608.14400">Kientsch, Neuhauss and Mallona, 2026</a>) and was checked with automated tests. It has not yet been tried by blind, low-vision or hard of hearing researchers, or checked with a screen reader or braille display. If something does not work for you, please <a href="https://github.com/PavlopoulosLab/SONATAseq/issues">tell us</a>.</p>
+</section>
 <div id="topics"></div>
 <section id="privacy">
   <h2>Privacy</h2>
   <p>This site has no server code, accounts, cookies, analytics or third-party scripts. Sequences, variants and session files are read and processed in your browser.</p>
-  <p>If you fetch a record or look up orthologs, your browser sends the identifier or gene symbol you typed to the chosen service (UniProt, ENA, NCBI, RNAcentral or Ensembl), which has its own privacy policy. The host that serves these pages may keep ordinary web server logs.</p>
+  <p>If you fetch a record or look up orthologs, your browser sends the identifier or gene symbol you typed to the chosen service (UniProt, ENA, NCBI, RNAcentral or Ensembl), which has its own privacy policy. If you press <b>BLAST at NCBI</b> and then <b>Send to NCBI</b>, the letters of the one sequence you chose go to NCBI, without its name. This is the only feature that sends a sequence anywhere. The host that serves these pages may keep ordinary web server logs.</p>
   <p>So that a refresh does not lose your work, the loaded sequences, variants, settings and trial results are held in your browser for the open tab and forgotten when you close it. If you tick <b>Keep my work in this browser</b> in Export, a copy stays in your browser's local storage until you untick it. Leave it off on a shared computer. Your color theme choice is also kept in local storage. Share links contain settings only.</p>
 </section>
 <section id="browsers">

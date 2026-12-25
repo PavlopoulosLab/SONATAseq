@@ -25,7 +25,11 @@ function figure(name) {
             snv: c.v.length > 0,
             ges: protein ? gesScores[GESletters.indexOf(c.ref)] ?? null : null
         }));
-    if (name === 'alignment') return SS.alignmentFigure({ rows, reference: num('ref'), cols: columns(), ...range });
+    if (name === 'alignment') {
+        const order = viewOrder(),
+            chosen = val('palette');
+        return SS.alignmentFigure({ rows: order.map(i => rows[i]), reference: order.indexOf(num('ref')), cols: columns(), ...range, ...chosen === 'Letters' ? {} : { palette: chosen, color: colorOf } })
+    }
     if (name === 'profile') return SS.profileFigure({ cols: columns(), ...range });
     if (name === 'spectrum') return SS.spectrumFigure({ residues: fourier(), spec: seqSpec });
     return SS.notesFigure({

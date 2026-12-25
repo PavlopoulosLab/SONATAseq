@@ -68,48 +68,19 @@ function demo(i) {
     }
 }
 
-function entropy(a) {
-    let n = a.reduce((s, x) => s + x, 0);
-    return n ? -a.reduce((s, x) => s + x / n * Math.log2(x / n), 0) : 0
-}
+const entropy = SS.entropy;
 
 function load(src, title) {
-    let read = SS.toFasta(src);
+    const read = SS.readAlignment(src, val('type'));
     src = read.text;
-    let rec = [],
-        f = src.trim().startsWith('>');
-    for (let line of src.trim().split(/\r?\n/)) {
-        line = line.trim();
-        if (!line || line.startsWith(';')) continue;
-        if (line.startsWith('>')) {
-            rec.push({
-                name: line.slice(1).trim().slice(0, 100) || 'Row ' + (rec.length + 1),
-                seq: ''
-            });
-            continue
-        }
-        if (!f) rec.push({
-            name: 'Row ' + (rec.length + 1),
-            seq: ''
-        });
-        let s = line.toUpperCase().replace(/\s/g, '');
-        if (!rec.length || /[^A-Z.*-]/.test(s)) throw Error('Use FASTA or one sequence per line. Only letters, gaps and stops are supported.');
-        rec.at(-1).seq += s
-    }
-    if (!rec.length || rec.some(x => !x.seq)) throw Error('Provide at least one sequence and fill every FASTA record.');
-    if (rec.length > 64) throw Error('Choose up to 64 sequences. This input has ' + rec.length + '.');
-    let n = Math.max(...rec.map(x => x.seq.length));
-    if (n > 20000 || n * rec.length > 500000) throw Error('Limit is 20,000 columns and 500,000 cells. Choose a smaller region.');
     stop();
     marks = [];
     $('regionResults').innerHTML = '';
     if (bioID() >= 0) $('mode').value = 'Direct';
-    rows = rec;
-    L = n;
-    let pad = rows.some(x => x.seq.length !== n);
-    rows.forEach(x => x.seq = x.seq.padEnd(n, '-'));
-    let all = rows.map(x => x.seq).join('');
-    kind = val('type') === 'Auto' ? (/[^ACGTUN.*-]/.test(all) ? 'Protein' : all.includes('U') ? 'RNA' : 'DNA') : val('type');
+    rows = read.rows;
+    L = read.length;
+    kind = read.kind;
+    const pad = read.padded;
     raw = src;
     label = title;
     $('input').value = src;
@@ -125,35 +96,13 @@ function load(src, title) {
     $('seek').max = L;
     $('from').value = 1;
     $('to').value = L;
+    cols = read.columns;
     counts = {};
     total = 0;
-    cols = Array.from({
-        length: L
-    }, (_, i) => {
-        let c = {},
-            n = 0;
-        for (let r of rows) {
-            let x = r.seq[i];
-            if (!gap(x)) {
-                c[x] = (c[x] || 0) + 1;
-                counts[x] = (counts[x] || 0) + 1;
-                n++;
-                total++
-            }
-        }
-        let letters = Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b)),
-            top = letters[0] || '-';
-        return {
-            index: i,
-            c,
-            n,
-            top,
-            share: n ? c[top] / n : 0,
-            h: entropy(Object.values(c)),
-            variable: letters.length > 1,
-            conserved: n === rows.length && letters.length === 1
-        }
-    });
+    for (const c of cols) {
+        total += c.n;
+        for (const x in c.c) counts[x] = (counts[x] || 0) + c.c[x]
+    }
     variants();
     assign();
     remap();
@@ -161,24 +110,16 @@ function load(src, title) {
 }
 
 function variants() {
-    let ref = rows[num('ref')].seq,
-        cursor = Math.max(1, Math.floor(num('origin') || 1)),
-        lookup = new Map,
+    const first = Math.max(1, Math.floor(num('origin') || 1)),
+        ref = rows[num('ref')].seq,
         idx = [];
-    hits = [];
     variantText = val('variants').trim();
-    $('origin').value = cursor;
+    $('origin').value = first;
+    SS.numberColumns(cols, rows[num('ref')].seq, first);
     cols.forEach((c, i) => {
-        c.v = [];
-        c.ref = ref[i];
-        c.coord = null;
         c.low = false;
         c.local = null;
-        if (!gap(ref[i])) {
-            lookup.set(cursor, i);
-            idx.push(i);
-            c.coord = cursor++
-        }
+        if (c.coord !== null) idx.push(i)
     });
     let w = num('win'),
         half = w >> 1,
@@ -196,59 +137,8 @@ function variants() {
             c.low = c.local <= num('threshold')
         }
     }
-    let lines = variantText.split(/\r?\n/).filter(l => l.trim() && !l.startsWith('##')),
-        split = l => l.trim().replace(/^#/, '').split(/[,\t ]+/).map(x => x.replace(/^"|"$/g, '')),
-        head = split(lines[0] || '').map(s => s.toUpperCase()),
-        header = head.includes('POS'),
-        vcf = lines[0]?.startsWith('#CHROM') || !header && head.length >= 5;
-    if (header) lines.shift();
-    else head = vcf ? ['CHROM', 'POS', 'ID', 'REF', 'ALT'] : head.length === 4 ? ['CHROM', 'POS', 'REF', 'ALT'] : ['POS', 'REF', 'ALT'];
-    let records = lines.filter(x => !x.startsWith('#')).map(l => {
-        let a = l.includes('\t') ? l.split('\t') : l.includes(',') ? l.split(',').map(a => a.trim().replace(/^"|"$/g, '')) : split(l),
-            get = k => (a[head.indexOf(k)] || '').trim();
-        return [get('CHROM'), +get('POS'), get('REF').toUpperCase(), get('ALT').toUpperCase(), get('ID')]
-    });
-    let filter = val('contig').trim(),
-        multi = new Set(records.map(x => x[0])).size > 1 && !filter,
-        issues = {};
-
-    function skip(t) {
-        issues[t] = (issues[t] || 0) + 1
-    }
-    if (multi) skip('Select a contig first');
-    else if (kind === 'Protein' && records.length) skip('Choose DNA or RNA');
-    else
-        for (let [chr, p, r, alt, id] of records) {
-            if (filter && filter !== chr) {
-                skip('other contig');
-                continue
-            }
-            let i = lookup.get(p);
-            if (i === undefined) {
-                skip('outside reference');
-                continue
-            }
-            for (let a of alt.split(',')) {
-                if (!/^[ACGTU]$/.test(a) || !/^[ACGTU]$/.test(r) || a.replace('U', 'T') === r.replace('U', 'T')) {
-                    skip('not SNV');
-                    continue
-                }
-                if (cols[i].ref.replace('U', 'T') !== r.replace('U', 'T')) {
-                    skip('REF mismatch');
-                    continue
-                }
-                let x = {
-                    i,
-                    p,
-                    r,
-                    a,
-                    id,
-                    chr
-                };
-                hits.push(x);
-                cols[i].v.push(x)
-            }
-        }
+    const { found, issues } = SS.placeVariants(cols, kind, variantText, val('contig').trim());
+    hits = found;
     $('report').textContent = hits.length + ' mapped alternate alleles · ' + Object.entries(issues).map(([k, n]) => k + ' (' + n + ')').join(' · ');
     $('variantTable').innerHTML = hits.length ? table(['Contig', 'Position', 'REF', 'ALT', 'ID', 'Column', 'ALT in rows'], hits.slice(0, 500).map(x => [esc(x.chr), x.p, x.r, x.a, esc(x.id), jumpLink(x.i), rows.filter(r => r.seq[x.i].replace('U', 'T') === x.a.replace('U', 'T')).length])) : '';
     $('stats').innerHTML = [
@@ -264,26 +154,30 @@ function variants() {
 function table(h, r) {
     return '<table><thead><tr>' + h.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + r.map(a => '<tr>' + a.map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
 }
-const jumpLink = i => '<button onclick="seek(' + i + ');$(\'overview\').scrollIntoView({block:\'center\'})">' + (i + 1) + '</button>';
+const jumpLink = i => '<button ' + act('show', i) + '>' + (i + 1) + '</button>';
 const roles = ['Lead', 'Answer', 'Pulse', 'Anchor', 'Sustain', 'Spark'];
 
 function assign() {
-    let band = styles[$('style').selectedIndex][6].split('|');
-    rows.forEach((r, i) => Object.assign(r, {
-        sound: band[i % 6],
+    rows.forEach((r, i) => Object.assign(r, seat($('style').selectedIndex, i)));
+    mixer()
+}
+
+// The instrument and place in the mix that a style gives a row.
+function seat(style, i) {
+    return {
+        sound: styles[style][6].split('|')[i % 6],
         role: roles[i % 6],
         octave: 0,
         level: i === 0 ? 90 : i < 6 ? 54 : 34,
         pan: i === 0 ? 0 : (i % 2 ? -1 : 1) * (25 + i * 11 % 54),
         mute: false,
         solo: false
-    }));
-    mixer()
+    }
 }
 
 function mixer() {
     $('mixer').innerHTML = table(['Sequence', 'Sound', 'Role', 'Octave', 'Level', 'Pan', 'Mute', 'Solo'], rows.map((r, i) => [esc(r.name), ...['sound', 'role', 'octave', 'level', 'pan', 'mute', 'solo'].map((k, j) => {
-        let a = ' aria-label="' + k + ' ' + (i + 1) + '" onchange="edit(' + i + ',\'' + k + '\',this)"';
+        let a = ' aria-label="' + k + ' ' + (i + 1) + '" data-edit="' + i + ' ' + k + '"';
         return j < 3 ? '<select' + a + '>' + opts([instruments, roles, [-3, -2, -1, 0, 1, 2, 3]][j]).replace('>' + r[k] + '</option>', ' selected>' + r[k] + '</option>') + '</select>' : j < 5 ? '<input type="range" min="' + (j === 4 ? -100 : 0) + '" max="100" value="' + r[k] + '"' + a + '>' : '<input type="checkbox" ' + (r[k] ? 'checked' : '') + a + '>'
     })]))
 }
@@ -315,17 +209,17 @@ function notesFor(order, others = []) {
 }
 
 function renderMap() {
-    $('map').innerHTML = Object.keys(map).map(x => '<div class="row compact"><button onclick="audition(\'' + x + '\')">' + x + '</button><select aria-label="Note for ' + x + '" onchange="map[\'' + x + '\']=+this.value;refresh()">' + [-1, ...Array.from({
+    $('map').innerHTML = Object.keys(map).map(x => '<div class="row compact"><button ' + act('hear', x) + '>' + x + '</button><select aria-label="Note for ' + x + '" data-note="' + x + '">' + [-1, ...Array.from({
         length: 96
     }, (_, i) => i + 24)].map(n => '<option value="' + n + '" ' + (n === map[x] ? 'selected' : '') + '>' + (n < 0 ? 'Rest' : pitch(n)) + '</option>').join('') + '</select></div>').join('')
 }
 
 const progressions = ['1564', '1645', '2511', '1451', '1625', '1415', '111144115451', '1111', '1541'];
 
-function preset(i) {
-    let [s, b, t, k, sc, pr, inst, desc] = styles[i], anal = i >= 13;
-    $('style').selectedIndex = i;
-    let v = {
+// The settings a style stands for.
+function presetValues(i) {
+    let [s, b, t, k, sc, pr, inst] = styles[i], anal = i >= 13;
+    return {
         mode: anal ? i === 13 ? 'Direct' : 'Differences' : 'Arranged',
         tempo: t,
         key: k,
@@ -352,11 +246,16 @@ function preset(i) {
         sound1: inst.split('|')[3],
         sound2: i === 6 ? 'Electronic' : [2, 4, 7].includes(i) ? 'Soft brushes' : 'Studio kit',
         accent: 0,
-        stops: ''
-    };
+        stops: '',
+        prog: $('prog').options[Math.max(0, progressions.indexOf(pr))].value
+    }
+}
+
+function preset(i) {
+    $('style').selectedIndex = i;
+    let v = presetValues(i);
     for (let k in v) $(k).value = v[k];
-    $('prog').selectedIndex = Math.max(0, progressions.indexOf(pr));
-    $('desc').textContent = desc;
+    $('desc').textContent = styles[i][7];
     $('p0').querySelectorAll('.choices button').forEach((x, j) => x.classList.toggle('sel', i === j));
     assign();
     remap();
