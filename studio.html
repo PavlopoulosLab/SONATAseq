@@ -42,7 +42,7 @@
 </header>
 <noscript><p style="padding:20px">The studio needs JavaScript to play and analyse sequences.</p></noscript>
 <main>
-<nav id="tabs" aria-label="Menu"></nav>
+<div id="rail"><nav id="tabs" aria-label="Menu"></nav><button id="slim" aria-expanded="true" aria-controls="tabs" aria-label="Names in the menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5 7 10l5 5"/></svg></button></div>
 <section id="screen" aria-label="Score and alignment">
   <div class="row compact" id="screenTop"><div><h2 id="dataLabel"></h2><div class="row compact"><span id="alphabet" class="badge"></span><div class="stats" id="stats"></div></div></div>
     <div class="row push"><div class="views" role="group" aria-label="What to show"><button id="showMoving" aria-pressed="true">Score</button><button id="showSheet" aria-pressed="false">Sheet music</button><button id="showRows" aria-pressed="false">Alignment</button></div>
@@ -68,7 +68,7 @@
   </div>
 </section>
 <section id="panel" aria-labelledby="paneTitle">
-<header id="paneHead"><h2 id="paneTitle"></h2><button id="widen" class="icon push" aria-pressed="false" aria-label="Wider panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 2.5 10 7 15M2.5 10H17M17 4v12"/></svg></button></header>
+<header id="paneHead"><h2 id="paneTitle"></h2><button id="widen" class="icon push" aria-pressed="false" aria-label="Wider panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 2.5 10 7 15M2.5 10H17M17 4v12"/></svg></button><button id="foldPanel" class="icon" aria-label="Fold the panel away"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></header>
 <div id="panes">
 <div id="p15">
   <div class="row"><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="tourOpen">Take a tour</button><button id="blast">BLAST at NCBI</button></div>

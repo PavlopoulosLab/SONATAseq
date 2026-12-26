@@ -63,6 +63,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - **In the middle** is what you look at, and it stays there: the moving **Score**, the **Sheet music** or the **Alignment**. Musicians start on the score and scientists on the alignment
 - **On the left** is one menu of five words, in the same order in both views. On a phone it is at the bottom
 - **On the right** is a panel with the sections of the word you chose, one open at a time. The arrow at its top makes it wider
+- **Everything folds.** Press the open menu word again to close the panel, or a section heading to close the section. The small arrow under the menu leaves only its icons
 - **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position, a piano that opens above it, Loop and Volume
 - **Menu**, at the top, has sessions, sharing, Help and the light theme
 
@@ -120,7 +121,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 
 **Everywhere**
 - The score, the sheet music and the alignment in both views
-- An explanation for every control: rest the pointer on it, reach it with the Tab key, or press What is this? on a touch screen
+- An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in the Menu, also on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
 - 34 examples to start from: single proteins, DNA and RNA, and alignments of several species, with links to their sources
 - Guided tours: hear the sickle cell change, or make a song from insulin. Two listening lessons on mutations

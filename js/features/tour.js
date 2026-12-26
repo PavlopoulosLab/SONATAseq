@@ -143,6 +143,7 @@ applyState = leavingTour(applyState, { opened: x => x === true });
 function showStep(sounds = true) {
     const step = touring.steps[touring.at];
     silence();
+    foldPanel(false);
     onStage(step.set);
     // What a button would say about itself is not news here.
     $('notice').textContent = '';

@@ -177,3 +177,50 @@ test('on a phone the piano takes the place of the panel, and the menu brings the
     choose(run, 'Notes');
     assert.equal($('piano').hidden, false, 'there is room for both on a computer')
 });
+
+test('the menu folds down to its icons and back, and is found as it was left', () => {
+    const page = openStudio({ url: '?lib=0' }), { run, $ } = page,
+        slim = p => p.run("document.body.classList.contains('slim')");
+    assert.deepEqual([slim(page), $('slim').getAttribute('aria-expanded')], [false, 'true']);
+    $('slim').click();
+    assert.deepEqual([slim(page), $('slim').getAttribute('aria-expanded')], [true, 'false']);
+    assert.deepEqual(menu(run), ['Sequences', 'Sound', 'Notes', 'Analyze', 'Export'], 'the names stay for a screen reader');
+    assert.equal(slim(openStudio({ localStorage: page.localStorage })), true);
+    $('slim').click();
+    assert.equal(slim(page), false)
+});
+
+test('the panel folds away with its button or a second press on the menu word, and any choice brings it back', () => {
+    const { run, $ } = openStudio({ url: '?lib=0' }),
+        state = () => [run("document.body.classList.contains('folded')"), run("Array.from($('tabs').children).map(b => b.getAttribute('aria-expanded')).indexOf('true')")];
+    assert.deepEqual(state(), [false, 1]);
+    $('foldPanel').click();
+    assert.deepEqual(state(), [true, -1]);
+    choose(run, 'Sound');
+    assert.deepEqual(state(), [false, 1]);
+    choose(run, 'Sound');
+    assert.deepEqual(state(), [true, -1]);
+    choose(run, 'Notes');
+    assert.deepEqual(state(), [false, 2]);
+    $('foldPanel').click();
+    run('(ACTIONS.open(1), 1)');
+    assert.deepEqual(state(), [false, 1], 'a button that leads to a section');
+    $('foldPanel').click();
+    run('(startTour(1), 1)');
+    assert.deepEqual(state(), [false, 1], 'a tour shows what it talks about')
+});
+
+test('a second press on the heading of an open section folds it', () => {
+    const { run } = openStudio({ url: '?lib=0' });
+    run('(tabButtons[1].click(), 1)');
+    assert.deepEqual(open(run), ['Mixer']);
+    run('(tabButtons[1].click(), 1)');
+    assert.deepEqual(open(run), []);
+    assert.equal(run("tabButtons[1].getAttribute('aria-expanded')"), 'false');
+    run('(window.onresize(), redraw(), 1)');
+    assert.deepEqual(open(run), [], 'a new size does not open it again');
+    run('(tabButtons[1].click(), 1)');
+    assert.deepEqual(open(run), ['Mixer']);
+    run('(tabButtons[1].click(), ACTIONS.open(1), 1)');
+    assert.deepEqual(open(run), ['Mixer'], 'a button that leads there opens it')
+});

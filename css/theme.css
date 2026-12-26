@@ -117,9 +117,10 @@ input[type=checkbox] { accent-color: var(--accent); }
 }
 
 /* what a control does, in a sentence (js/features/tips.js) */
-#tip, #explainBox { position: fixed; z-index: 60; background: var(--text); color: var(--bg); font: 15px/1.45 var(--sans); border-radius: 10px; box-shadow: var(--shadow);
+#tip, #explainBox { position: fixed; z-index: 60; }
+#explainBox { background: var(--text); color: var(--bg); font: 15px/1.45 var(--sans); border-radius: 10px; box-shadow: var(--shadow);
     border: 1px solid transparent; } /* an edge where a system theme removes the colors */
-#tip { width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: 9px 13px; text-align: left; white-space: normal; }
+#tip { width: max-content; max-width: min(270px, calc(100vw - 16px)); padding: 4px 9px; border: 1px solid var(--muted); border-radius: 6px; background: var(--raised); color: var(--text); font: 13px/1.4 var(--sans); text-align: left; white-space: normal; }
 #tip[hidden], #tipNote[hidden], #explainBox[hidden], #explainOver[hidden] { display: none; }
 #explainOver { position: fixed; inset: 0; z-index: 59; cursor: help; }
 #explainBox { left: 50%; bottom: calc(var(--bar, 0px) + var(--tabs, 0px) + 16px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); padding: 12px 14px 12px 18px;

@@ -28,7 +28,12 @@ let toast;
 // Buttons built from text name their action here instead of carrying code, so the page can forbid
 // scripts inside markup. Only these actions work, followed by plain numbers or a letter.
 const ACTIONS = {
+    // The heading of a section: a second press folds it.
     tab: i => {
+        if (i === page && !$('p' + i).hidden) {
+            $('p' + i).hidden = true;
+            return tabButtons[i].setAttribute('aria-expanded', 'false')
+        }
         tab(i);
         reachPanel()
     },

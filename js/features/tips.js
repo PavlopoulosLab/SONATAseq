@@ -1,12 +1,13 @@
 'use strict';
 // Explanations: a sentence about every control, from js/data/tips.js or js/data/tips-explore.js. It shows where the pointer
-// rests or the Tab key lands, and What is this? shows it for whatever is tapped, also on a touch screen. An open window
+// rests or the Tab key lands, cut to one short line, and What is this? shows all of it for whatever is tapped, also on a touch screen. An open window
 // covers that button, so in there only the pointer and the Tab key bring it up.
 (() => {
     const TIPS = SS.TIPS,
         CONTROLS = ['BUTTON', 'SELECT', 'INPUT', 'TEXTAREA', 'SUMMARY', 'A', 'CANVAS'],
         MARKS = ['tip', 'do', 'edit', 'step', 'hear', 'view-button', 'group', 'jump', 'part'],
-        WAIT = 500, // a pointer on its way elsewhere should not raise anything
+        BRIEF = 100, // letters, the most a tooltip shows
+        WAIT = 600, // a pointer on its way elsewhere should not raise anything
         LINGER = 150; // time to move the pointer onto the explanation
 
     // The names an element may go by in the list, the most exact first.
@@ -55,6 +56,14 @@
         return e.tagName === 'BUTTON' && /^(Close|Close ×|Cancel|End session|Back to the Explorer)$/.test(e.textContent.trim()) ? e.textContent.trim().replace(' ×', '') + (/^End|^Back/.test(e.textContent.trim()) ? '.' : ' this window.') : ''
     };
 
+    // The first sentence, and the next while it stays one short line.
+    SS.brief = text => {
+        const all = text.match(/.+?[.?](?= |$)/g) ?? [text];
+        let line = all[0];
+        if (line.length < 30 && all[1] && (line + all[1]).length <= BRIEF) line += all[1];
+        return line
+    };
+
     // From what is under the pointer to the control it belongs to.
     function find(target) {
         for (let e = target; e && e !== document.body; e = e.parentElement) {
@@ -95,11 +104,19 @@
         const box = place.getBoundingClientRect(),
             own = tip.getBoundingClientRect(),
             middle = x !== undefined && box.width > 320 ? x : box.left + box.width / 2,
+            // Beside a word of the menu, so that the other words stay in sight.
+            beside = place.closest('#rail') && box.top + box.height <= innerHeight / 2 + 200 && box.left < 20 && innerWidth > 860 && innerHeight > 500,
             under = box.top + box.height + 8,
             over = box.top - own.height - 8,
             low = floor();
+        if (beside) {
+            tip.style.left = box.left + box.width + 8 + 'px';
+            tip.style.top = Math.min(innerHeight - own.height - 8, box.top + (box.height - own.height) / 2) + 'px';
+            return
+        }
         tip.style.left = Math.max(8, Math.min(innerWidth - own.width - 8, middle - own.width / 2)) + 'px';
-        tip.style.top = Math.max(8, under + own.height <= low - 8 ? under : over >= 8 ? over : low - own.height - 8) + 'px'
+        // Over the control, since the eye goes on downwards.
+        tip.style.top = Math.max(8, over >= 8 ? over : under + own.height <= low - 8 ? under : low - own.height - 8) + 'px'
     }
     // In an open window, what lies outside it is covered and silent.
     const home = e => e.closest('dialog') ?? document.body;
@@ -115,7 +132,8 @@
             waiting = null;
             shown = control;
             home(control).append(tip);
-            tip.textContent = text;
+            // A menu of icons needs its names said.
+            tip.textContent = SS.brief((document.body.classList.contains('slim') && control.closest('#tabs') ? control.textContent.trim() + '. ' : '') + text);
             tip.hidden = false;
             put(place, x)
         }, tip.hidden ? WAIT : LINGER)
@@ -132,7 +150,9 @@
             waiting = null;
             return
         }
-        const found = find(e.target);
+        let found = find(e.target);
+        // Notes and letters stay in sight. What is this? explains the pictures.
+        if (found?.control.tagName === 'CANVAS') found = null;
         if (found?.control !== muted) muted = null;
         if (found) {
             titleOf(found.control);

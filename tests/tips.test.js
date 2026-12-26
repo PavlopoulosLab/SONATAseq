@@ -76,7 +76,7 @@ test('resting the pointer on a control shows its explanation, and pressing hides
     assert.equal(page.$('tip').hidden, true, 'not at once');
     later();
     assert.equal(page.$('tip').hidden, false);
-    assert.equal(page.$('tip').textContent, page.run('SS.TIPS.tempo'));
+    assert.equal(page.$('tip').textContent, page.run('SS.brief(SS.TIPS.tempo)'));
     tell('pointerdown', "$('tempo')");
     assert.equal(page.$('tip').hidden, true);
     tell('pointerover', "$('tempo')", { pointerType: 'touch' });
@@ -137,14 +137,14 @@ test('the words stay while the pointer crosses to them, and give way to another 
     tell('pointerover', "$('style')");
     later();
     tell('pointerover', "$('tempo')");
-    assert.equal(page.$('tip').textContent, page.run('SS.TIPS.style'), 'not taken away at once');
+    assert.equal(page.$('tip').textContent, page.run('SS.brief(SS.TIPS.style)'), 'not taken away at once');
     tell('pointerover', "$('tip')");
     later();
     assert.equal(page.$('tip').hidden, false);
-    assert.equal(page.$('tip').textContent, page.run('SS.TIPS.style'), 'the pointer reached the words');
+    assert.equal(page.$('tip').textContent, page.run('SS.brief(SS.TIPS.style)'), 'the pointer reached the words');
     tell('pointerover', "$('tempo')");
     later();
-    assert.equal(page.$('tip').textContent, page.run('SS.TIPS.tempo'));
+    assert.equal(page.$('tip').textContent, page.run('SS.brief(SS.TIPS.tempo)'));
     tell('pointerover', 'document.body');
     later();
     assert.equal(page.$('tip').hidden, true)
@@ -183,4 +183,34 @@ test('during What is this? the keys do nothing to the music, and a press by a sc
     page.fire('click', press);
     assert.ok(press.stopped);
     assert.equal($('explainText').textContent, page.run('SS.TIPS.stop'))
+});
+
+test('a tooltip is one short line of the explanation, and the rest is for those who ask', () => {
+    const page = openStudio({ url: '?lib=0' }), { run, $ } = page, { tell, later } = hovering(page);
+    tell('pointerover', "$('tempo')");
+    later();
+    assert.equal($('tip').textContent, 'Speed in beats per minute, from 40 to 320.');
+    tell('focusin', "$('tempo')");
+    assert.equal($('tipNote').textContent, run('SS.TIPS.tempo'), 'a screen reader gets all of it');
+    $('explain').click();
+    run("document.elementFromPoint = () => $('tempo'); $('explainOver').onclick({ clientX: 5, clientY: 5 }); 1");
+    assert.equal($('explainText').textContent, run('SS.TIPS.tempo'));
+    for (const file of ['studio.html', 'explore.html']) for (const [key, text] of openStudio({ file }).run('Object.entries(SS.TIPS).map(([k, t]) => [k, SS.brief(t)])')) assert.ok(text.length <= 100, key + ' has ' + text.length)
+});
+
+test('a pointer resting on a picture raises nothing, so the notes and letters stay in sight', () => {
+    const page = openStudio({ url: '?lib=0' }), { tell, later } = hovering(page);
+    for (const id of ['score', 'grid', 'overview']) {
+        tell('pointerover', `$('${id}')`);
+        later();
+        assert.equal(page.$('tip').hidden, true, id)
+    }
+});
+
+test('with the menu down to its icons, the tooltip says the name first', () => {
+    const page = openStudio({ url: '?lib=0' }), { tell, later } = hovering(page);
+    page.$('slim').click();
+    tell('pointerover', "$('tabs').children[4]");
+    later();
+    assert.match(page.$('tip').textContent, /^Export\. Save sound/)
 });

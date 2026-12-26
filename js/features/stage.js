@@ -2,11 +2,11 @@
 // What the middle of the Studio shows, how wide the panel is, and the drawer with the piano. All of it is remembered in this browser.
 const FRAME = 'ss-frame',
     STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows' },
-    kept = { music: 'score', science: 'rows', piano: false, wide: false };
+    kept = { music: 'score', science: 'rows', piano: false, wide: false, slim: false };
 try {
     const before = JSON.parse(stored('localStorage', FRAME));
     for (const v of ['music', 'science']) if (Object.values(STAGES).includes(before?.[v])) kept[v] = before[v];
-    for (const k of ['piano', 'wide']) kept[k] = before?.[k] === true
+    for (const k of ['piano', 'wide', 'slim']) kept[k] = before?.[k] === true
 } catch {}
 const keepFrame = () => storage('localStorage', s => s.setItem(FRAME, JSON.stringify(kept)));
 
@@ -26,9 +26,11 @@ for (const [id, what] of Object.entries(STAGES)) $(id).onclick = () => {
     showStage(what);
     keepFrame()
 };
-// On a phone there is room for the panel or the piano, not for both.
+// On a phone there is room for the panel or the piano, not for both. Says whether the piano had to go.
 function roomForPanel() {
-    if (innerWidth <= 860 && kept.piano) showPiano(false)
+    if (innerWidth > 860 || !kept.piano) return false;
+    showPiano(false);
+    return true
 }
 const setViewBeforeStage = setView;
 setView = function(name, showPanel) {
@@ -44,7 +46,8 @@ $('lookOpen').onclick = () => {
 // A canvas keeps the width it was drawn with, so everything in sight is drawn again.
 function redraw() {
     window.onresize();
-    tab(page)
+    drawScore();
+    if (!$('p' + page).hidden) tab(page)
 }
 function widen(on) {
     kept.wide = on;
@@ -57,6 +60,19 @@ $('widen').onclick = () => {
     redraw()
 };
 widen(kept.wide);
+
+// The menu with its words, or with the icons only.
+function slim(on) {
+    kept.slim = on;
+    document.body.classList.toggle('slim', on);
+    $('slim').setAttribute('aria-expanded', String(!on))
+}
+$('slim').onclick = () => {
+    slim(!kept.slim);
+    keepFrame();
+    redraw()
+};
+slim(kept.slim);
 
 function showPiano(on) {
     kept.piano = on;

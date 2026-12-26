@@ -1,5 +1,5 @@
 /* What a word of the menu is for has a color of its own: in the menu and on its sections. */
-:root { --open: #00756a; --analyze: #1d5bb8; --shape: #a84e08; --save: #6a43c4; --notes: #a8326b; --panel: clamp(330px, 29vw, 440px); }
+:root { --open: #00756a; --analyze: #1d5bb8; --shape: #a84e08; --save: #6a43c4; --notes: #a8326b; --panel: clamp(330px, 29vw, 440px); --rail: 92px; }
 :root[data-theme="dark"] { --open: #36d3c0; --analyze: #86b8ff; --shape: #ffab6b; --save: #b99bff; --notes: #ff9cc7; }
 [data-group=open] { --group: var(--open); }
 [data-group=analyze] { --group: var(--analyze); }
@@ -9,8 +9,10 @@
 
 /* The Studio fills the window and does not scroll. The menu, what you look at and the play bar stay where they are, and the panel scrolls by itself. */
 body { font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; height: 100dvh; overflow: clip; }
-main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / 92px minmax(0, 1fr) var(--panel); }
+main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / var(--rail) minmax(0, 1fr) var(--panel); }
 body.wide { --panel: min(900px, 60vw); }
+body.folded { --panel: 0px; }
+body.slim { --rail: 56px; }
 h1, h2, h3, h4, h5, h6, p { margin: 0; }
 h2 { font-size: 21px; }
 h4 { font-size: 17px; }
@@ -51,10 +53,17 @@ details { overflow-x: auto; background: var(--surface); border: 1px solid var(--
 summary { font-weight: 650; }
 
 /* the menu */
-nav#tabs { display: flex; flex-direction: column; gap: 4px; padding: 10px 6px; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line); }
+#rail { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); }
+nav#tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 10px 6px; overflow-y: auto; }
+#slim { margin: 6px; padding: 6px 0; display: grid; place-items: center; border-color: transparent; background: none; color: var(--muted); }
+#slim:hover { background: var(--raised); color: var(--text); }
+#slim svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.slim #slim svg { rotate: 180deg; }
+.folded #panel { display: none; }
 nav#tabs button { flex: none; display: grid; justify-items: center; gap: 4px; padding: 10px 2px; font-size: 14px; line-height: 1.2; background: none; border-color: transparent; color: var(--text); font-weight: 600; }
 nav#tabs button:hover { background: var(--raised); }
-nav#tabs button[aria-current] { background: color-mix(in srgb, var(--group) 20%, var(--surface)); border-color: var(--group); }
+nav#tabs button[aria-current] { border-color: var(--group); }
+nav#tabs button[aria-expanded=true] { background: color-mix(in srgb, var(--group) 20%, var(--surface)); border-color: var(--group); }
 nav#tabs svg { width: 24px; height: 24px; fill: none; stroke: var(--group); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* what you look at */
@@ -86,7 +95,7 @@ body:not([data-show=rows]) :is(#overview, #trackKey) { display: none; }
 #trackKey { font-size: 14px; margin: 6px 0 0; }
 /* on the whole window */
 .bigView main { grid-template-columns: minmax(0, 1fr); }
-.bigView :is(#tabs, #panel) { display: none; }
+.bigView :is(#rail, #panel) { display: none; }
 
 /* the panel: a heading for every section, one of them open */
 #panel { min-width: 0; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); }
@@ -319,6 +328,11 @@ body:has(#manual[open]) { overflow: hidden; }
     #used summary { padding-block: 14px; }
     td select, .fields select { min-width: 110px; }
 }
+/* the menu down to its icons. Its names are still read out. */
+@media (min-width: 861px) and (min-height: 501px) {
+    .slim nav#tabs span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .slim nav#tabs button { position: relative; }
+}
 /* A phone or a narrow window: what you look at on top, the panel under it, and the menu at the bottom. */
 @media (max-width: 860px) {
     .topbar { gap: 8px; padding: 6px 10px; }
@@ -328,7 +342,10 @@ body:has(#manual[open]) { overflow: hidden; }
     main { display: flex; flex-direction: column; }
     #screen { flex: 0 1 46%; padding: 8px 12px; gap: 6px; }
     #panel { flex: 1 1 0; min-height: 0; border: 0; border-top: 1px solid var(--line); }
-    nav#tabs { order: 3; flex: none; flex-direction: row; gap: 0; padding: 3px 4px; border: 0; border-top: 1px solid var(--line); }
+    #rail { order: 3; flex: none; border: 0; border-top: 1px solid var(--line); }
+    #slim { display: none; }
+    nav#tabs { flex-direction: row; gap: 0; padding: 3px 4px; }
+    .folded #screen { flex: 1 1 0; }
     nav#tabs button { flex: 1 1 0; min-width: 0; padding: 5px 1px; font-size: 13px; }
     #widen, #paneHead { display: none; }
     #screenTop > div:first-child { flex-basis: 100%; }
@@ -360,7 +377,9 @@ body:has(#manual[open]) { overflow: hidden; }
     body { height: auto; overflow: visible; }
     main { display: block; }
     #screen, #panes { overflow: visible; }
-    nav#tabs { position: sticky; top: 0; z-index: 5; flex-direction: row; border-block: 1px solid var(--line); }
+    #rail { position: sticky; top: 0; z-index: 5; border-block: 1px solid var(--line); }
+    #slim { display: none; }
+    nav#tabs { flex-direction: row; }
     nav#tabs button { flex: 1 1 0; min-width: 0; padding: 5px 1px; }
     .part { scroll-margin-top: 62px; }
     .part > h3 { position: static; }
