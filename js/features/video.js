@@ -101,6 +101,13 @@ function drawFrame(g, w, h) {
 }
 
 $('videoStart').onclick = () => recordVideo(0);
+// A sound device may need a second or two to wake up, as headphones without a wire do. Until then the clock of
+// the music stands still, and a picture recorded meanwhile would run behind the sound. Gives up after 20 seconds.
+async function soundAwake() {
+    const from = ctx.currentTime;
+    for (let k = 0; k < 1000 && ctx.currentTime === from; k++) await new Promise(r => setTimeout(r, 20));
+    return ctx.currentTime !== from
+}
 // Some browsers promise a format and then cannot make it. `from` is the first format still worth trying.
 async function recordVideo(from) {
     const say = s => $('videoStatus').textContent = s,
@@ -116,7 +123,20 @@ async function recordVideo(from) {
         looped = $('loop').checked;
     canvas.width = w;
     canvas.height = h;
-    await audio();
+    // The first try waits in the open window, where it can still be called off.
+    const asked = $('videoBox').open;
+    let awake = false;
+    $('videoStart').disabled = true;
+    say('Waiting for the sound to start.');
+    try {
+        await audio();
+        awake = await soundAwake()
+    } finally {
+        $('videoStart').disabled = false;
+        say('')
+    }
+    if (asked && !$('videoBox').open) return;
+    if (!awake) return say('The sound did not start, so nothing was recorded. Check the sound output of your device and try again.');
     silence();
     $('loop').checked = false;
     pos = A;

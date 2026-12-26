@@ -326,3 +326,13 @@ test('after a change of rhythm every press still moves a drum by one line', () =
             }
     assert.ok(tried > 30, String(tried))
 });
+
+test('the names at the edge of the note editor do not cover each other', () => {
+    const { run } = open('?lib=0&tab=14&mode=Direct');
+    for (const key of ['C', 'C#', 'D', 'A#'])
+        for (const to of [12, 40]) {
+            const said = run(`$('key').value = '${key}'; $('to').value = ${to}; range(); refresh(); globalThis.said = []; { const was = text; text = (g, s, x, y, c) => { if (x === 2) said.push(y); was(g, s, x, y, c) }; drawEditor(); text = was } said`).sort((a, b) => a - b);
+            assert.ok(said.length > 1);
+            for (let k = 1; k < said.length; k++) assert.ok(said[k] - said[k - 1] >= 12, key + ' ' + said.join())
+        }
+});

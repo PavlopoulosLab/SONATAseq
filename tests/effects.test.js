@@ -219,6 +219,7 @@ test('a video goes on until the reverb has rung out', async () => {
     run(`{ const make = document.createElement.bind(document); document.createElement = t => { const e = make(t); if (t === 'canvas') e.captureStream = () => ({ getVideoTracks: () => [] }); return e } } ACTIONS.fx(2); ` + short);
     // Only the tick of the player is wanted, not the one that draws the pictures.
     page.give('setInterval', (f, ms) => (ms === 28 && (page.tick = f), 1));
+    run('soundAwake = async () => true; 1');
     await run2(run, 'recordVideo(0)');
     assert.equal(run('playing'), true);
     page.from = run('start');

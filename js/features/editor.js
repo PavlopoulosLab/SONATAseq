@@ -281,7 +281,8 @@ function drawEditor() {
         const y = EDIT_TOP + k * f.line;
         // The lines of the key are lighter, so that a note outside it stands out.
         if (drum ? k % 2 : inKey.has(p % 12)) rect(g, P.grid, EDIT_LEFT, y, w, f.line - 1);
-        if (drum || p % 12 === 0 || p === f.lines[0]) text(g, drum ? SS.DRUM_NOTES.find(d => d[0] === p)[1] : pitch(p), 2, y + f.line / 2 + 4)
+        // The highest line always has its name. One just under it would be written over that.
+        if (drum || !k || p % 12 === 0 && k * f.line >= 12) text(g, drum ? SS.DRUM_NOTES.find(d => d[0] === p)[1] : pitch(p), 2, y + f.line / 2 + 4)
     });
     for (let c = 0; c <= f.count; c++) {
         const i = f.from + c, x = EDIT_LEFT + c * f.cell;

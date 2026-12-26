@@ -159,15 +159,27 @@ $('keys').addEventListener('pointerdown', e => {
 for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, lift);
 
 /* a MIDI keyboard */
-function hearMidi({ data }) {
+// Which keyboard holds which key, because one that is pulled out never says that its keys are up.
+const midiHeld = new Map();
+function hearMidi({ data }, from) {
     const [status, p, strength] = data,
         kind = status & 0xf0;
-    if (kind === 0x90 && strength) holdKey(p, Math.max(.15, strength / 127));
-    else if (kind === 0x80 || kind === 0x90) letKey(p)
+    if (kind === 0x90 && strength) {
+        midiHeld.set(p, from);
+        holdKey(p, Math.max(.15, strength / 127))
+    } else if (kind === 0x80 || kind === 0x90) {
+        midiHeld.delete(p);
+        letKey(p)
+    }
 }
 function listMidiInputs() {
     const inputs = [...midiAccess.inputs.values()];
-    for (const i of inputs) i.onmidimessage = hearMidi;
+    for (const i of inputs) i.onmidimessage = e => hearMidi(e, i.id);
+    for (const [p, from] of midiHeld)
+        if (!inputs.some(i => i.id === from)) {
+            midiHeld.delete(p);
+            letKey(p)
+        }
     $('takeStatus').textContent = inputs.length ? 'Listening to ' + inputs.map(i => i.name).join(', ') + '. Play a key to test it.' : 'No MIDI keyboard found. Plug one in and it will be picked up.'
 }
 $('midiIn').onclick = async () => {

@@ -74,6 +74,25 @@ test('a MIDI keyboard plays with its own strength, and its pedal noise is ignore
     assert.deepEqual(run('got'), [[60, 1]])
 });
 
+test('a keyboard pulled out while a key is down lets go of its notes, and only of its own', async () => {
+    const page = open(), { run, $ } = page,
+        [keys, pad] = [{ name: 'Keys', id: '1' }, { name: 'Pad', id: '2' }],
+        access = { inputs: new Map([['1', keys], ['2', pad]]), outputs: new Map() };
+    page.give('navigator', { requestMIDIAccess: () => Promise.resolve(access) });
+    $('takeFit').checked = false;
+    $('midiIn').click();
+    await page.settle();
+    keys.onmidimessage({ data: [0x90, 60, 100] });
+    keys.onmidimessage({ data: [0x90, 64, 100] });
+    keys.onmidimessage({ data: [0x80, 64, 0] });
+    pad.onmidimessage({ data: [0x90, 67, 100] });
+    run('holdKey(72); 1');
+    await page.settle();
+    access.inputs.delete('1');
+    access.onstatechange();
+    assert.deepEqual(run('[...held.keys()]'), [67, 72])
+});
+
 test('a video records the picture and the sound, and is saved when the music ends', async () => {
     const page = open('?lib=7&style=0'), { run, $, downloads } = page, seen = {};
     page.give('MediaStream', class { constructor(tracks) { seen.tracks = tracks } });
@@ -88,6 +107,7 @@ test('a video records the picture and the sound, and is saved when the music end
     assert.ok(make);
     page.give('captureTest', () => ({ getVideoTracks: () => ['picture'] }));
     run("{ const el = document.createElement.bind(document); document.createElement = n => { const e = el(n); if (n === 'canvas') e.captureStream = captureTest; return e } } 1");
+    run('soundAwake = async () => true; 1');
     $('videoStart').click();
     await page.settle();
     assert.equal(run('playing'), true);
@@ -113,6 +133,7 @@ test('a format the browser promises but cannot make is replaced by the next one'
     });
     page.give('captureTest', () => ({ getVideoTracks: () => [] }));
     run("{ const el = document.createElement.bind(document); document.createElement = n => { const e = el(n); if (n === 'canvas') e.captureStream = captureTest; return e } } 1");
+    run('soundAwake = async () => true; 1');
     $('videoStart').click();
     for (let i = 0; i < 6; i++) await page.settle();
     assert.match(tried.at(-1), /webm/);
@@ -121,6 +142,68 @@ test('a format the browser promises but cannot make is replaced by the next one'
     await page.settle();
     assert.equal(downloads.length, 1);
     assert.equal(downloads[0].type, 'video/webm')
+});
+
+test('a video starts only once the sound device is running, so that picture and sound stay together', async () => {
+    for (const wakes of [true, false]) {
+        const page = open('?lib=7&style=0'), { run, $ } = page, waiting = [];
+        let started = null;
+        page.give('MediaStream', class {});
+        page.give('MediaRecorder', class {
+            static isTypeSupported() { return true }
+            start() { this.state = 'recording'; started = run('ctx.currentTime') }
+            stop() { this.state = 'inactive' }
+        });
+        page.give('captureTest', () => ({ getVideoTracks: () => [] }));
+        run("{ const el = document.createElement.bind(document); document.createElement = n => { const e = el(n); if (n === 'canvas') e.captureStream = captureTest; return e } } $('videoBox').showModal(); 1");
+        page.give('setTimeout', (f, ms) => ms === 20 && waiting.push(f));
+        $('videoStart').click();
+        const wait = async n => {
+            for (let k = 0; k < n; k++) {
+                await page.settle();
+                waiting.splice(0).forEach(f => f())
+            }
+            await page.settle()
+        };
+        await wait(20);
+        assert.equal(started, null, 'the clock stands still, so nothing is recorded yet');
+        assert.equal(run('playing'), false);
+        assert.equal($('videoStart').disabled, true, 'a second press starts no second video');
+        if (wakes) {
+            run('ctx.currentTime = .2; 1');
+            await wait(3);
+            assert.equal(started, .2);
+            assert.equal(run('playing'), true)
+        } else {
+            for (let k = 0; k < 1200; k++) {
+                await new Promise(r => setImmediate(r));
+                waiting.splice(0).forEach(f => f())
+            }
+            await page.settle();
+            assert.equal(started, null);
+            assert.match($('videoStatus').textContent, /sound did not start/i)
+        }
+        assert.equal($('videoStart').disabled, false)
+    }
+});
+
+test('closing the window while the sound device wakes up records nothing', async () => {
+    const page = open('?lib=7&style=0'), { run, $ } = page, waiting = [];
+    let started = false;
+    page.give('MediaStream', class {});
+    page.give('MediaRecorder', class { static isTypeSupported() { return true } start() { started = true } });
+    page.give('captureTest', () => ({ getVideoTracks: () => [] }));
+    run("{ const el = document.createElement.bind(document); document.createElement = n => { const e = el(n); if (n === 'canvas') e.captureStream = captureTest; return e } } $('loop').checked = true; $('videoBox').showModal(); 1");
+    page.give('setTimeout', (f, ms) => ms === 20 && waiting.push(f));
+    $('videoStart').click();
+    await page.settle();
+    $('videoClose').click();
+    run('ctx.currentTime = .2; 1');
+    for (let k = 0; k < 4; k++) { await page.settle(); waiting.splice(0).forEach(f => f()) }
+    await page.settle();
+    assert.equal(started, false);
+    assert.equal(run('playing'), false);
+    assert.equal($('loop').checked, true)
 });
 
 test('without a recorder the app says what to do instead', () => {
