@@ -1,7 +1,7 @@
 'use strict';
 // Library, record fetching, import handlers and keyboard shortcuts.
 const shelfChoices = wanted => '<div class="choices">' + shelf.map((x, i) => wanted(x) ? '<button ' + act('pick', i) + '>' + x[0] + '<small>' + x[4] + '</small></button>' : '').join('') + '</div>';
-$('library').querySelector('summary').insertAdjacentHTML('afterend', '<h2>Real sequences</h2><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Messenger RNA uses U in place of T.</p><h3>One sequence</h3><div id="singles">' + ['Protein', 'DNA', 'RNA'].map(type => '<h4>' + type + '</h4>' + shelfChoices(x => x[1] === type && !families[x[2]])).join('') + '</div><h3>Alignments: the same protein in several species</h3><div id="alignments">' + shelfChoices(x => families[x[2]]) + '</div>' + '<p>Protein records from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA2; the histone and cytochrome groups have equal lengths and need no gaps. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h2>Look up a public record</h2><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'RNAcentral · RNA']) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p>');
+$('library').querySelector('summary').insertAdjacentHTML('afterend', '<h2>Real sequences</h2><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Messenger RNA uses U in place of T.</p><h3>One sequence</h3><div id="singles">' + ['Protein', 'DNA', 'RNA'].map(type => '<h4>' + type + '</h4>' + shelfChoices(x => x[1] === type && !families[x[2]])).join('') + '</div><h3>Alignments: the same protein in several species</h3><div id="alignments">' + shelfChoices(x => families[x[2]]) + '</div>' + '<p>Protein records from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA2; the histone and cytochrome groups have equal lengths and need no gaps. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h2>Look up a public record</h2><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. AlphaFold DB gives a protein together with its predicted structure. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'RNAcentral · RNA', 'AlphaFold DB · protein and model']) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p>');
 
 function pick(i) {
     let [t, k, ids, j] = shelf[i];
@@ -13,12 +13,13 @@ function pick(i) {
     leaveLibrary()
 }
 $('db').onchange = () => {
-    $('accession').placeholder = ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'URS00002C9E9D'][$('db').selectedIndex]
+    $('accession').placeholder = ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'URS00002C9E9D', 'P69905'][$('db').selectedIndex]
 };
 $('fetchBtn').onclick = async function() {
     let id = val('accession').trim().toUpperCase() || $('accession').placeholder,
         j = $('db').selectedIndex;
     if (!/^[A-Z0-9][A-Z0-9_.-]{2,30}$/.test(id)) return tell('Enter a single accession.');
+    if (j === 5) return getModel(id);
     let url = ['https://rest.uniprot.org/uniprotkb/' + id + '.fasta', 'https://www.ebi.ac.uk/ena/browser/api/fasta/' + id, 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=' + id + '&rettype=fasta&retmode=text', null, 'https://rnacentral.org/api/v1/rna/' + id + '.json'];
     let source = url[j] || url[2],
         previous = rows;
@@ -151,6 +152,7 @@ $('recommend').onclick = () => {
 };
 $('unmute').onclick = () => {
     rows.forEach(x => x.mute = x.solo = false);
+    freeBand(true);
     mixer();
     refresh()
 };
@@ -201,7 +203,8 @@ for (let [id, s] of [
     tell('No matching sites')
 };
 $('zoom').onchange = draw;
-for (let id of ['grid', 'gridHead', 'overview', 'roll']) $(id).onclick = e => {
+// A click on a picture of the alignment goes to that column. With Shift, two clicks set the range.
+const columnClick = id => e => {
     let r = e.target.getBoundingClientRect(),
         x = e.clientX - r.left,
         i = id.startsWith('grid') ? x < left ? -1 : first + Math.floor((x - left) / cell) : id === 'roll' ? A + Math.floor((x - 29) / (r.width - 29) * plan.length) : Math.floor(x / r.width * L);
@@ -221,6 +224,7 @@ for (let id of ['grid', 'gridHead', 'overview', 'roll']) $(id).onclick = e => {
         seek(i)
     }
 };
+for (let id of ['grid', 'gridHead', 'overview']) $(id).onclick = columnClick(id);
 for (let id of ['lo', 'hi', 'bypass']) $(id).onchange = () => {
     $('lo').value = clamp(num('lo'), 20, 19999);
     $('hi').value = clamp(num('hi'), num('lo') + 1, 20000);
@@ -251,7 +255,7 @@ $('panes').addEventListener('input', e => {
 });
 $('panes').addEventListener('change', e => {
     let id = e.target.id;
-    if (!id || ['lo', 'hi', 'bypass', 'restore', 'trialSeed', 'bioRef'].includes(id) || id.startsWith('kit')) return;
+    if (!id || ['lo', 'hi', 'bypass', 'restore', 'trialSeed', 'bioRef'].includes(id) || id.startsWith('kit') || isBandTone(id)) return;
     if (['regionType', 'minSpan', 'fraction', 'copies'].includes(id)) {
         findRuns();
         return

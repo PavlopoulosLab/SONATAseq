@@ -54,6 +54,7 @@ $('manualMenu').onclick=()=>dialog.classList.toggle('showList');
 $('manualGo').onclick=()=>{
  let d=docs[current];dialog.close();
  if(d.target==='notes')setView('music');
+ if(d.target==='variantsBox')setView('science');
  if(d.tab>=0)tab(d.tab);
  if(['library','importer','variantsBox'].includes(d.target))openSource(d.target);
  let el=document.querySelector(d.selector);

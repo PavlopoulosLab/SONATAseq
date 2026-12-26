@@ -44,7 +44,7 @@ test('the style is chosen in one menu, which says what each one is', () => {
 test('the first panel under Sound is about key and harmony', () => {
     const { run } = openStudio({ url: '?tab=0' });
     assert.equal(run('pages[page]'), 'Key & harmony');
-    for (const id of ['key', 'scale', 'oct', 'prog', 'form', 'sustain', 'space', 'density', 'seed']) assert.ok(inside(run, 'p0', id), id)
+    for (const id of ['key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed']) assert.ok(inside(run, 'p0', id), id)
 });
 
 test('the tempo has one control, in Listen, for both views', () => {

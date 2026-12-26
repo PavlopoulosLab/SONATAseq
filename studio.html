@@ -39,7 +39,7 @@
 <noscript><p style="padding:20px">The studio needs JavaScript to play and analyse sequences.</p></noscript>
 <main>
 <section id="hero">
-  <div class="row compact"><div><h2 id="dataLabel"></h2><div class="stats" id="stats"></div></div><div class="push row" role="group" aria-label="Choose a sequence"><button id="tourOpen">Take a tour</button><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="variantsOpen" aria-expanded="false" aria-controls="variantsBox">Variants</button></div></div>
+  <div class="row compact"><div><h2 id="dataLabel"></h2><div class="stats" id="stats"></div></div><div class="push row" role="group" aria-label="Choose a sequence"><button id="tourOpen">Take a tour</button><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="variantsOpen" class="science-only" aria-expanded="false" aria-controls="variantsBox">Variants</button></div></div>
   <details id="library" name="source">
     <summary>Browse library</summary>
     <hr>
@@ -57,8 +57,8 @@
   <details id="variantsBox" name="source">
     <summary>Variants</summary>
     <h2>Reference and SNVs</h2>
-  <p>Choose the forward reference sequence and its first 1-based position. Coordinates skip gaps. Accepts plain VCF or a CSV / TSV with POS, REF, ALT and optional CHROM and ID. Supply one contig or enter its exact name. Only single nucleotide substitutions are marked. Genotypes and FILTER are not evaluated.</p>
-  <div class="fields"><label>Reference row<select id="ref"></select></label><label>First position<input id="origin" type="number" min="1" value="1"></label><label>Contig filter<input id="contig" placeholder="Auto for one contig"></label></div>
+  <p>Choose the forward reference sequence beside Rows you hear, and give its first 1-based position here. Coordinates skip gaps. Accepts plain VCF or a CSV / TSV with POS, REF, ALT and optional CHROM and ID. Supply one contig or enter its exact name. Only single nucleotide substitutions are marked. Genotypes and FILTER are not evaluated.</p>
+  <div class="fields"><label>First position<input id="origin" type="number" min="1" value="1"></label><label>Contig filter<input id="contig" placeholder="Auto for one contig"></label></div>
   <textarea id="variants" rows="3" placeholder="POS,REF,ALT&#10;4,T,C" aria-label="Variant text"></textarea>
   <div class="row"><label class="file">Choose VCF or table<input class="vh" type="file" id="vcf"></label><button id="apply" class="primary">Map variants</button><button id="remove">Remove variants</button></div>
   <p id="report"></p>
@@ -86,7 +86,7 @@
   <p id="paletteKey"></p>
   <details id="rowsBox" class="fold" open><summary>Rows you hear <span id="hearNow"></span></summary>
   <div id="hearList" role="group" aria-label="Rows you hear"></div>
-  <div class="row compact" id="hearTools"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><button data-do="open 1">Band mixer</button></div>
+  <div class="row compact" id="hearTools"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><button data-do="open 1">Band mixer</button><label title="The row the others are compared with">Reference row <select id="ref"></select></label></div>
   </details>
   <div class="row compact" id="hearRow"><button id="glide" aria-describedby="glideNote">▶︎ Preview in 8 seconds</button><span class="hint" id="glideNote"><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. To hear the music, press Play at the bottom.</span></div>
   <details id="foundBox" class="fold" hidden><summary>Findings from the Explorer</summary>
@@ -199,6 +199,7 @@
 <script src="js/core/annotations.js"></script>
 <script src="js/core/frommusic.js"></script>
 <script src="js/core/tree.js"></script>
+<script src="js/core/noteedits.js"></script>
 <script src="js/core/zip.js"></script>
 <script src="js/core/melody.js"></script>
 <script src="js/core/csv.js"></script>
@@ -209,6 +210,7 @@
 <script src="js/studio/structure.js"></script>
 <script src="js/studio/known.js"></script>
 <script src="js/studio/music.js"></script>
+<script src="js/studio/desk.js"></script>
 <script src="js/studio/effects.js"></script>
 <script src="js/studio/audio.js"></script>
 <script src="js/studio/views.js"></script>
@@ -234,6 +236,7 @@
 <script src="js/features/layout.js"></script>
 <script src="js/features/annotations.js"></script>
 <script src="js/features/melody.js"></script>
+<script src="js/features/editor.js"></script>
 <script src="js/features/share.js"></script>
 <script src="js/features/figures.js"></script>
 <script src="js/features/spectrogram.js"></script>

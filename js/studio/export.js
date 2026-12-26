@@ -15,7 +15,7 @@ $('fftCsv').onclick = () => {
     csv('sequence-spectrum', ['cycles_per_residue', 'period', 'power'], seqSpec)
 };
 $('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r.name + '\n' + r.seq).join('\n'));
-$('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness', 'roughness'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3), e.rough?.toFixed(2)]));
+$('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness', 'roughness', 'edited'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3), e.rough?.toFixed(2), e.hand ? 'yes' : '']));
 
 function controls() {
     return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'groupSet', 'shapeIds', 'shapeChain', 'gramFormat', 'gramDpi', 'gramColors', 'pace', 'blastPart', 'blastProgram', 'knownIds', 'knownOf', 'melodyRow', 'branch', 'videoShape', 'sheetColor'].includes(e.id) && !/^k(it|x)[A-Z]/.test(e.id))
@@ -39,7 +39,8 @@ const projectState = () => ({
     }) => rest),
     shapes,
     known,
-    take
+    take,
+    edits
 });
 
 // Everything needed to come back to this point. `summary` repeats the parameters in use for people to read.
@@ -60,6 +61,7 @@ $('project').onclick = () => {
 
 function openProject(x) {
     if (x?.version !== 1 || !Array.isArray(x.rows) || !x.rows.every(r => instruments.includes(r.sound) && roles.includes(r.role) && ['octave', 'level', 'pan'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 100)) || !SS.safeMap(x.map) || typeof x.raw !== 'string' || !x.settings) throw Error('Invalid project');
+    const settings = oneEcho(x.settings);
     // Files saved before the two views had their own sound carry no view.
     let home = ['music', 'science'].includes(x.view) ? x.view : x.settings.mode === 'Arranged' ? 'music' : bioModes.includes(x.settings.mode) ? 'science' : view;
     setView(home, false);
@@ -69,17 +71,18 @@ function openProject(x) {
     if (x.rows.length !== rows.length) throw Error('Invalid project');
     preset(styles.findIndex(s => s[0] === x.settings.style));
     controls().forEach(e => {
-        if (x.settings[e.id] != null) putControl(e, x.settings[e.id])
+        if (settings[e.id] != null) putControl(e, settings[e.id])
     });
     let other = home === 'music' ? 'science' : 'music';
-    if (x.sounds?.[other]) sounds[other] = x.sounds[other];
+    if (x.sounds?.[other]) sounds[other] = oneEcho(x.sounds[other]);
     rows.forEach((r, i) => {
         const { sound, role, octave, level, pan, mute, solo } = x.rows[i];
-        Object.assign(r, { sound, role, octave: clamp(Math.round(octave), -3, 3), level: clamp(level, 0, 100), pan, mute: mute === true, solo: solo === true })
+        Object.assign(r, { sound, role, octave: clamp(Math.round(octave), -3, 3), level: clamp(level, 0, 100), pan, mute: mute === true, solo: solo === true, ...safeTone(x.rows[i]) })
     });
     shapes = Array.isArray(x.shapes) ? rows.map((r, i) => SS.safeShape(x.shapes[i], Array.from(r.seq).filter(a => !gap(a)).length)) : [];
     known = Array.isArray(x.known) ? rows.map((r, i) => SS.safeKnown(x.known[i], Array.from(r.seq).filter(a => !gap(a)).length)) : [];
     take = safeTake(x.take);
+    edits = SS.safeEdits(x.edits, L, ROW_MODES);
     marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);
     map = SS.safeMap(x.map);
     $('variants').value = x.variantText;

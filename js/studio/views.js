@@ -70,7 +70,7 @@ function draw() {
         cur = plan[pos - A];
     $('now').textContent = cur?.name || '';
     $('info').textContent = 'Ref ' + (c.coord ?? 'gap') + ' · ' + Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ') + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
-    if (page === 3) roll();
+    if (page === 14) followEditor();
     if (page === 8) labDraw()
 }
 
@@ -146,7 +146,6 @@ function spectrum() {
     }
     for (let x of [l, h]) rect(g, amber, x - 1, 0, 3, 156);
     for (let f of [20, 100, 500, 2000, 10000]) text(g, f, logX(f) * w, 176);
-    if (!chain) roll()
 }
 
 function fourier() {

@@ -26,6 +26,18 @@ test('a predicted model is recognised, so its values are read as confidence', ()
     assert.equal(chain.plddt, true)
 });
 
+test('a file that only mentions AlphaFold keeps its B-factors, because pLDDT never passes 100', () => {
+    // Experimental entries solved with the help of a predicted model name it in their own records.
+    // A B-factor of 115 cannot be a percentage, so the word in the file does not make these values confidence.
+    const solved = 'REMARK   4 PHASED WITH AN ALPHAFOLD MODEL\n' + PDB.replace(' 96.00', '115.00'),
+        [chain] = SS.readStructure(solved);
+    assert.equal(chain.plddt, false);
+    assert.deepEqual(chain.residues.map(r => r.b), [12.5, 44, 115]);
+    // The same marker over values that could all be pLDDT is believed.
+    const [low] = SS.readStructure(solved.replace('115.00', ' 81.00'));
+    assert.equal(low.plddt, true)
+});
+
 test('a chain fitted to a row carries its values letter by letter', () => {
     const fit = SS.fitChain(SS.readStructure(PDB)[0], 'A-GV');
     assert.deepEqual(fit.trust, [12.5, 44, 96]);

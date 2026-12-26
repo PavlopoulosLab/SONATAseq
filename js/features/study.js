@@ -82,12 +82,10 @@ async function kitPlay() {
     if (!kit.place || kit.at >= length - 1) kit.at = 0;
     kit.plays++;
     $('kxPlay').textContent = '■ Stop';
-    // The plain path, without echo or the visitor's audio filter.
-    const o = kitBus = routing(ctx);
+    // The plain path, without effects or the visitor's audio filter.
+    const o = kitBus = routing(ctx, true, true);
     o.hp.frequency.value = 0;
     o.lp.frequency.value = ctx.sampleRate / 2;
-    o.bus.disconnect();
-    o.bus.connect(o.hp);
     const begin = ctx.currentTime + .09 - kit.at / kit.speed;
     let next = kit.at;
     kitTimer = setInterval(() => {

@@ -1,6 +1,6 @@
 'use strict';
 // Share links carry settings and the id of a bundled example, never sequences, names or variants.
-const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'space', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'groups', 'stretch', 'bioSpeed', 'mapBy', 'refTone', 'codonUse', 'bright', 'charge', 'rough', 'shapeLoud', 'shapeRough', 'shapeFar', 'shapeFit', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm', 'consLoud', 'fxBass', 'fxTreble', 'fxDrive', 'fxChorus', 'fxEcho', 'fxEchoTime', 'fxRepeats', 'fxReverb', 'fxRoom', 'fadeIn', 'fadeOut', 'frame', 'frameStop', 'frameVoices', 'shapePitch', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'folds'];
+const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'groups', 'stretch', 'bioSpeed', 'mapBy', 'refTone', 'codonUse', 'bright', 'charge', 'rough', 'shapeLoud', 'shapeRough', 'shapeFar', 'shapeFit', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm', 'consLoud', 'fxBass', 'fxTreble', 'fxDrive', 'fxChorus', 'fxEcho', 'fxEchoTime', 'fxRepeats', 'fxReverb', 'fxRoom', 'fadeIn', 'fadeOut', 'frame', 'frameStop', 'frameVoices', 'shapePitch', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'folds', ...Object.keys(BAND_REST)];
 const PATTERNS = {
     stops: /^[0-9, -]{0,200}$/,
     custom: /^[x!.]{0,64}$/i,
@@ -34,6 +34,9 @@ const within = (i, list) => Number.isInteger(i) && i >= 0 && i < list.length;
 // Saved files can say which bundled example they came from. Anything else counts as the visitor's own data.
 const safeSource = s => s?.t === 'demo' && within(s.i, demos) || s?.t === 'lib' && within(s.i, shelf) || s?.t === 'pair' && Object.hasOwn(ensCache, s.k) ? s : null;
 
+// Tone and effects are left out while they are at rest, which keeps links short.
+const rowMix = r => [r.sound, r.role, r.octave, r.level, r.pan, r.mute, r.solo, ...Object.keys(TONE).some(k => r[k]) ? Object.keys(TONE).map(k => r[k]) : []];
+
 function collectState() {
     return {
         v: 1,
@@ -43,7 +46,7 @@ function collectState() {
         style: val('style'),
         c: Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, $(id).type === 'checkbox' ? $(id).checked : val(id)])),
         map,
-        mix: rows.map(r => [r.sound, r.role, r.octave, r.level, r.pan, r.mute, r.solo]),
+        mix: rows.map(rowMix),
         r: [A, B]
     }
 }
@@ -65,7 +68,7 @@ function applyMix(mix) {
     if (!Array.isArray(mix) || mix.length !== rows.length) return;
     mix.forEach((m, i) => {
         if (!Array.isArray(m)) return;
-        const [sound, role, octave, level, pan, mute, solo] = m;
+        const [sound, role, octave, level, pan, mute, solo, ...tone] = m;
         if (!Object.hasOwn(voices, sound) || !roles.includes(role)) return;
         if (![octave, level, pan].every(Number.isFinite)) return;
         Object.assign(rows[i], {
@@ -75,7 +78,8 @@ function applyMix(mix) {
             level: clamp(level, 0, 100),
             pan: clamp(pan, -100, 100),
             mute: mute === true,
-            solo: solo === true
+            solo: solo === true,
+            ...safeTone(Object.fromEntries(Object.keys(TONE).map((k, j) => [k, tone[j]])))
         })
     })
 }
@@ -92,10 +96,10 @@ function shrink(state) {
         { mix, map: notes, r, s, tab: at, ...rest } = state,
         c = Object.fromEntries(Object.entries(state.c).filter(([id, value]) => String(value) !== String(usual[id]))),
         same = (a, b) => JSON.stringify(a) === JSON.stringify(b),
-        seats = rows.map((_, j) => Object.values(seat(i, j))),
+        seats = rows.map((_, j) => rowMix(seat(i, j))),
         plain = notesFor(SS.NOTE_ORDERS[kind][state.c.mapBy], Object.keys(counts).sort());
     return {
-        ...rest, v: 2, c,
+        ...rest, v: 3, c,
         ...s ? { s } : {},
         ...at ? { tab: at } : {},
         ...same(mix, seats) ? {} : { mix },
@@ -105,12 +109,16 @@ function shrink(state) {
 }
 
 function applyState(state) {
-    if (state?.v === 2 && state.c && typeof state.c === 'object') {
+    if ([2, 3].includes(state?.v) && state.c && typeof state.c === 'object') {
         const i = styles.findIndex(x => x[0] === state.style);
         if (i < 0) return false;
-        state = { tab: 0, ...state, v: 1, c: { ...styleSettings(i), ...state.c } }
+        const usual = styleSettings(i),
+            // What a link of version 2 leaves out had another value then.
+            before = { fxEcho: 0, fxEchoTime: 'Quarter note', fxRepeats: 40, space: usual.fxEcho };
+        state = { tab: 0, ...state, c: { ...usual, ...state.v === 2 ? before : {}, ...state.c }, v: 1 }
     }
     if (state?.v !== 1 || !state.c) return false;
+    state = { ...state, c: oneEcho(state.c) };
     setView(state.view === 'science' ? 'science' : 'music', false);
     const s = state.s;
     let loaded = false;

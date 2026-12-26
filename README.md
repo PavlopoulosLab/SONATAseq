@@ -59,9 +59,11 @@ The bundled examples work without an internet connection. Fetching records and B
 ## Features
 
 **I am a musician**
-- Fifteen styles, a band mixer, rhythm and pattern editor, and frequency filters
+- Fifteen styles, a rhythm and pattern editor, and frequency filters
 - Live score on a wavy five-line staff, and a three-octave keyboard that lights up
-- Studio effects: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
+- A mixing desk: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
+- A note editor: change, move, add or remove single notes on a piano roll. The sequence never changes, and the scientist view always plays the data without edits
+- Studio effects for the whole mix: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
 - Play along on the piano, the computer keys or a MIDI keyboard, kept in key if you like, and record it as a part of the piece. Count-in and click track
 - Tempo by number or by name, in both views, and live MIDI output
 - Stereo WAV, separate tracks in one ZIP, MIDI, spectrogram and video export
@@ -104,6 +106,7 @@ The bundled examples work without an internet connection. Fetching records and B
 - The sound scores shown before anything plays, if you want them
 - A choice of 25 instruments for each sequence
 - Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, RNAcentral, Ensembl orthologs)
+- Look up a UniProt accession in AlphaFold DB to load a protein's sequence and its predicted structure together
 - Share settings as a link or QR code. It carries settings and at most the number of a bundled example, never your sequences. Links made on `localhost` work only on that computer
 - Undo and redo, and sessions saved to one readable JSON file with every parameter
 - A panel that lists the parameters behind whatever is playing

@@ -141,6 +141,7 @@ function variants() {
     hits = found;
     $('report').textContent = hits.length + ' mapped alternate alleles · ' + Object.entries(issues).map(([k, n]) => k + ' (' + n + ')').join(' · ');
     $('variantTable').innerHTML = hits.length ? table(['Contig', 'Position', 'REF', 'ALT', 'ID', 'Column', 'ALT in rows'], hits.slice(0, 500).map(x => [esc(x.chr), x.p, x.r, x.a, esc(x.id), jumpLink(x.i), rows.filter(r => r.seq[x.i].replace('U', 'T') === x.a.replace('U', 'T')).length])) : '';
+    // A musician sees how much there is to play. The rest is for the scientist view.
     $('stats').innerHTML = [
         ['Sequences', rows.length],
         ['Columns', L],
@@ -148,7 +149,7 @@ function variants() {
         ['Variable', cols.filter(c => c.variable).length],
         ['Missing', pct(1 - total / (L * rows.length))],
         ['SNV sites', cols.filter(c => c.v.length).length]
-    ].map(([k, v]) => '<div class="stat"><strong>' + v + '</strong><small>' + k + '</small></div>').join('')
+    ].map(([k, v], i) => '<div class="stat' + (i > 1 ? ' science-only' : '') + '"><strong>' + v + '</strong><small>' + k + '</small></div>').join('')
 }
 
 function table(h, r) {
@@ -171,24 +172,16 @@ function seat(style, i) {
         level: i === 0 ? 90 : i < 6 ? 54 : 34,
         pan: i === 0 ? 0 : (i % 2 ? -1 : 1) * (25 + i * 11 % 54),
         mute: false,
-        solo: false
+        solo: false,
+        high: 0,
+        low: 0,
+        echo: 0,
+        reverb: 0
     }
 }
 
-function mixer() {
-    $('mixer').innerHTML = table(['Sequence', 'Sound', 'Role', 'Octave', 'Level', 'Pan', 'Mute', 'Solo'], rows.map((r, i) => [SS.sourceHtml(r.name), ...['sound', 'role', 'octave', 'level', 'pan', 'mute', 'solo'].map((k, j) => {
-        let a = ' aria-label="' + k + ' ' + (i + 1) + '" data-edit="' + i + ' ' + k + '"';
-        return j < 3 ? '<select' + a + '>' + opts([instruments, roles, [-3, -2, -1, 0, 1, 2, 3]][j]).replace('>' + r[k] + '</option>', ' selected>' + r[k] + '</option>') + '</select>' : j < 5 ? '<input type="range" min="' + (j === 4 ? -100 : 0) + '" max="100" value="' + r[k] + '"' + a + '>' : '<input type="checkbox" ' + (r[k] ? 'checked' : '') + a + '>'
-    })]))
-}
-
 // Whether the mixer lets a row through.
-const isHeard = (r, _, all = rows) => !r.mute && r.level > 0 && (r.solo || !all.some(x => x.solo));
-
-function edit(i, k, e) {
-    rows[i][k] = e.type === 'checkbox' ? e.checked : ['level', 'pan', 'octave'].includes(k) ? +e.value : e.value;
-    refresh()
-}
+const isHeard = (r, _, all = rows) => !r.mute && r.level > 0 && (r.solo || !all.some(x => x.solo) && !bandAlone());
 
 function remap() {
     const orders = SS.NOTE_ORDERS[kind],
@@ -234,7 +227,9 @@ function presetValues(i) {
         form: anal ? 'Rows only' : i === 2 || i === 5 ? 'Trade phrases' : 'Build & resolve',
         swing: [2, 10].includes(i) ? 55 : i === 7 ? 30 : 0,
         human: anal ? 0 : 6,
-        space: anal ? 0 : i === 1 ? 42 : 16,
+        fxEcho: i === 1 ? 42 : 16,
+        fxEchoTime: 'Dotted eighth',
+        fxRepeats: 0,
         sustain: i === 1 ? 155 : anal ? 75 : 85,
         phrase: 4,
         breath: anal ? 0 : 1,
@@ -248,6 +243,7 @@ function presetValues(i) {
         sound0: inst.split('|')[2],
         sound1: inst.split('|')[3],
         sound2: i === 6 ? 'Electronic' : [2, 4, 7].includes(i) ? 'Soft brushes' : 'Studio kit',
+        ...BAND_REST,
         accent: 0,
         stops: '',
         ...anal ? Object.fromEntries(FX.map(id => [id, 0])) : {},
@@ -258,7 +254,7 @@ function presetValues(i) {
 function preset(i) {
     $('style').selectedIndex = i;
     let v = presetValues(i);
-    for (let k in v) $(k).value = v[k];
+    for (let k in v) typeof v[k] === 'boolean' ? $(k).checked = v[k] : $(k).value = v[k];
     $('desc').textContent = styles[i][7];
     assign();
     remap();

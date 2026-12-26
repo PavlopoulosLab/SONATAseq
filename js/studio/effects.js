@@ -12,16 +12,22 @@ const ECHO_BEATS = { 'Eighth note': .5, 'Dotted eighth': .75, 'Quarter note': 1,
         ['Dream', { fxChorus: 45, fxReverb: 45, fxRoom: 'Hall', fxEcho: 20, fxEchoTime: 'Quarter note', fxRepeats: 40 }],
         ['Warm tape', { fxDrive: 35, fxTreble: -5, fxBass: 3, fxChorus: 12 }]
     ];
-$('p3').insertAdjacentHTML('afterbegin', card('Studio effects', '<p>Choose a ready-made sound, or set each effect yourself. You hear them live, and WAV files and videos carry them. MIDI and sheet music do not.</p><div class="row">' + FX_SETS.map(([name], i) => '<button ' + act('fx', i) + '>' + name + '</button>').join('') + '</div>' +
-    fields(field('fxReverb', 'Reverb · %', [0, 100], 0), field('fxRoom', 'Reverb space', Object.keys(ROOMS), 0), field('fxEcho', 'Echo · %', [0, 80], 0), field('fxEchoTime', 'Echo every', Object.keys(ECHO_BEATS), 0, 'Follows the tempo.'), field('fxRepeats', 'Echo repeats · %', [0, 80], 40), field('fxChorus', 'Chorus · %', [0, 100], 0, 'Makes one instrument sound like several.'), field('fxDrive', 'Warmth · %', [0, 100], 0, 'Soft distortion, like tape.'), field('fxBass', 'Bass · dB', [-12, 12], 0), field('fxTreble', 'Treble · dB', [-12, 12], 0), field('fadeIn', 'Fade in · seconds', [0, 10, .5], 0), field('fadeOut', 'Fade out · seconds', [0, 10, .5], 0, 'Not while Loop is on.'))));
+$('p3').insertAdjacentHTML('afterbegin', card('Studio effects', '<p>Choose a ready-made sound, or set each effect yourself. You hear them live, and WAV files and videos carry them. MIDI and sheet music do not. Reverb and echo here are for the whole mix. In the Band mixer each part has its own, and the master strip has bass, treble and warmth.</p><div class="row">' + FX_SETS.map(([name], i) => '<button ' + act('fx', i) + '>' + name + '</button>').join('') + '</div>' +
+    fields(field('fxReverb', 'Reverb · %', [0, 100], 0), field('fxRoom', 'Reverb space', Object.keys(ROOMS), 0), field('fxEcho', 'Echo · %', [0, 80], 0, 'Each style brings a little.'), field('fxEchoTime', 'Echo every', Object.keys(ECHO_BEATS), 0, 'Follows the tempo.'), field('fxRepeats', 'Echo repeats · %', [0, 80], 0, 'At 0 it sounds once. Higher goes on longer.'), field('fxChorus', 'Chorus · %', [0, 100], 0, 'Makes one instrument sound like several.'), field('fadeIn', 'Fade in · seconds', [0, 10, .5], 0), field('fadeOut', 'Fade out · seconds', [0, 10, .5], 0, 'Not while Loop is on.'))));
 $('fxRoom').value = 'Hall';
-$('fxEchoTime').value = 'Quarter note';
+$('fxEchoTime').value = 'Dotted eighth';
 for (const id of [...FX, 'fxRoom', 'fxEchoTime', 'fxRepeats']) $(id).onchange = () => refresh();
 ACTIONS.fx = i => {
     for (const id of FX) $(id).value = 0;
     for (const [id, value] of Object.entries(FX_SETS[i][1])) $(id).value = value;
     refresh()
 };
+
+// Settings from before there was one echo name a room echo, `space`: one copy, a dotted eighth later.
+// Where an echo was set by hand as well, that one stays.
+function oneEcho({ space, ...s }) {
+    return space === undefined || +s.fxEcho > 0 || !(+space > 0) && s.fxEcho !== undefined ? s : { ...s, fxEcho: +space || 0, fxEchoTime: 'Dotted eighth', fxRepeats: 0 }
+}
 
 const spaces = new Map();
 // The sound of a room: noise that dies away. Made the same way every time.
@@ -47,9 +53,11 @@ function roomSound(c, name) {
 }
 const echoSeconds = () => 60 / num('tempo') * ECHO_BEATS[val('fxEchoTime')];
 
+// A single soft echo, as most styles have, does not add enough to need it.
+const limited = () => FX.slice(0, 6).some(id => num(id) && (id !== 'fxEcho' || num('fxRepeats') || num('fxEcho') > 65)) || deskAdds();
 // Effects add to one another. This keeps the sum from distorting. Without effects it is not needed.
 function limiter(c, from) {
-    if (!FX.slice(0, 6).some(id => num(id))) return from;
+    if (!limited()) return from;
     const l = c.createDynamicsCompressor();
     l.threshold.value = -9;
     l.knee.value = 0;
@@ -135,7 +143,7 @@ function effects(c, from) {
 // How long the sound rings on after the last note, in seconds.
 function soundTail() {
     const repeats = num('fxRepeats') / 100;
-    return 2 + (num('fxReverb') ? ROOMS[val('fxRoom')] : 0) + (num('fxEcho') ? echoSeconds() * Math.min(12, 1 + (repeats ? Math.log(.01) / Math.log(repeats) : 0)) : 0)
+    return 2 + (num('fxReverb') || sends('reverb') ? ROOMS[val('fxRoom')] : 0) + (num('fxEcho') || sends('echo') ? echoSeconds() * Math.min(12, 1 + (repeats ? Math.log(.01) / Math.log(repeats) : 0)) : 0)
 }
 
 // Fades a performance that lasts `duration` seconds. It begins at second `from`, when the clock says `at`.

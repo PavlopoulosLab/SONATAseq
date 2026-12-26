@@ -6,7 +6,7 @@ const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e
 
 test('every way to choose a sequence is in the Sequence card', () => {
     const { run } = openStudio();
-    for (const id of ['browse', 'open', 'variantsOpen', 'library', 'example', 'accession', 'homolog', 'importer', 'input', 'variantsBox', 'variants', 'ref'])
+    for (const id of ['browse', 'open', 'variantsOpen', 'library', 'example', 'accession', 'homolog', 'importer', 'input', 'variantsBox', 'variants'])
         assert.ok(inside(run, 'hero', id), id)
 });
 
@@ -160,7 +160,7 @@ test('a tab that holds several panels names them above the open one', () => {
     assert.equal($('sections').hidden, true, 'Listen is a single panel');
     open('Sound');
     assert.equal($('sections').hidden, false);
-    assert.deepEqual(names(run, 'sections'), ['Key & harmony', 'Band mixer', 'Rhythm & stops', 'Effects & filters', 'Note map']);
+    assert.deepEqual(names(run, 'sections'), ['Key & harmony', 'Band mixer', 'Note editor', 'Rhythm & stops', 'Effects & filters', 'Note map']);
     assert.equal($('paneTitle').textContent, 'Sound');
     run("(setView('science'), 1)");
     open('Analyze');
@@ -278,4 +278,67 @@ test('swiping the alignment moves along it, and stays inside the range', () => {
     assert.equal(studio.run('pos'), 0);
     swipe(300, 100, 'mouse');
     assert.equal(studio.run('pos'), 0)
+});
+
+test('the long column table is folded until it is opened, and stays as it was left', () => {
+    const page = openStudio({ url: '?lib=0&view=science&tab=4' });
+    assert.equal(page.$('columnsBox').open, false);
+    assert.match(page.$('columns').textContent, /First 500 selected sites/, 'the table is still there');
+    page.$('columnsBox').open = true;
+    page.$('columnsBox').ontoggle();
+    assert.equal(openStudio({ localStorage: page.localStorage }).$('columnsBox').open, true)
+});
+
+test('counts that only a biologist reads are kept for the scientist view', () => {
+    const { run } = openStudio({ url: '?lib=0' });
+    const names = only => run(`[...$('stats').querySelectorAll('.stat')].filter(x => x.classList.contains('science-only') === ${only}).map(x => x.querySelector('small').textContent)`);
+    assert.deepEqual(names(false), ['Sequences', 'Columns']);
+    assert.deepEqual(names(true), ['Conserved', 'Variable', 'Missing', 'SNV sites'])
+});
+
+test('Variants is offered in the scientist view only, and leaves no open panel behind', () => {
+    const { run, $ } = openStudio({ url: '?lib=0&view=science' });
+    assert.ok($('variantsOpen').classList.contains('science-only'));
+    $('variantsOpen').onclick();
+    assert.equal($('variantsBox').open, true);
+    run("(setView('music'), 1)");
+    assert.equal($('variantsBox').open, false);
+    assert.equal($('variantsOpen').getAttribute('aria-expanded'), 'false')
+});
+
+test('changing to the musician view leaves the other sources as they are', () => {
+    const { run, $ } = openStudio({ url: '?lib=0&view=science' });
+    $('browse').onclick();
+    run("(setView('music'), 1)");
+    assert.equal($('library').open, true)
+});
+
+test('help on variants leads a musician to the scientist view, where the button is', () => {
+    const { run, $ } = openStudio({ url: '?lib=0' });
+    const topic = run("SS_DOCS.findIndex(t => t.target === 'variantsBox')");
+    run("($('helpLaunch').onclick(), $('manualNav').onclick({ target: [...$('manualNav').querySelectorAll('button')].find(b => +b.dataset.id === " + topic + ") }), $('manualGo').onclick(), 1)");
+    assert.equal(run('view'), 'science');
+    assert.equal($('variantsBox').open, true);
+    assert.match(run('SS_DOCS[' + topic + '].html'), /BioMedical Scientist/)
+});
+
+test('the letter table is folded until it is opened, and stays as it was left', () => {
+    const page = openStudio({ url: '?lib=0&view=science&tab=4' });
+    assert.equal(page.$('freqBox').open, false);
+    assert.match(page.$('freq').textContent, /Letter.*Share/, 'the table is still there');
+    page.$('freqBox').open = true;
+    page.$('freqBox').ontoggle();
+    assert.equal(openStudio({ localStorage: page.localStorage }).$('freqBox').open, true)
+});
+
+test('the reference row is chosen beside the rows you hear, in both views and in one place', () => {
+    const { run, $ } = openStudio({ url: '?lib=0' });
+    assert.ok(inside(run, 'hearTools', 'ref'));
+    assert.equal(run("document.querySelectorAll('select').filter(e => e.id === 'ref').length"), 1);
+    assert.match($('ref').parentElement.textContent, /^Reference row/);
+    assert.ok(!$('ref').parentElement.classList.contains('science-only'));
+    $('ref').value = '1';
+    $('ref').onchange();
+    assert.equal(run("usedParameters().Sequence['Reference row']"), run('rows[1].name'));
+    assert.match($('variantsBox').textContent, /Rows you hear/, 'the Variants panel says where it is')
 });

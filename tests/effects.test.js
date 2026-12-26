@@ -18,7 +18,7 @@ const kinds = c => c.nodes.map(n => n.kind);
 test('without effects the sound path is the one it always was', () => {
     const { run, made } = open();
     run('routing(new AudioContext()); 1');
-    assert.deepEqual(kinds(made[0]).sort(), ['Analyser', 'BiquadFilter', 'BiquadFilter', 'Delay', 'DynamicsCompressor', 'Gain', 'Gain', 'Gain', 'Gain'])
+    assert.deepEqual(kinds(made[0]).sort(), ['Analyser', 'BiquadFilter', 'BiquadFilter', 'DynamicsCompressor', 'Gain', 'Gain', 'Gain'])
 });
 
 test('each effect joins the path, and all of it still reaches the speakers', () => {

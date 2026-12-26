@@ -81,7 +81,6 @@ const PARAMETERS = [
     ['Filters and effects', 'win', 'Low complexity window', unit('residues'), () => val('lcMode') !== 'Highlight'],
     ['Filters and effects', 'threshold', 'Low complexity cutoff', unit('bits'), () => val('lcMode') !== 'Highlight'],
     ['Filters and effects', 'accent', 'SNV bell level', null, always],
-    ['Filters and effects', 'space', 'Room echo', percent, always],
     ['Filters and effects', 'fxReverb', 'Reverb', percent, always],
     ['Filters and effects', 'fxRoom', 'Reverb space', null, () => num('fxReverb') > 0],
     ['Filters and effects', 'fxEcho', 'Echo', percent, always],
@@ -96,17 +95,22 @@ const PARAMETERS = [
     ['Filters and effects', 'bypass', 'Audio filter', () => $('bypass').checked ? 'Off' : 'On', always],
     ['Filters and effects', 'lo', 'Lower limit', unit('Hz'), () => !$('bypass').checked],
     ['Filters and effects', 'hi', 'Upper limit', unit('Hz'), () => !$('bypass').checked],
-    ['Filters and effects', 'volume', 'Volume', percent, always]
+    ['Filters and effects', 'volume', 'Volume', percent, always],
+    // The band strips of the mixing desk, where they are not at rest.
+    ...PLAYERS.flatMap((name, i) => ['high', 'low', 'echo', 'reverb', 'pan', 'mute', 'solo'].map(k => {
+        const id = bandId(k, i), switched = ['mute', 'solo'].includes(k);
+        return ['Band', id, name + ' ' + k, switched ? () => 'On' : v => stripText(k, +v), m => m.arranged && (switched ? $(id).checked : num(id) !== BAND_REST[id])]
+    }))
 ].map(([group, id, label, write, uses]) => ({ group, id, label, write: write ?? (v => v), uses }));
 
 const valueOf = p => String(p.write(val(p.id)));
 const unusedParameters = () => {
     const m = now();
-    return PARAMETERS.filter(p => !p.uses(m))
+    return PARAMETERS.filter(p => !p.uses(m) && !(p.id in BAND_REST))
 };
 
 function rowText(r) {
-    return r.sound + (r.octave ? ', octave ' + (r.octave > 0 ? '+' : '') + r.octave : '') + (val('mode') === 'Arranged' ? ', ' + r.role : '') + ', level ' + r.level + ', pan ' + r.pan
+    return r.sound + (r.octave ? ', octave ' + (r.octave > 0 ? '+' : '') + r.octave : '') + (val('mode') === 'Arranged' ? ', ' + r.role : '') + ', level ' + r.level + ', pan ' + r.pan + Object.keys(TONE).filter(k => r[k]).map(k => ', ' + k + ' ' + stripText(k, r[k])).join('')
 }
 
 // { group: { label: value } } for everything the current sound depends on.
@@ -120,15 +124,14 @@ function usedParameters() {
                 Columns: A + 1 + ' to ' + (B + 1) + ' of ' + L,
                 'Reference row': rows[num('ref')]?.name ?? ''
             },
-            Listening: { Mode: m.mode, ...m.arranged ? { Style: val('style') } : {}, Notes: events().length.toLocaleString('en'), Length: (plan.length * timing().dt).toFixed(1) + ' s' }
+            Listening: { Mode: m.mode, ...m.arranged ? { Style: val('style') } : {}, Notes: events().length.toLocaleString('en'), ...editedNotes() ? { 'Edited notes': editedNotes() } : {}, Length: (plan.length * timing().dt).toFixed(1) + ' s' }
         };
     for (const p of PARAMETERS)
         if (p.uses(m)) (used[p.group] ??= {})[p.label] = valueOf(p);
     if (m.letters) (used.Notes ??= {})['Note map'] = Object.entries(map).map(([x, n]) => x + ' ' + (n < 0 ? 'rest' : pitch(n))).join(', ');
     // Mappings I to IV play one line and leave the mixer out. Column modes use the first row that sounds.
     if (m.plain || m.bio === 4) {
-        const solo = rows.some(r => r.solo);
-        let heard = rows.filter(r => !r.mute && (!solo || r.solo) && r.level);
+        let heard = rows.filter(r => isHeard(r));
         if (['Consensus', 'Entropy', 'Imported SNVs'].includes(m.mode)) heard = heard.slice(0, 1);
         used.Instruments = Object.fromEntries(rows.map((r, i) => [i + 1 + ' ' + r.name, heard.includes(r) ? m.plain ? rowText(r) : 'Sounding' : 'Silent']))
     }
@@ -160,6 +163,9 @@ audition = async function(x) {
     $('used').hidden = false;
     $('usedNow').textContent = 'Single note';
     $('usedBody').innerHTML = list({ Letter: x, Pitch: pitch(map[x]) + ', ' + hz(map[x]).toFixed(1) + ' Hz', Instrument: 'Piano', Length: '0.45 s', 'Brightness follows': val('bright') })
+};
+deskChanged = () => {
+    if (!$('used').hidden) renderUsed()
 };
 const refreshThenList = refresh;
 refresh = function() {

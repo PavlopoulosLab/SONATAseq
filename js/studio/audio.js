@@ -40,10 +40,9 @@ const tones = {
 const overtones = (h, bright) => bright === undefined ? h : Array.from({ length: Math.max(8, h.length) }, (_, i) => (h[i] ?? 0) * (i + 1) ** (bright - 1) + (i ? .6 * bright / (i + 1) : 0));
 
 // `master` holds the mix together at the end. Separate tracks do without, so that they add up to the mix.
-function routing(c, master = true) {
+// `dry` leaves out every effect, for listening tests.
+function routing(c, master = true, dry = false) {
     let bus = c.createGain(),
-        delay = c.createDelay(),
-        echo = c.createGain(),
         hp = c.createBiquadFilter(),
         lp = c.createBiquadFilter(),
         comp = master ? c.createDynamicsCompressor() : c.createGain(),
@@ -60,13 +59,10 @@ function routing(c, master = true) {
     }
     fade.gain.value = 1;
     an.fftSize = 4096;
-    delay.delayTime.value = 45 / num('tempo');
-    echo.gain.value = num('space') / 100;
     bus.connect(hp);
-    bus.connect(delay).connect(echo).connect(hp);
     hp.connect(lp);
-    for (const out of effects(c, lp)) out.connect(comp);
-    (master ? limiter(c, comp) : comp).connect(vol).connect(fade).connect(an).connect(c.destination);
+    for (const out of dry ? [lp] : effects(c, lp)) out.connect(comp);
+    (master && !dry ? limiter(c, comp) : comp).connect(vol).connect(fade).connect(an).connect(c.destination);
     let o = {
         bus,
         hp,
@@ -76,7 +72,9 @@ function routing(c, master = true) {
         an,
         c,
         cache: new Map(),
-        waves: new Map()
+        waves: new Map(),
+        strips: new Map(),
+        limited: limited()
     };
     filter(o);
     return o
@@ -93,7 +91,6 @@ function filter(o = chain) {
 function sound(o, e, at) {
     let {
         c,
-        bus,
         cache,
         waves
     } = o, v = c.createGain(), pan = c.createStereoPanner(), a = at, p = e.p, n = e.sound, l = e.l, src, amp = e.v * .245, attack = .003, decay = 1, release = .06;
@@ -153,10 +150,10 @@ function sound(o, e, at) {
         depth.gain.value = e.rough / 2;
         shaken.gain.value = 1 - e.rough / 2;
         tremor.connect(depth).connect(shaken.gain);
-        v.connect(shaken).connect(pan).connect(bus);
+        v.connect(shaken).connect(pan).connect(stripIn(o, e.ch));
         tremor.start(a);
         tremor.stop(a + l + release + .005)
-    } else v.connect(pan).connect(bus);
+    } else v.connect(pan).connect(stripIn(o, e.ch));
     let g = v.gain;
     g.setValueAtTime(0, a);
     g.linearRampToValueAtTime(amp, a + attack);
@@ -172,6 +169,7 @@ function silence() {
         chain.vol.disconnect();
         chain = null
     }
+    restMeters();
     clearInterval(timer);
     silenceListeners.forEach(f => f());
     playing = false;
@@ -261,8 +259,8 @@ async function play() {
 
     function loop() {
         if (playing && current === chain) {
-            if (page === 3 && performance.now() - last > 32) {
-                spectrum();
+            if ([1, 3].includes(page) && performance.now() - last > 32) {
+                page === 1 ? showMeters() : spectrum();
                 last = performance.now()
             }
             requestAnimationFrame(loop)
@@ -299,6 +297,7 @@ function refresh() {
         return
     }
     draw();
+    showDesk();
     if (page === 8) lab();
     if (page === 4) analysis();
     if (page === 3) spectrum();

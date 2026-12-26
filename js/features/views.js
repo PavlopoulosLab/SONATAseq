@@ -3,8 +3,8 @@
 // A tab holds the panels that serve one purpose. The numbers are the panels, which links and saved sessions use too.
 const LISTEN = 11;
 const VIEW_GROUPS = {
-    music: [['Listen', [LISTEN]], ['Sound', [0, 1, 2, 3, 5]], ['Analyze', [13, 10]], ['Export', [6]]],
-    science: [['Listen', [LISTEN]], ['Analyze', [4, 13, 9, 8]], ['Protein', [12, 10]], ['Sound', [1, 3, 5]], ['Export', [6]]]
+    music: [['Listen', [LISTEN]], ['Sound', [0, 1, 14, 2, 3, 5]], ['Analyze', [13, 10]], ['Export', [6]]],
+    science: [['Listen', [LISTEN]], ['Analyze', [4, 13, 9, 8]], ['Protein', [12, 10]], ['Sound', [1, 14, 3, 5]], ['Export', [6]]]
 };
 // The color of each tab in css/studio.css, and the panel that lends it an icon.
 const GROUP_LOOK = { Listen: ['play', LISTEN], Analyze: ['analyze', 4], Protein: ['protein', 10], Sound: ['shape', 1], Export: ['save', 6] };
@@ -24,7 +24,6 @@ let view = 'music';
 const PLAIN = {
     swing: 0,
     human: 0,
-    space: 0,
     random: 0,
     mask: 'Every column',
     stops: '',
@@ -60,13 +59,15 @@ function putControl(e, value) {
 }
 
 function putSound(sound) {
-    for (const id of ['mode', ...Object.keys(PLAIN)])
+    for (const id of ['mode', ...Object.keys(PLAIN), 'fxEchoTime', 'fxRepeats'])
         if (sound[id] != null) putControl($(id), sound[id])
 }
 
 function takeSound() {
     return {
         ...Object.fromEntries(Object.keys(PLAIN).map(id => [id, id === 'bypass' ? $(id).checked : val(id)])),
+        fxEchoTime: val('fxEchoTime'),
+        fxRepeats: val('fxRepeats'),
         mode: view === 'music' ? musicMode : val('mode')
     }
 }
@@ -79,6 +80,8 @@ function setView(name, showPanel = true) {
     }
     view = name;
     document.body.dataset.view = name;
+    // Only the scientist view has the button that closes this panel.
+    if (name === 'music' && $('variantsBox').open) openSource(null);
     for (const b of document.querySelectorAll('[data-view-button]')) b.setAttribute('aria-pressed', String(b.dataset.viewButton === name));
     $('tabs').replaceChildren(...VIEW_GROUPS[name].map(([title, list]) => {
         const [key, icon] = GROUP_LOOK[title],
@@ -107,8 +110,7 @@ document.addEventListener('themechange', () => {
     if (!cols.length) return;
     draw();
     if (page === 3) {
-        spectrum();
-        roll()
+        spectrum()
     }
     if (page === 4) analysis();
     if (page === 8) lab()

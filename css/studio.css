@@ -156,6 +156,47 @@ td input[type=range] { min-width: 76px; }
 td button { padding: 4px 8px; }
 .meter { height: 8px; border-radius: 4px; background: var(--raised); min-width: 80px; }
 .meter div { background: var(--accent); height: 100%; border-radius: 4px; }
+/* the mixing desk: a strip for each part, side by side */
+.desk { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin: 12px 0; }
+.desk > section { min-width: 0; max-width: 100%; }
+.desk > section:first-child { flex: 1 1 420px; }
+.strips { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px 3px 10px; }
+.strips > div:not(.strip) { display: flex; gap: 8px; }
+.strip { flex: 0 0 132px; display: flex; flex-direction: column; gap: 7px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); }
+.strip h3 { margin: 0; font-size: 14px; line-height: 1.25; height: 2.5em; overflow: hidden; overflow-wrap: anywhere; }
+.strip label { display: block; font-size: 14px; color: var(--muted); }
+.strip .pick span { display: block; margin-bottom: 2px; }
+.strip select { width: 100%; min-width: 0; font-size: 14px; padding: 5px 4px; }
+.strip .knob > span, .fader label > span { display: flex; justify-content: space-between; gap: 4px; }
+.strip .said { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.strip .knob input { width: 100%; min-width: 0; margin: 2px 0; }
+.fader { display: grid; grid-template-columns: 1fr 14px; gap: 10px; }
+.fader label { display: grid; justify-items: center; gap: 6px; }
+.fader label > span { width: 100%; }
+.fader input { writing-mode: vertical-lr; direction: rtl; width: 24px; height: 120px; touch-action: none; }
+.vu { grid-column: 2; width: 14px; min-height: 148px; border-radius: 4px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
+.vu i { display: block; height: 100%; transform: scaleY(0); transform-origin: bottom; background: var(--play); }
+.pushes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.push-key { position: relative; }
+.push-key input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.push-key span { display: block; text-align: center; padding: 6px 0; border: 1px solid var(--muted); border-radius: 6px; background: var(--surface); color: var(--text); }
+.push-key.mute input:checked + span { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.push-key.solo input:checked + span { background: var(--orange-fill); border-color: var(--orange-fill); color: #04224a; }
+.push-key input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.strip.silent { border-style: dashed; }
+.strip.silent > :is(h3, .pick, .knob, .fader) { opacity: .6; }
+#masterStrip .strip { border-color: var(--group, var(--accent)); }
+#masterStrip button { font-size: 14px; padding: 6px 4px; }
+#masterStrip .hint { font-size: 14px; line-height: 1.3; margin: 0; }
+#masterStrip .vu { grid-column: 1 / -1; width: 28px; justify-self: center; }
+/* the note editor */
+#editor { touch-action: pan-x pan-y; cursor: pointer; border-radius: 6px; }
+#editor:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#editTools { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+#editTools .row { margin: 0; gap: 6px; }
+#editSaid { min-height: 1.5em; font-weight: 650; color: var(--text); }
+#editPart { max-width: 280px; }
+@media (pointer: coarse) { .push-key span { padding: 12px 0; } .fader input { width: 36px; } }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 5px 0 12px; }
 
 /* what each view leaves out */
@@ -317,23 +358,6 @@ body:has(#manual[open]) { overflow: hidden; }
     #forecastLine span { margin-left: 0; }
     .toolset { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 
-    /* each sequence in the mixer becomes a block of its own */
-    #mixer { max-height: none; }
-    #mixer :is(table, tbody) { display: block; }
-    #mixer thead { display: none; }
-    #mixer tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-    #mixer td { display: grid; gap: 4px; padding: 0; border: 0; min-width: 0; color: var(--muted); }
-    #mixer td:first-child { grid-column: 1 / -1; color: var(--text); font-weight: 650; white-space: normal; overflow-wrap: anywhere; }
-    #mixer td:nth-child(4) { grid-column: 1 / -1; }
-    #mixer td:is(:nth-child(7), :nth-child(8)) { display: flex; align-items: center; gap: 10px; min-height: 40px; }
-    #mixer td:nth-child(2)::before { content: "Sound"; }
-    #mixer td:nth-child(3)::before { content: "Role"; }
-    #mixer td:nth-child(4)::before { content: "Octave"; }
-    #mixer td:nth-child(5)::before { content: "Level"; }
-    #mixer td:nth-child(6)::before { content: "Pan"; }
-    #mixer td:nth-child(7)::before { content: "Mute"; }
-    #mixer td:nth-child(8)::before { content: "Solo"; }
-    #mixer td :is(select, input[type=range]) { width: 100%; min-width: 0; }
     #map { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
 }
 /* a phone on its side has little height to spare */
@@ -467,6 +491,7 @@ body:has(#manual[open]) { overflow: hidden; }
 #hearList { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0 18px; max-height: 148px; overflow: auto; }
 #rowsBox #hearTools { margin: 4px 0 0; gap: 6px; }
 #hearTools button { padding: 4px 10px; font-size: 14px; }
+#ref { min-width: 0; max-width: 270px; }
 #glideNote { flex: 1 1 300px; }
 @media (max-width: 760px) {
     #listenSetup .pair { flex-wrap: wrap; white-space: normal; max-width: 100%; }

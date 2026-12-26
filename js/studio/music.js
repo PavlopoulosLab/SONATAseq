@@ -69,7 +69,7 @@ function prepare() {
         dt,
         n,
         d
-    } = timing(), beat = val('beat'), mode = val('mode'), arr = mode === 'Arranged', sc = scales[val('scale')], minor = sc.includes(3) && !sc.includes(4) || val('scale') === 'Blues', di = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], root = 48 + names.indexOf(val('key')), prog = progressions[$('prog').selectedIndex], len = B - A + 1, solo = rows.some(x => x.solo), seed = num('seed'), pattern = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x', phrase = ticks * num('phrase'), swing = num('swing') / 200, hum = num('human') / 1000, density = num('density') / 100, gate = num('sustain') / 100, oct = 12 * num('oct'), form = val('form'), threshold = num('random') / 100, breath = num('breath'), drop = num('drop'), site = val('site'), lc = val('lcMode'), rare = num('rare'), common = num('common'), back = [0, 1, 2].map(j => [val('sound' + j), num('back' + j) / 100]), bell = num('accent') / 100, refStep = REF_EVERY[val('refTone')], refEvery = refStep < 0 ? ticks : refStep, use = CODON_USE[val('codonUse')];
+    } = timing(), beat = val('beat'), mode = val('mode'), arr = mode === 'Arranged', sc = scales[val('scale')], minor = sc.includes(3) && !sc.includes(4) || val('scale') === 'Blues', di = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], root = 48 + names.indexOf(val('key')), prog = progressions[$('prog').selectedIndex], len = B - A + 1, solo = rows.some(x => x.solo), seed = num('seed'), pattern = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x', phrase = ticks * num('phrase'), swing = num('swing') / 200, hum = num('human') / 1000, density = num('density') / 100, gate = num('sustain') / 100, oct = 12 * num('oct'), form = val('form'), threshold = num('random') / 100, breath = num('breath'), drop = num('drop'), site = val('site'), lc = val('lcMode'), rare = num('rare'), common = num('common'), alone = bandAlone(), back = [0, 1, 2].map(j => [val('sound' + j), $('bandMute' + j).checked || alone && !$('bandSolo' + j).checked ? 0 : num('back' + j) / 100, num('bandPan' + j) / 100]), bell = num('accent') / 100, refStep = REF_EVERY[val('refTone')], refEvery = refStep < 0 ? ticks : refStep, use = CODON_USE[val('codonUse')];
     manual = val('stops').split(',').map(s => s.trim().split('-').map(Number)).filter(a => a[0] > 0);
     plan = [];
     let ct = 0;
@@ -107,8 +107,10 @@ function prepare() {
         });
         if (rest) continue;
 
+        // The strip of the mixing desk that the next notes belong to.
+        let lane;
         function add(sound, p, l, v, pan, src, bright, rough) {
-            if (!v) return;
+            if (!v || alone && typeof lane === 'number' && !rows[lane].solo) return;
             let at = Math.max(0, t + hum * (rnd(seed + ct * 121) - .5));
             a.push({
                 sound,
@@ -119,6 +121,7 @@ function prepare() {
                 src,
                 at,
                 i,
+                ...lane === undefined ? {} : { ch: lane },
                 ...bright === undefined || sound === 'Drums' ? {} : { bright },
                 ...rough === undefined || sound === 'Drums' ? {} : { rough }
             });
@@ -135,6 +138,7 @@ function prepare() {
         }
         if (baseMode) {
             selected.forEach(([r, k], j) => {
+                lane = k;
                 const u = units[j].get(i),
                     v = r.level / 100 / Math.sqrt(Math.max(1, selected.length / 2)),
                     shift = oct + 12 * r.octave,
@@ -152,6 +156,7 @@ function prepare() {
         if (['Consensus', 'Entropy', 'Imported SNVs'].includes(mode)) {
             let r = selected[0]?.[0];
             if (!r) continue;
+            lane = selected[0][1];
             let list = mode === 'Imported SNVs' ? c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : x.a.replace('U', 'T')) : [c.top];
             for (let x of list)
                 if (allowed(x)) add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45][x.charCodeAt(0) % 4] : (mode === 'Entropy' ? 60 + Math.round(c.h * 6) : map[x]) + oct + 12 * r.octave, du * gate, r.level / 100 * (kind === 'Protein' && mode === 'Consensus' ? accent(x) : 1), r.pan / 100, mode, kind === 'Protein' && mode === 'Consensus' ? brightness(x) : undefined, mode === 'Consensus' ? roughness(x) : undefined);
@@ -160,6 +165,7 @@ function prepare() {
         let main = 0;
         const fold = foldNote(i);
         for (let [r, k] of selected) {
+            lane = k;
             let x = r.seq[i];
             if (!allowed(x) || mode === 'Differences' && (gap(c.ref) || x === c.ref)) continue;
             let p = map[x],
@@ -200,7 +206,7 @@ function prepare() {
             const shaped = arr ? null : shapePitch(k, i);
             add(r.sound, r.sound === 'Drums' ? drumFor(x) : shaped ?? p + oct + 12 * r.octave, l, (kind === 'Protein' ? v * accent(x) : v) * shapeLoudness(k, i) * knownLoudness(i) * agreement(c), r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' ? brightness(x) : undefined, effect === null ? shapeRoughness(k, i) : effect)
         }
-        if (!arr || form === 'Rows only' || solo || !c.n || !selected.length) continue;
+        if (!arr || form === 'Rows only' || solo && !alone || !c.n || !selected.length) continue;
         let u = Math.floor(phase * 8),
             off = s % 2 === 1,
             reg = beat === 'Reggae',
@@ -211,10 +217,13 @@ function prepare() {
             house = beat === 'House',
             light = form === 'Build & resolve' && b === 0;
         let hit = reg ? off : latin ? [0, 3, 6].includes(u) : jazz ? [1, 4, 7].includes(u) : triple ? s % 2 === 0 : slow ? s === 0 : house ? off : s % 4 === 0;
+        lane = 'band0';
         if (hit)
-            for (let y of chord) add(back[0][0], y + oct, slow ? dt * ticks * .88 : reg || house ? dt * .35 : dt * 1.35, back[0][1] * .4, -.23, 'Harmony');
-        if (s === 0 || (!slow && (reg ? [3, 4, 7].includes(u) : latin ? [3, 4].includes(u) : jazz ? s % 2 === 0 : u === 4))) add(back[1][0], chord[(u === 4 || u === 3) ? 2 : 0] - 12 + oct, dt * (s === 0 ? 1.75 : .86), back[1][1] * .9, 0, 'Bass');
-        let drum = (p, v) => add('Drums', p, .13, v * back[2][1], .06, 'Kit');
+            for (let y of chord) add(back[0][0], y + oct, slow ? dt * ticks * .88 : reg || house ? dt * .35 : dt * 1.35, back[0][1] * .4, back[0][2], 'Harmony');
+        lane = 'band1';
+        if (s === 0 || (!slow && (reg ? [3, 4, 7].includes(u) : latin ? [3, 4].includes(u) : jazz ? s % 2 === 0 : u === 4))) add(back[1][0], chord[(u === 4 || u === 3) ? 2 : 0] - 12 + oct, dt * (s === 0 ? 1.75 : .86), back[1][1] * .9, back[1][2], 'Bass');
+        lane = 'band2';
+        let drum = (p, v) => add('Drums', p, .13, v * back[2][1], back[2][2], 'Kit');
         if (!light || s === 0) {
             if (reg ? u === 4 : house ? !off : latin ? [0, 3, 4, 7].includes(u) : s === 0 || !triple && u === 4) drum(36, 1.15);
             if (reg ? u === 4 : triple ? s === 2 || s === 4 : latin ? [2, 5].includes(u) : [2, 6].includes(u)) drum(reg || latin ? 37 : 38, .77);
@@ -229,6 +238,7 @@ function prepare() {
         plan[i - A].a.push({ sound: n.sound, p: n.p, l: Math.max(.025, n.length * dt), v: n.v * .8, pan: 0, src: 'You', at: (n.at - A) * dt, i });
         ct++
     }
+    ct += afterPlan();
     $('length').textContent = len + ' columns · ' + (len * dt).toFixed(1) + ' s · ' + ct.toLocaleString() + ' events';
     $('patternHint').textContent = ticks + ' columns per bar · ' + (dt * 1000).toFixed(0) + ' ms per column before swing. Column durations fit the chosen meter.';
     $('pattern').innerHTML = Array.from({
@@ -240,6 +250,9 @@ function prepare() {
     }).join('  →  ') + '. Click beat buttons under Rhythm & stops to insert rests.' : 'The band is off in this mode. Row notes follow the mapping rules in Help.';
 }
 
+// Notes changed or added in the Note editor (js/core/noteedits.js), and what puts them into a new plan. Replaced, never changed.
+let edits = { changed: [], added: [] },
+    afterPlan = () => 0;
 // What the visitor played along: [{ at, length, p, v, sound }], in columns. Replaced, never changed.
 let take = [];
 const safeTake = list => (Array.isArray(list) ? list : []).filter(n => n && Number.isFinite(n.at) && n.at >= 0 && n.at < L && n.length > 0 && n.length <= 64 && Number.isInteger(n.p) && n.p >= 12 && n.p <= 119 && n.v > 0 && n.v <= 1 && n.sound !== 'Drums' && instruments.includes(n.sound)).slice(0, 5000).map(({ at, length, p, v, sound }) => ({ at, length, p, v, sound }));

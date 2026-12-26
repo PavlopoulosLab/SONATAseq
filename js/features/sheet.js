@@ -176,7 +176,7 @@ $('pdfScore').onclick = savePdf;
 
 // Lists the folds that are not as they are at first: these four start open, the others closed.
 const FOLDED = 'ss-folded';
-for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'foundBox', 'mapBox', 'moreBox', 'glideBox', 'treeBox', 'toolsBox']) {
+for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'foundBox', 'mapBox', 'moreBox', 'glideBox', 'treeBox', 'toolsBox', 'freqBox', 'columnsBox']) {
     const folded = () => (stored('localStorage', FOLDED) ?? '').split(' ').filter(Boolean);
     const atFirst = ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'foundBox'].includes(id);
     $(id).open = folded().includes(id) !== atFirst;

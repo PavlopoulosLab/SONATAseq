@@ -7,6 +7,7 @@ function chooseRows(list) {
         // A row turned all the way down in the mixer comes back when it is asked for.
         if (!r.mute && !r.level) r.level = 50
     });
+    freeBand();
     mixer();
     refresh()
 }

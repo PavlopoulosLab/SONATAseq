@@ -13,7 +13,7 @@ function mappingShare() {
         exact = 0,
         sameName = 0;
     for (const e of events()) {
-        if (e.sound === 'Drums' || !mine(e)) continue;
+        if (e.sound === 'Drums' || e.hand || !mine(e)) continue;
         const want = map[letterOf(e)];
         if (!(want >= 0)) continue;
         heard++;

@@ -97,12 +97,14 @@ $('shapeFiles').onchange = async function() {
     this.value = ''
 };
 
+const UNIPROT = /^([OPQ]\d[A-Z0-9]{3}\d|[A-NR-Z]\d([A-Z][A-Z0-9]{2}\d){1,2})$/;
+
 function structureCodes(text) {
     const codes = [...new Set(text.toUpperCase().split(/[\s,;]+/).filter(Boolean))];
     if (!codes.length) throw Error('Enter a PDB code or a UniProt accession.');
     if (codes.length > MAX_CODES) throw Error('Enter up to ' + MAX_CODES + ' codes at a time.');
     for (const c of codes)
-        if (!/^\d[A-Z0-9]{3}$/.test(c) && !/^([OPQ]\d[A-Z0-9]{3}\d|[A-NR-Z]\d([A-Z][A-Z0-9]{2}\d){1,2})$/.test(c)) throw Error(c.slice(0, 20) + ' is not a PDB code or a UniProt accession.');
+        if (!/^\d[A-Z0-9]{3}$/.test(c) && !UNIPROT.test(c)) throw Error(c.slice(0, 20) + ' is not a PDB code or a UniProt accession.');
     return codes
 }
 const rowAccessions = () => [...new Set(rows.flatMap(r => SS.sourceLinks(r.name)).filter(x => x.source === 'UniProt').map(x => x.text))].slice(0, MAX_CODES);
@@ -113,12 +115,46 @@ async function request(url, type) {
     if (+r.headers.get('content-length') > MAX_STRUCTURE) throw Error('larger than 30 MB');
     return r[type]()
 }
+// Isoforms can come with the record that was asked for.
+async function modelRecord(code) {
+    const records = await request('https://alphafold.ebi.ac.uk/api/prediction/' + code, 'json');
+    return records.find(x => x.uniprotAccession === code) ?? records[0]
+}
 async function getStructure(code) {
     if (code.length === 4) return { name: code + '.cif', text: await request('https://files.rcsb.org/download/' + code + '.cif', 'text') };
-    const [model] = await request('https://alphafold.ebi.ac.uk/api/prediction/' + code, 'json'),
-        url = new URL(model.cifUrl);
+    return modelFile(code, await modelRecord(code))
+}
+async function modelFile(code, record) {
+    const url = new URL(record.cifUrl);
     if (url.origin !== 'https://alphafold.ebi.ac.uk') throw Error('unexpected address');
     return { name: 'AF-' + code + '.cif', text: await request(url.href, 'text') }
+}
+// The sequence and the model of one accession. The sequence stays when the model cannot be fetched.
+async function getModel(code) {
+    if (!UNIPROT.test(code)) return $('remote').textContent = 'Enter a UniProt accession, such as P69905.';
+    const asked = rows;
+    let loaded = null;
+    $('fetchBtn').disabled = true;
+    $('remote').textContent = 'Requesting ' + code + '…';
+    try {
+        const record = await modelRecord(code);
+        if (rows !== asked) return $('remote').textContent = 'The sequences changed, so ' + code + ' was not loaded.';
+        const text = SS.modelFasta(record);
+        $('type').value = 'Protein';
+        load(text, 'AlphaFold DB · ' + code);
+        preset(3);
+        loaded = rows;
+        const file = await modelFile(code, record);
+        if (rows !== loaded) return;
+        if (!addStructures([file])) throw Error('it does not fit this sequence');
+        $('remote').textContent = 'Loaded ' + code + ' with its AlphaFold model. The structure is under Protein, in the BioMedical Scientist view.';
+        tell('Loaded ' + code + ' with its model · Press Play')
+    } catch (e) {
+        $('remote').textContent = loaded ? 'Loaded the sequence of ' + code + ', but not its model (' + e.message + ').' : 'Could not get ' + code + ' (' + e.message + ').';
+        tell($('remote').textContent)
+    } finally {
+        $('fetchBtn').disabled = false
+    }
 }
 async function getStructures(codes) {
     const asked = rows;

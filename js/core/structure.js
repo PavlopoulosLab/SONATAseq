@@ -41,12 +41,25 @@
         }
     };
 
+    // The sequence that an AlphaFold database record carries beside its model, as one FASTA entry.
+    SS.modelFasta = record => {
+        const clean = x => String(x ?? '').replace(/[\s>]+/g, ' ').trim(),
+            seq = String(record.uniprotSequence ?? '').toUpperCase().replace(/[^A-Z]/g, ''),
+            name = [record.uniprotAccession, record.gene, record.uniprotDescription].map(clean).filter(Boolean).join(' '),
+            from = clean(record.organismScientificName);
+        if (!seq) throw Error('This record has no sequence');
+        return '>' + (name + (from ? ' · ' + from : '')).slice(0, 200) + '\n' + seq
+    };
+
     // The protein chains of a file: { id, seq, residues: [{ aa, ca, atoms }] }. Hydrogens, water, ligands and
     // second conformations are left out, and so are residues without an alpha carbon.
     SS.readStructure = text => {
         const chains = new Map(),
-            // AlphaFold and other predicted models write pLDDT, where a high value means a sure place.
-            plddt = /_ma_qa_metric|\bpLDDT\b|ALPHAFOLD/i.test(text);
+            // AlphaFold and other predicted models write pLDDT, where a high value means a sure place. An
+            // experimental entry solved with the help of a model names it too, so the values decide: pLDDT
+            // is a percentage and never passes 100, while a B-factor often does.
+            named = /_ma_qa_metric|\bpLDDT\b|ALPHAFOLD/i.test(text);
+        let over = false;
         for (const a of text.includes('_atom_site.') ? cifAtoms(text) : pdbAtoms(text)) {
             const aa = LETTER[a.aa],
                 el = String(a.el).toUpperCase();
@@ -60,10 +73,12 @@
             r.atoms.set(a.name, { el, x: a.x, y: a.y, z: a.z });
             if (a.name === 'CA') {
                 r.ca = [a.x, a.y, a.z];
-                r.b = Number.isFinite(a.b) ? a.b : null
+                r.b = Number.isFinite(a.b) ? a.b : null;
+                if (r.b > 100 || r.b < 0) over = true
             }
         }
         const out = [],
+            plddt = named && !over,
             seen = new Set();
         for (const { chain, model, residues } of chains.values()) {
             const kept = [...residues.values()].filter(r => r.ca).map(r => ({ ...r, atoms: [...r.atoms.values()] })),

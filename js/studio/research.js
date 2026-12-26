@@ -407,11 +407,9 @@ async function showTrial(replay = false) {
     if (!replay) trialTime = performance.now();
     else trialReplay++;
     if (mode !== 'Visual') {
-        let o = trialBus = routing(ctx);
+        let o = trialBus = routing(ctx, true, true);
         o.hp.frequency.value = 0;
         o.lp.frequency.value = ctx.sampleRate / 2;
-        o.bus.disconnect();
-        o.bus.connect(o.hp);
         let t = ctx.currentTime + .09;
         let h = Array.from({
                 length: 64

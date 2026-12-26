@@ -9,7 +9,7 @@ let shownForecast = null,
 
 const forecastNotes = () => events().filter(e => e.sound !== 'Drums' && !['Marker', 'Reference'].includes(e.src)).map(e => {
     const row = /^Row (\d+)$/.exec(e.src)?.[1];
-    return { at: e.at, l: e.l, p: e.p, v: e.v, part: e.src, band: e.src === 'Harmony' || e.src === 'Bass', letter: row ? rows[row - 1].seq[e.i] : null }
+    return { at: e.at, l: e.l, p: e.p, v: e.v, part: e.src, band: e.src === 'Harmony' || e.src === 'Bass', letter: row && !e.hand ? rows[row - 1].seq[e.i] : null }
 });
 const keyName = k => names[k] + ' major or ' + names[(k + 9) % 12] + ' minor';
 
