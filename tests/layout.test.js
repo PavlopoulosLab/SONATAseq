@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { openStudio, read } from './helpers/studio.js';
 
 const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e.parentElement) if (e.id === '${box}') return true; return false })()`);
@@ -258,4 +259,16 @@ test('the reference row is chosen beside the rows you hear, in both views and in
     $('ref').onchange();
     assert.equal(run("usedParameters().Sequence['Reference row']"), run('rows[1].name'));
     assert.match($('p19').textContent, /Rows you hear/, 'the Variants panel says where it is')
+});
+
+test('every color and size that a style asks for is defined, or has a value of its own to fall back on', () => {
+    const root = new URL('../', import.meta.url),
+        text = f => readFileSync(new URL(f, root), 'utf8'),
+        code = ['js/features', 'js/studio', 'js'].flatMap(d => readdirSync(new URL(d + '/', root)).filter(f => f.endsWith('.js')).map(f => text(d + '/' + f))).join('\n'),
+        css = readdirSync(new URL('css/', root)).map(f => text('css/' + f)).join('\n'),
+        // The structure viewer puts the names of its two together while it runs.
+        known = new Set(['--shape-low', '--shape-high'].concat(Array.from((css + code).matchAll(/(--[a-z0-9-]+)['"]?\s*[:,]/g), m => m[1]))),
+        asked = Array.from((css + code).matchAll(/var\((--[a-z0-9-]+)\)/g), m => m[1]);
+    assert.ok(asked.length > 50);
+    assert.deepEqual([...new Set(asked.filter(x => !known.has(x)))], [])
 });

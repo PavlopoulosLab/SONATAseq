@@ -204,7 +204,7 @@ td button { padding: 4px 8px; }
 .fader label { display: grid; gap: 2px; }
 .fader input { width: 100%; min-width: 0; margin: 4px 0; }
 .vu { height: 7px; border-radius: 4px; overflow: hidden; background: var(--surface); border: 1px solid var(--line); }
-.vu i { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: var(--play); }
+.vu i { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: var(--open); }
 #masterStrip .fader { grid-column: 1 / -1; }
 @container panel (min-width: 620px) {
     .strips { display: flex; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px 3px 10px; }
