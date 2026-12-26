@@ -314,6 +314,7 @@ function save() {
     markAt = null;
     listFindings();
     keep();
+    if (!roomLeft) say(NO_ROOM);
     $('note' + findings.length).focus()
 }
 $('saveFinding').onclick = save;
@@ -338,7 +339,7 @@ function listFindings() {
             if (e.key !== 'Enter' && e.key !== 'Escape' || e.isComposing) return;
             e.preventDefault();
             $('position').focus();
-            say('Finding ' + n + ' saved.')
+            sayKept('Finding ' + n + ' saved.')
         });
         go.onclick = () => {
             goTo('finding', f, i, findings.length);
@@ -350,7 +351,7 @@ function listFindings() {
             listFindings();
             keep();
             $('findingsTitle').focus();
-            say('Finding ' + n + ' removed. ' + findings.length + ' left.')
+            sayKept('Finding ' + n + ' removed. ' + findings.length + ' left.')
         };
         buttons.append(go, remove);
         li.append(el('h3', place), el('p', f.evidence + (f.rule ? ' ' + f.rule : '')), label, note, buttons);
@@ -495,7 +496,7 @@ function openAndSay(data) {
     // have had in common are another matter: opening them again starts over.
     const [letters, kind, beside] = openMark().split('/');
     if (!data.variants && agreed()[0] !== letters) agree([letters, data.name || data.type === 'Auto' ? kind : 'chosen', beside].join('/'));
-    say('Opened ' + title + '. ' + SS.summary(al, rule())[0] + (al.padded ? ' Rows of unequal length were filled with gaps at the end, so check that this is an alignment.' : '') + (al.note ? ' ' + al.note : ''))
+    sayKept('Opened ' + title + '. ' + SS.summary(al, rule())[0] + (al.padded ? ' Rows of unequal length were filled with gaps at the end, so check that this is an alignment.' : '') + (al.note ? ' ' + al.note : ''))
 }
 
 const pairText = h => [h.source, h.target].map(x => '>' + x.species.replace('_', ' ') + '\n' + x.align_seq).join('\n'),
@@ -531,15 +532,15 @@ $('applyReference').onclick = () => {
     renew();
     keep();
     const skipped = Object.entries(al.issues).map(([why, n]) => why + ', ' + n);
-    say('Reference: ' + al.rows[al.reference].name + '. ' + (val('variants').trim() ? al.variants.length + ' variants placed.' + (skipped.length ? ' Skipped: ' + skipped.join('. ') + '.' : '') : ''))
+    sayKept('Reference: ' + al.rows[al.reference].name + '. ' + (val('variants').trim() ? al.variants.length + ' variants placed.' + (skipped.length ? ' Skipped: ' + skipped.join('. ') + '.' : '') : ''))
 };
 
 for (const id of SETTINGS) $(id).addEventListener('change', () => {
+    keep();
     if (id === 'share' || id === 'min') {
         renew();
-        say(SS.summary(al, rule()).find(l => /conserved region/i.test(l)) ?? '')
-    } else show();
-    keep()
+        sayKept(SS.summary(al, rule()).find(l => /conserved region/i.test(l)) ?? '')
+    } else show()
 });
 
 /* a refresh brings everything back; closing the tab forgets it */
@@ -551,16 +552,23 @@ const stored = key => {
     }
 };
 
+let roomLeft = true;
+const NO_ROOM = 'This browser has no room to keep your latest changes here. Save the report before you leave this page.',
+    // For messages that follow a change, which would otherwise cover the warning.
+    sayKept = text => say(roomLeft ? text : (text.trim() + ' ' + NO_ROOM).trim());
 function keep() {
     try {
         sessionStorage.setItem(WORK, JSON.stringify({
             text: al.text, title, type: al.kind, reference: al.reference, first: al.first, variants: val('variants'), contig: val('contig'), pos, findings,
             settings: Object.fromEntries(SETTINGS.map(id => [id, id === 'stepSound' ? $(id).checked : val(id)]))
-        }))
+        }));
+        roomLeft = true
     } catch {
         // Another alignment must not come back in place of this one. An older copy of the same one is better than none.
         if (stored(WORK)?.text !== al.text) forget(WORK);
-        say('This browser has no room to keep your latest changes here. Save the report before you leave this page.')
+        // Said once, and then with whatever else is said, so that typing a note does not repeat it at every letter.
+        if (roomLeft) say(NO_ROOM);
+        roomLeft = false
     }
 }
 addEventListener('pagehide', keep);
@@ -588,7 +596,7 @@ function begin() {
         // Coming back with the same alignment keeps the findings made on it.
         if (open(mine?.text === sent.text ? { ...sent, findings: findings.splice(0), pos } : sent)) agree()
     } else if (EXAMPLES[query.get('lib')] && open(EXAMPLES[query.get('lib')])) agree();
-    else if (query.get('from') === 'studio') say('The Studio could not pass its alignment on. It may be too large. Open its file here instead.')
+    else if (query.get('from') === 'studio') sayKept('The Studio could not pass its alignment on. It may be too large. Open its file here instead.')
 }
 begin();
 addEventListener('resize', () => drawStrip());

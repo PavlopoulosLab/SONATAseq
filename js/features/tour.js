@@ -119,12 +119,16 @@ const leavingTour = (f, { opened = () => true, here = false } = {}) => function(
     if (!touring || staged) return f(...a);
     const first = onStage(() => f(...a));
     if (!opened(first)) return first;
-    const type = val('type');
+    const type = val('type'),
+        toured = tuneToured;
     if (here) {
         leaveHere();
         $('type').value = type
     } else leaveTour();
-    return f(...a)
+    const done = f(...a);
+    // A tune made in the tour follows the note map of what is open now.
+    if (toured) writeTune();
+    return done
 };
 load = leavingTour(load, { here: true });
 demo = leavingTour(demo);
@@ -165,6 +169,11 @@ function leaveTour() {
     // Notes recorded over the tour belong to it.
     keepTake();
     bringBack(before);
+    // The visitor's own note map is back, so a tune made in the tour is written again with that one.
+    if (tuneToured) {
+        tuneToured = false;
+        writeTune()
+    }
     remember()
 }
 // The same, with the panel in front left where it is.

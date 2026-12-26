@@ -1,7 +1,9 @@
 'use strict';
 // Play a tune, get a sequence. The note map is read backwards: every note becomes the letter whose note is nearest.
 let tuneLetters = '',
-    tuneRead = [];
+    tuneRead = [],
+    // Whether it was written with the note map of a tour.
+    tuneToured = false;
 const tuneName = 'My melody';
 function tuneFasta() {
     return '>' + tuneName + '\n' + tuneLetters
@@ -17,6 +19,7 @@ function writeTune() {
 }
 $('tuneMake').onclick = () => {
     tuneRead = SS.readNotes(val('tuneNotes'));
+    tuneToured = !!touring;
     writeTune()
 };
 $('tuneTake').onclick = () => {
@@ -25,11 +28,8 @@ $('tuneTake').onclick = () => {
 };
 $('tuneLoad').onclick = () => {
     if (!tuneLetters) return;
-    // After a tour the visitor's own note map is back, and the same tune is written with that one.
-    if (touring) {
-        leaveHere();
-        writeTune()
-    }
+    // Leaving the tour first writes the tune with the visitor's own note map.
+    if (touring) leaveHere();
     if (tuneLetters) load(tuneFasta(), tuneName);
     refresh()
 };

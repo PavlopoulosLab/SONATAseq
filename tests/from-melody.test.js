@@ -90,3 +90,49 @@ test('a tune made during a tour is still that tune once the tour has ended', () 
     assert.deepEqual(off, [0, 0, 0, 0, 0, 0]);
     assert.equal(run("$('tuneOut').textContent.split('\\n')[1]"), run('rows[0].seq'))
 });
+
+test('a tune made during a tour follows the own note map also when it is loaded after the tour', () => {
+    for (const [type, letters] of [['RNA', 'ACGUUGCAAC'], ['Protein', 'ACDEFGHIKL']]) {
+        const tune = 'C4 D4 E4 F#4 G4 A4 C5',
+            start = () => {
+                const page = openStudio();
+                page.run(`$('type').value = '${type}'; load('>a\\n${letters}', 'Mine'); refresh(); remember(); 1`);
+                page.$('tuneNotes').value = tune;
+                return page
+            },
+            plain = start();
+        plain.$('tuneMake').onclick();
+        plain.$('tuneLoad').onclick();
+        const toured = start();
+        toured.run('startTour(0); 1');
+        toured.$('tourNext').click();
+        toured.$('tuneMake').onclick();
+        toured.$('tourClose').click();
+        assert.equal(toured.$('tuneOut').textContent, plain.$('tuneOut').textContent, type);
+        toured.$('tuneLoad').onclick();
+        assert.deepEqual(toured.run('[rows[0].seq, kind]'), plain.run('[rows[0].seq, kind]'))
+    }
+});
+
+test('a tune made before a tour is loaded as it was shown', () => {
+    const { run, $ } = open();
+    $('tuneNotes').value = 'C4 D4 E4 G4';
+    $('tuneMake').onclick();
+    const shown = $('tuneOut').textContent;
+    run('startTour(1); 1');
+    $('tourNext').click();
+    $('tourClose').click();
+    assert.equal($('tuneOut').textContent, shown)
+});
+
+test('a tune made during a tour follows the sequence that was opened to end it', () => {
+    const { run, $ } = openStudio();
+    run("$('type').value = 'DNA'; load('>a\\nACGTTGCAAC', 'Mine'); refresh(); remember(); startTour(0); 1");
+    $('tourNext').click();
+    $('tuneNotes').value = 'C4 D4 E4 F#4 G4 A4 C5';
+    $('tuneMake').onclick();
+    run("$('type').value = 'Protein'; load('>n\\nMKLVWYACDE', 'New'); refresh(); 1");
+    assert.equal($('tour').hidden, true);
+    assert.equal(run('kind'), 'Protein');
+    assert.equal(run('tuneLetters'), run("SS.lettersFromNotes(SS.readNotes('C4 D4 E4 F#4 G4 A4 C5'), map)"))
+});

@@ -248,6 +248,7 @@ test('results cleared in one tab do not come back from another', () => {
     a.run(add(2, '2026-01-01T11:00:00.000Z'));
     const b = openStudio({ localStorage: a.localStorage });
     assert.deepEqual(people(b), [1, 2]);
+    const old = a.run('kitLog[0]');
     a.$('kitClear').onclick();
     b.run('saveKit(); 1');
     assert.deepEqual(people(b), []);
@@ -257,7 +258,7 @@ test('results cleared in one tab do not come back from another', () => {
     assert.deepEqual(people(b), [1]);
     // A refresh of a tab that still holds the old rows gives the same.
     const c = openStudio({ localStorage: a.localStorage });
-    c.sessionStorage.setItem('ss-kit', JSON.stringify({ log: [{ ...a.run('kitLog[0]'), participant: 9, date: '2026-01-01T10:00:00.000Z' }], setup: {}, person: '1' }));
+    c.sessionStorage.setItem('ss-kit', JSON.stringify({ log: [old], setup: {}, person: '1' }));
     const d = openStudio({ localStorage: a.localStorage, sessionStorage: c.sessionStorage });
     assert.deepEqual(people(d), [1])
 });
@@ -287,4 +288,100 @@ test('a clock set back after clearing loses no new result', () => {
     a.run('saveKit(); 1');
     assert.deepEqual(a.run('kitLog.map(r => r.participant)'), [2]);
     assert.deepEqual(openStudio({ localStorage: a.localStorage }).run('kitLog.map(r => r.participant)'), [2])
+});
+
+/* several tabs at once */
+const kitRow = (person, date = '2026-01-01T10:00:00.000Z') => "(kitLog.push(Object.fromEntries(KIT_COLUMNS.map(k => [k, k === 'participant' ? " + person + " : k === 'date' ? '" + date + "' : 'x']))), saveKit(), 1)",
+    kitPeople = page => page.run('kitLog.map(r => r.participant)').sort(),
+    kitTab = (from, own) => openStudio({ localStorage: from.localStorage, ...own }),
+    kitKeep = (page, on) => {
+        page.$('keepWork').checked = on;
+        page.$('keepWork').onchange();
+        page.run('saveKit(); 1')
+    };
+
+test('clearing the shared results leaves those that another tab had kept to itself', () => {
+    const a = openStudio(),
+        b = kitTab(a);
+    a.run(kitRow(1));
+    kitKeep(b, true);
+    b.run(kitRow(7));
+    b.$('kitClear').onclick();
+    const again = kitTab(a, { sessionStorage: a.sessionStorage });
+    assert.deepEqual(kitPeople(again), [1]);
+    a.run(kitRow(2));
+    assert.deepEqual(kitPeople(a), [1, 2]);
+    b.run('saveKit(); 1');
+    assert.deepEqual(kitPeople(b), [1, 2])
+});
+
+test('results cleared while the box is unticked stay cleared when it is ticked again', () => {
+    const a = openStudio();
+    kitKeep(a, true);
+    a.run(kitRow(1));
+    const b = kitTab(a);
+    kitKeep(a, false);
+    a.$('kitClear').onclick();
+    kitKeep(a, true);
+    b.run('saveKit(); 1');
+    a.run('saveKit(); 1');
+    assert.deepEqual([kitPeople(a), kitPeople(b), JSON.parse(a.localStorage.getItem('ss-kit')).log], [[], [], []])
+});
+
+test('pressing Clear results in a tab that hears of an earlier clearing keeps that clearing', () => {
+    const a = openStudio();
+    kitKeep(a, true);
+    a.run(kitRow(1));
+    const b = kitTab(a);
+    a.$('kitClear').onclick();
+    b.$('kitClear').onclick();
+    kitKeep(a, false);
+    assert.deepEqual(kitPeople(kitTab(a, { sessionStorage: b.sessionStorage })), [])
+});
+
+test('a clock set back after a clearing loses nothing in any tab', () => {
+    const a = openStudio();
+    kitKeep(a, true);
+    a.run(kitRow(1));
+    const b = kitTab(a);
+    a.$('kitClear').onclick();
+    b.run(kitRow(2, '2025-12-31T09:00:00.000Z'));
+    a.run('saveKit(); 1');
+    assert.deepEqual([kitPeople(a), kitPeople(b)], [[2], [2]])
+});
+
+test('a participant number used in one tab is refused in another', () => {
+    const a = openStudio();
+    kitKeep(a, true);
+    const b = kitTab(a);
+    a.run(kitRow(1));
+    b.$('kitPerson').value = '1';
+    b.$('kitStart').onclick();
+    assert.equal(b.run('kit'), null);
+    assert.match(b.$('notice').textContent, /Participant 1 already has results/)
+});
+
+test('what is remembered of cleared results says nothing about the people in them', () => {
+    const a = openStudio();
+    kitKeep(a, true);
+    a.run(kitRow(4321));
+    a.$('kitClear').onclick();
+    for (const area of [a.localStorage, a.sessionStorage]) assert.doesNotMatch(area.getItem('ss-kit') ?? '', /4321|2026-01-01/)
+});
+
+test('when even the note of a clearing does not fit, the cleared results do not stay behind', () => {
+    const a = openStudio();
+    kitKeep(a, true);
+    a.run(kitRow(1));
+    a.localStorage.limit = 10;
+    for (let k = 2; k < 6; k++) a.run(kitRow(k));
+    a.$('kitClear').onclick();
+    assert.equal(a.localStorage.getItem('ss-kit'), null);
+    // Results that do not fit leave the earlier copy alone.
+    const b = openStudio();
+    kitKeep(b, true);
+    b.run(kitRow(1));
+    b.localStorage.limit = 10;
+    b.run(kitRow(2));
+    assert.equal(JSON.parse(b.localStorage.getItem('ss-kit')).log.length, 1)
 });

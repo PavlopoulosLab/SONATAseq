@@ -379,3 +379,23 @@ test('when the Explorer brings another alignment, the page says how to get the e
     back.$('undo').onclick();
     assert.equal(back.run('label'), 'My data')
 });
+
+test('a warning that there is no room to keep the work is not covered by the next message', () => {
+    const explorer = openExplorer(),
+        said = () => explorer.$('say').textContent;
+    explorer.sessionStorage.limit = 500;
+    explorer.$('input').value = '>a\n' + 'ACDEFGHIKL'.repeat(40) + '\n>b\n' + 'ACDEFGHIKV'.repeat(40);
+    explorer.$('openText').click();
+    assert.equal(explorer.sessionStorage.getItem('ss-explore'), null);
+    assert.match(said(), /^Opened Pasted alignment.*no room/s);
+    applyReference(explorer, { reference: '1' });
+    assert.match(said(), /^Reference: .*no room/s);
+    explorer.$('saveFinding').onclick();
+    assert.match(said(), /no room/);
+    // Typing a note does not repeat it at every letter.
+    explorer.run("say('quiet'); keep(); 1");
+    assert.equal(said(), 'quiet');
+    explorer.sessionStorage.limit = Infinity;
+    applyReference(explorer, { reference: '0' });
+    assert.doesNotMatch(said(), /no room/)
+});
