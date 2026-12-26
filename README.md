@@ -1,19 +1,19 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo-light.svg" alt="SONATAseq logo: a treble clef holding a DNA ladder and the letters A, C, G and T on a wavy staff" width="340">
+    <img src="assets/logo-light.svg" alt="Nucleotune logo: a treble clef holding a DNA ladder and the letters A, C, G and T on a wavy staff" width="340">
   </picture>
 </p>
 
-<h1 align="center">SONATAseq</h1>
+<h1 align="center">Nucleotune</h1>
 
-<p align="center"><b>S</b>onification <b>O</b>f <b>N</b>ucleotide and <b>A</b>mino acid sequences <b>T</b>hrough <b>A</b>lignments</p>
+<p align="center">Hear DNA, RNA and protein sequences and their alignments</p>
 
 <p align="center"><i>Listen to the sounds of life hidden in sequences</i></p>
 
 <p align="center">A source of ideas for musicians. A working tool for biomedical scientists, including those with low vision or hearing loss.</p>
 
-SONATAseq is a web app that runs entirely in the browser. Each row of an alignment is a player and each column is a moment in time. Musicians get styles, a band mixer and a playable keyboard. Scientists get conservation, variants, periodicity and published property mappings beside the sound.
+Nucleotune is a web app that runs entirely in the browser. Each row of an alignment is a player and each column is a moment in time. Musicians get styles, a band mixer and a playable keyboard. Scientists get conservation, variants, periodicity and published property mappings beside the sound.
 
 ## Run it on your computer
 
@@ -22,11 +22,11 @@ You need a current browser and Python 3, which only serves the files. There is n
 **1. Get the files.** With Git:
 
 ```bash
-git clone https://github.com/PavlopoulosLab/SONATAseq.git
-cd SONATAseq
+git clone https://github.com/PavlopoulosLab/Nucleotune.git
+cd Nucleotune
 ```
 
-Without Git: press the green **Code** button on GitHub, choose **Download ZIP**, unpack it and open a terminal in that folder. If the repository is private, both ways need a GitHub account that has been given access.
+Without Git: press the green **Code** button on GitHub, choose **Download ZIP**, unpack it and open a terminal in that folder.
 
 **2. Start it.**
 
@@ -116,7 +116,7 @@ The bundled examples work without an internet connection. Fetching records and B
 
 ## Vision and hearing
 
-SONATAseq is suitable for people with low vision or blindness, and for people who are hard of hearing or deaf. The **Explorer** (`explore.html`) is the plain-text way into an alignment: every column in words, one line of sound, and nothing to set up. The Studio is where you decide how an alignment sounds. The two hand the same alignment back and forth, so you can start in either.
+Nucleotune is suitable for people with low vision or blindness, and for people who are hard of hearing or deaf. The **Explorer** (`explore.html`) is the plain-text way into an alignment: every column in words, one line of sound, and nothing to set up. The Studio is where you decide how an alignment sounds. The two hand the same alignment back and forth, so you can start in either.
 
 - **Low vision or blindness:** full keyboard control, spoken position and jumps through your own screen reader or braille display, a written summary, a few-second sound overview, a text view of 20, 40 or 80 letters per line, large type, and dark and light themes
 - **Hard of hearing or deaf:** everything the Explorer plays is also drawn as bars and written as text, its pitches stay between 220 and 1250 Hz, and no result needs both ears
@@ -210,6 +210,6 @@ Sound forecast: harmony uses the interval class index of Huron (1994); equal wei
 
 The code is [MIT](LICENSE) © 2026 Georgios Pavlopoulos.
 
-The five property mappings and the tasks of the user study kit are adapted from Martin EJ, Meagher TR, Barker D (2021), *Using sound to understand protein sequence data: new sonification algorithms for protein sequences and multiple sequence alignments*, BMC Bioinformatics 22:456, [doi:10.1186/s12859-021-04362-7](https://doi.org/10.1186/s12859-021-04362-7), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: Web Audio instruments in place of Sonic Pi, adjustable spacing and direction, editable letter groups, tones for uncertain letters, a second gap rule, and made-up sequences in the tasks. None of their program code is used. SONATAseq is independent of that study, and its authors have not endorsed it. Please cite them if you use these mappings.
+The five property mappings and the tasks of the user study kit are adapted from Martin EJ, Meagher TR, Barker D (2021), *Using sound to understand protein sequence data: new sonification algorithms for protein sequences and multiple sequence alignments*, BMC Bioinformatics 22:456, [doi:10.1186/s12859-021-04362-7](https://doi.org/10.1186/s12859-021-04362-7), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: Web Audio instruments in place of Sonic Pi, adjustable spacing and direction, editable letter groups, tones for uncertain letters, a second gap rule, and made-up sequences in the tasks. None of their program code is used. Nucleotune is independent of that study, and its authors have not endorsed it. Please cite them if you use these mappings.
 
 Bundled records keep the licenses of their sources, listed above.
