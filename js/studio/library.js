@@ -1,7 +1,17 @@
 'use strict';
 // Library, record fetching, import handlers and keyboard shortcuts.
 const shelfChoices = wanted => '<div class="choices">' + shelf.map((x, i) => wanted(x) ? '<button ' + act('pick', i) + '>' + x[0] + '<small>' + x[4] + '</small></button>' : '').join('') + '</div>';
-$('library').querySelector('summary').insertAdjacentHTML('afterend', '<h4>Real sequences</h4><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Messenger RNA uses U in place of T.</p><h5>One sequence</h5><div id="singles">' + ['Protein', 'DNA', 'RNA'].map(type => '<h6>' + type + '</h6>' + shelfChoices(x => x[1] === type && !families[x[2]])).join('') + '</div><h5>Alignments: the same protein in several species</h5><div id="alignments">' + shelfChoices(x => families[x[2]]) + '</div>' + '<p>Protein records from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA2; the histone and cytochrome groups have equal lengths and need no gaps. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h4>Look up a public record</h4><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. AlphaFold DB gives a protein together with its predicted structure. microRNAs come from a copy of miRBase inside the app: type a name such as hsa-miR-21-5p, several names, a family such as hsa-let-7, or a name without the species to compare species. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'RNAcentral · RNA', 'AlphaFold DB · protein and model', 'miRBase · microRNA']) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p>');
+// The public databases that can be looked up. Only services that let a browser read their answers belong here.
+const NCBI_FASTA = id => 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=' + id + '&rettype=fasta&retmode=text',
+    DATABASES = {
+        'UniProt · protein': { example: 'P69905', type: 'Protein', url: id => 'https://rest.uniprot.org/uniprotkb/' + id + '.fasta' },
+        'ENA · nucleotide': { example: 'X56734', type: 'DNA', url: id => 'https://www.ebi.ac.uk/ena/browser/api/fasta/' + id },
+        'NCBI · DNA': { example: 'NC_012920.1', type: 'DNA', url: NCBI_FASTA },
+        'NCBI · RNA': { example: 'NM_000518.5', type: 'RNA', url: NCBI_FASTA },
+        'AlphaFold DB · protein and model': { example: 'P69905', get: 'model' },
+        'miRBase · microRNA': { example: 'hsa-miR-21-5p', get: 'microRNA' }
+    };
+$('library').querySelector('summary').insertAdjacentHTML('afterend', '<h4>Real sequences</h4><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Messenger RNA uses U in place of T.</p><h5>One sequence</h5><div id="singles">' + ['Protein', 'DNA', 'RNA'].map(type => '<h6>' + type + '</h6>' + shelfChoices(x => x[1] === type && !families[x[2]])).join('') + '</div><h5>Alignments: the same protein in several species</h5><div id="alignments">' + shelfChoices(x => families[x[2]]) + '</div>' + '<p>Protein records from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA2; the histone and cytochrome groups have equal lengths and need no gaps. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h4>Look up a public record</h4><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. AlphaFold DB gives a protein together with its predicted structure. microRNAs come from a copy of miRBase inside the app: type a name such as hsa-miR-21-5p, several names, a family such as hsa-let-7, or a name without the species to compare species. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(Object.keys(DATABASES)) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p>');
 
 function pick(i) {
     let [t, k, ids, j] = shelf[i];
@@ -12,17 +22,16 @@ function pick(i) {
     preset(j)
 }
 $('db').onchange = () => {
-    $('accession').placeholder = ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'URS00002C9E9D', 'P69905', 'hsa-miR-21-5p'][$('db').selectedIndex]
+    $('accession').placeholder = DATABASES[val('db')].example
 };
 $('fetchBtn').onclick = async function() {
+    const { get, type, url } = DATABASES[val('db')];
     // Several names at once, and nothing leaves the computer.
-    if (val('db').startsWith('miRBase')) return getMirna(val('accession').trim() || $('accession').placeholder);
-    let id = val('accession').trim().toUpperCase() || $('accession').placeholder,
-        j = $('db').selectedIndex;
+    if (get === 'microRNA') return getMirna(val('accession').trim() || $('accession').placeholder);
+    let id = val('accession').trim().toUpperCase() || $('accession').placeholder;
     if (!/^[A-Z0-9][A-Z0-9_.-]{2,30}$/.test(id)) return tell('Enter a single accession.');
-    if (j === 5) return getModel(id);
-    let url = ['https://rest.uniprot.org/uniprotkb/' + id + '.fasta', 'https://www.ebi.ac.uk/ena/browser/api/fasta/' + id, 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=' + id + '&rettype=fasta&retmode=text', null, 'https://rnacentral.org/api/v1/rna/' + id + '.json'];
-    let source = url[j] || url[2],
+    if (get === 'model') return getModel(id);
+    let source = url(id),
         previous = rows;
     this.disabled = true;
     $('remote').textContent = 'Requesting ' + id + '…';
@@ -33,38 +42,31 @@ $('fetchBtn').onclick = async function() {
             referrerPolicy: 'no-referrer'
         });
         if (!r.ok) throw Error('HTTP ' + r.status);
-        let src;
-        if (j === 4) {
-            let json = await r.json();
-            if (!json.sequence) throw Error('Missing RNA');
-            src = '>' + id + '\n' + json.sequence
-        } else {
-            let stream = r.body.getReader(),
-                dec = new TextDecoder();
-            src = '';
-            while (true) {
-                let {
-                    done,
-                    value
-                } = await stream.read();
-                if (done) break;
-                src += dec.decode(value);
-                if (src.length > 30000) {
-                    stream.cancel();
-                    throw Error('Choose a record under 20,000 letters')
-                }
+        let src = '',
+            stream = r.body.getReader(),
+            dec = new TextDecoder();
+        while (true) {
+            let {
+                done,
+                value
+            } = await stream.read();
+            if (done) break;
+            src += dec.decode(value);
+            if (src.length > 30000) {
+                stream.cancel();
+                throw Error('Choose a record under 20,000 letters')
             }
         }
         if (!src.startsWith('>') || /\n\s*>/.test(src)) throw Error('Expected one FASTA record');
         if (rows !== previous) throw Error('Another example is active');
-        if (j >= 3) src = src.split('\n').map(l => l.startsWith('>') ? l : l.replaceAll('T', 'U')).join('\n');
-        $('type').value = ['Protein', 'DNA', 'DNA', 'RNA', 'RNA'][j];
+        if (type === 'RNA') src = src.split('\n').map(l => l.startsWith('>') ? l : l.replaceAll('T', 'U')).join('\n');
+        $('type').value = type;
         load(src, val('db') + ' · ' + id);
-        preset(j === 0 ? 3 : 0);
+        preset(type === 'Protein' ? 3 : 0);
         $('remote').textContent = 'Loaded ' + id;
         tell('Loaded ' + id + ' · Press Play')
     } catch (e) {
-        $('remote').innerHTML = esc(e.message) + ' · Browser or network restrictions may block requests. <a target="_blank" rel="noopener" href="' + source + '">Open source</a> and save the FASTA or RNA JSON for Import data, or use offline examples.'
+        $('remote').innerHTML = esc(e.message) + ' · Browser or network restrictions may block requests. <a target="_blank" rel="noopener" href="' + source + '">Open source</a> and save the FASTA for Import data, or use offline examples.'
     } finally {
         this.disabled = false
     }

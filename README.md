@@ -127,7 +127,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - Guided tours: hear the sickle cell change, or make a song from insulin. Two listening lessons on mutations
 - The sound scores shown before anything plays, if you want them
 - A choice of 25 instruments for each sequence
-- Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, RNAcentral, Ensembl orthologs)
+- Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, Ensembl orthologs)
 - microRNAs by name, such as hsa-miR-21-5p, a whole family such as hsa-let-7, or one microRNA across species: 74,463 mature sequences of miRBase 23.1 come with the app, so this works offline
 - Look up a UniProt accession in AlphaFold DB to load a protein's sequence and its predicted structure together
 - Share settings as a link or QR code. It carries settings and at most the number of a bundled example, never your sequences. Links made on `localhost` work only on that computer

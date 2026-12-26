@@ -29,7 +29,7 @@ test('pages cannot be given a style sheet from text, and links do not tell where
 test('only the Studio reaches other sites, and only the sequence and structure databases', () => {
     for (const page of pages.filter(p => p !== 'studio.html')) assert.equal(rule(page, 'connect-src'), undefined);
     const allowed = rule('studio.html', 'connect-src').match(/https:\/\/[^ ]+/g);
-    assert.deepEqual(allowed, ['https://rest.uniprot.org', 'https://www.ebi.ac.uk', 'https://eutils.ncbi.nlm.nih.gov', 'https://rnacentral.org', 'https://rest.ensembl.org', 'https://files.rcsb.org', 'https://alphafold.ebi.ac.uk'])
+    assert.deepEqual(allowed, ['https://rest.uniprot.org', 'https://www.ebi.ac.uk', 'https://eutils.ncbi.nlm.nih.gov', 'https://rest.ensembl.org', 'https://files.rcsb.org', 'https://alphafold.ebi.ac.uk'])
 });
 
 test('every button built from text names an action that exists, and pressing it works', () => {
