@@ -11,7 +11,11 @@ try {
 const keepFrame = () => storage('localStorage', s => s.setItem(FRAME, JSON.stringify(kept)));
 
 // The letters stay in sight in all three. The score or the sheet music stands above them.
+// Sheet music shows the arranged tune, not the data, so only the musician has it.
 function showStage(what) {
+    const music = view === 'music';
+    if (!music && what === 'sheet') what = 'rows';
+    $('showSheet').hidden = !music;
     // The moving score has no button that would lead back.
     if (document.body.dataset.show !== what) enlarge(false);
     kept[view] = what;

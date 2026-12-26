@@ -1,7 +1,7 @@
 'use strict';
 // Library, record fetching, import handlers and keyboard shortcuts.
 const shelfChoices = wanted => '<div class="choices">' + shelf.map((x, i) => wanted(x) ? '<button ' + act('pick', i) + '>' + x[0] + '<small>' + x[4] + '</small></button>' : '').join('') + '</div>';
-$('library').querySelector('summary').insertAdjacentHTML('afterend', '<h4>Real sequences</h4><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Messenger RNA uses U in place of T.</p><h5>One sequence</h5><div id="singles">' + ['Protein', 'DNA', 'RNA'].map(type => '<h6>' + type + '</h6>' + shelfChoices(x => x[1] === type && !families[x[2]])).join('') + '</div><h5>Alignments: the same protein in several species</h5><div id="alignments">' + shelfChoices(x => families[x[2]]) + '</div>' + '<p>Protein records from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA2; the histone and cytochrome groups have equal lengths and need no gaps. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h4>Look up a public record</h4><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. AlphaFold DB gives a protein together with its predicted structure. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'RNAcentral · RNA', 'AlphaFold DB · protein and model']) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p>');
+$('library').querySelector('summary').insertAdjacentHTML('afterend', '<h4>Real sequences</h4><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Messenger RNA uses U in place of T.</p><h5>One sequence</h5><div id="singles">' + ['Protein', 'DNA', 'RNA'].map(type => '<h6>' + type + '</h6>' + shelfChoices(x => x[1] === type && !families[x[2]])).join('') + '</div><h5>Alignments: the same protein in several species</h5><div id="alignments">' + shelfChoices(x => families[x[2]]) + '</div>' + '<p>Protein records from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA2; the histone and cytochrome groups have equal lengths and need no gaps. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h4>Look up a public record</h4><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. AlphaFold DB gives a protein together with its predicted structure. microRNAs come from a copy of miRBase inside the app: type a name such as hsa-miR-21-5p, several names, a family such as hsa-let-7, or a name without the species to compare species. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'RNAcentral · RNA', 'AlphaFold DB · protein and model', 'miRBase · microRNA']) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p>');
 
 function pick(i) {
     let [t, k, ids, j] = shelf[i];
@@ -12,9 +12,11 @@ function pick(i) {
     preset(j)
 }
 $('db').onchange = () => {
-    $('accession').placeholder = ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'URS00002C9E9D', 'P69905'][$('db').selectedIndex]
+    $('accession').placeholder = ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'URS00002C9E9D', 'P69905', 'hsa-miR-21-5p'][$('db').selectedIndex]
 };
 $('fetchBtn').onclick = async function() {
+    // Several names at once, and nothing leaves the computer.
+    if (val('db').startsWith('miRBase')) return getMirna(val('accession').trim() || $('accession').placeholder);
     let id = val('accession').trim().toUpperCase() || $('accession').placeholder,
         j = $('db').selectedIndex;
     if (!/^[A-Z0-9][A-Z0-9_.-]{2,30}$/.test(id)) return tell('Enter a single accession.');
@@ -77,6 +79,11 @@ function openSource(name) {
     }
 }
 for (const [button, box] of Object.entries(sources)) $(button).onclick = () => openSource($(box).open ? null : box);
+$('byId').onclick = () => {
+    openSource('library');
+    $('db').scrollIntoView({ block: 'center' });
+    $('accession').focus({ preventScroll: true })
+};
 $('load').onclick = () => {
     try {
         load(val('input'), 'Local alignment');
@@ -213,7 +220,7 @@ const columnClick = id => e => {
         seek(i)
     }
 };
-for (let id of ['grid', 'gridHead', 'overview']) $(id).onclick = columnClick(id);
+for (let id of ['grid', 'gridHead', 'gridFoot', 'overview']) $(id).onclick = columnClick(id);
 for (let id of ['lo', 'hi', 'bypass']) $(id).onchange = () => {
     $('lo').value = clamp(num('lo'), 20, 19999);
     $('hi').value = clamp(num('hi'), num('lo') + 1, 20000);

@@ -1,6 +1,6 @@
 'use strict';
 // The alignment viewer: palettes, sequence logo, row order, motif search and the cell under the pointer.
-// It changes what is shown, never what plays.
+// It changes what is shown, never what plays. The rows under the alignment and the overview of all of it are in summary.js.
 let colors = [],
     colorsFor = null,
     order = [],
@@ -12,15 +12,27 @@ let colors = [],
     treeRoom = 0;
 const LOGO = 58;
 
-// The palette color of a letter in a column. Kept, because drawing asks for thousands at a time.
-function colorOf(letter, i) {
-    const key = val('palette') + kind;
+// What the palette says about a letter in a column. On the screen the Letters palette follows the theme.
+function paletteColor(letter, i, printed) {
+    const name = val('palette');
+    return name === 'Letters' && !printed ? gap(letter) ? null : themed(letter) : SS.PALETTES[name].color(letter, cols[i], rows.length, kind)
+}
+
+// The same as it is shown: faded or left out where the shading says so. Kept, because drawing asks for thousands at a time.
+function colorOf(letter, i, printed = false) {
+    const paper = printed ? '#ffffff' : P.bg,
+        shade = val('shade'),
+        key = [val('palette'), kind, shade, paper].join();
     if (colorsFor?.cols !== cols || colorsFor.key !== key) {
         colors = [];
         colorsFor = { cols, key }
     }
     const seen = colors[i] ??= {};
-    if (!(letter in seen)) seen[letter] = SS.PALETTES[val('palette')].color(letter, cols[i], rows.length, kind);
+    if (!(letter in seen)) {
+        const color = paletteColor(letter, i, printed),
+            strength = color ? SS.shadeOf(shade, letter, cols[i], rows.length, kind) : 0;
+        seen[letter] = !strength ? null : strength === 1 ? color : SS.mix(color, strength, paper)
+    }
     return seen[letter]
 }
 
@@ -34,7 +46,7 @@ function viewOrder() {
 }
 
 // Screen colors of the Letters palette follow the theme. Other palettes are the same in both themes.
-const themed = a => ({ A: teal, C: P.c, T: amber, U: amber, G: purple })[a] || 'hsl(' + a.charCodeAt(0) * 47 % 360 + ' 59% 74%)';
+const themed = a => ({ A: teal, C: P.c, T: amber, U: amber, G: purple })[a] || SS.letterColor(a);
 
 function drawLogo(g, i, x, z, base) {
     const scale = (LOGO - 4) / SS.logoTop(kind);
@@ -42,7 +54,7 @@ function drawLogo(g, i, x, z, base) {
     // Smallest at the bottom, so the most common letter is on top.
     for (const { letter, bits } of SS.logo(cols[i], kind, rows.length).reverse()) {
         const h = bits * scale,
-            color = val('palette') === 'Letters' ? themed(letter) : colorOf(letter, i) ?? P.text;
+            color = paletteColor(letter, i) ?? P.text;
         if (h < .5) continue;
         if (z < 12 || h < 4) rect(g, color, x, y - h, Math.max(1, z - 1), h);
         else {
@@ -68,7 +80,7 @@ function drawGrid(o, w) {
         names = viewOrder(),
         reference = num('ref'),
         different = val('letters') === 'Only differences',
-        plain = val('palette') === 'Letters',
+        plain = val('palette') === 'Letters' && val('shade') === 'Everywhere',
         [head, width] = surface('gridHead', 24 + (logo ? LOGO + 4 : 0)),
         audible = rows.map(isHeard),
         [g] = surface('grid', 1 + rows.length * step),
@@ -105,7 +117,7 @@ function drawGrid(o, w) {
                 a = r.seq[i],
                 y = 1 + step * line,
                 same = different && j !== reference && a === c.ref && !gap(a),
-                color = same ? null : gap(a) ? P.gap : plain ? themed(a) : colorOf(a, i);
+                color = same ? null : gap(a) ? P.gap : colorOf(a, i);
             g.globalAlpha = i < A || i > B ? .25 : motifHits.length && !motifCells[j]?.has(i) ? .3 : !audible[j] ? .36 : 1;
             if (color) rect(g, color, small ? x : x + 1, y, small ? z : z - 2, tall);
             if (!small) text(g, same ? '·' : a, x + z / 2 - 4, y + 15, same || !color ? P.label : gap(a) ? P.gaptext : plain ? P.celltext : SS.inkOn(color));
@@ -115,6 +127,7 @@ function drawGrid(o, w) {
         })
     }
     drawKnown();
+    drawSummary(end);
     const here = cols[pos],
         name = rows[reference].name.slice(0, 40);
     $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way. ' + name + ': ' + (here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.')
@@ -129,7 +142,7 @@ function showKey() {
         box.style.background = color;
         item.append(box, label + ' ');
         return item
-    }), palette.note)
+    }), [palette.note, val('shade') === 'Everywhere' ? '' : 'Colors shown: ' + val('shade').toLowerCase() + '.'].filter(Boolean).join(' '))
 }
 
 // Each kind of sequence has its own palettes. A choice that suits both is kept.
@@ -183,7 +196,7 @@ $('motif').addEventListener('input', () => {
     if (!val('motif').trim() && motifAsked) $('find').click()
 });
 
-for (const id of ['palette', 'letters', 'rowOrder', 'logo']) $(id).addEventListener('change', () => {
+for (const id of ['palette', 'shade', 'letters', 'rowOrder', 'logo', 'summary', 'overviewAs']) $(id).addEventListener('change', () => {
     showKey();
     draw()
 });

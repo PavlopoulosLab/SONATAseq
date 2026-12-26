@@ -42,7 +42,10 @@ let first = 0,
 
 function draw() {
     if (!cols.length) return;
-    let [o, w] = surface('overview', 53);
+    let [o, w] = surface('overview', 53),
+        whole = val('overviewAs') === 'Whole alignment';
+    $('measureKey').hidden = whole;
+    if (whole) drawWhole(o, w);
     for (let x = 0; x < w; x++) {
         let i = Math.floor(x * L / w),
             e = Math.max(i + 1, Math.floor((x + 1) * L / w)),
@@ -55,8 +58,10 @@ function draw() {
             low ||= cols[y].low;
             snv ||= cols[y].v.length
         }
-        rect(o, teal, x, 23 - c.share * 20, 1, c.share * 20);
-        rect(o, purple, x, 26, 1, hi * 5);
+        if (!whole) {
+            rect(o, teal, x, 23 - c.share * 20, 1, c.share * 20);
+            rect(o, purple, x, 26, 1, hi * 5)
+        }
         if (low) rect(o, amber, x, 48, 1, 4);
         if (snv) rect(o, pink, x, 0, 3, 47)
     }
@@ -69,7 +74,7 @@ function draw() {
     let c = cols[pos],
         cur = plan[pos - A];
     $('now').textContent = cur?.name || '';
-    $('info').textContent = 'Ref ' + (c.coord ?? 'gap') + ' · ' + Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ') + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
+    $('info').textContent = 'Ref ' + (c.coord ?? 'gap') + ' · ' + (kind === 'Protein' ? 'conservation ' + SS.conservation(c, rows.length).score + ' of 11 · ' : '') + Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ') + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
     if (page === 14) followEditor();
     if (page === 8) labDraw()
 }

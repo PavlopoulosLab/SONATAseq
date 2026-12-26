@@ -84,7 +84,7 @@ function drawFrame(g, w, h) {
             const a = rows[j].seq[i],
                 here = i === Math.floor(spot);
             g.globalAlpha = (isHeard(rows[j]) ? 1 : .35) * (here ? 1 : .62);
-            const color = gap(a) ? P.gap : val('palette') === 'Letters' ? themed(a) : colorOf(a, i) ?? P.gap;
+            const color = gap(a) ? P.gap : colorOf(a, i) ?? P.gap;
             rect(g, color, x + 1, y, cellW - 2, step - 6 * unit);
             line(x + cellW * .3, y + step * .62, 24, a, gap(a) ? P.gaptext : val('palette') === 'Letters' ? P.celltext : SS.inkOn(color), here);
             g.globalAlpha = 1

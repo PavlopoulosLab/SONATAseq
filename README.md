@@ -60,7 +60,7 @@ The bundled examples work without an internet connection. Fetching records and B
 
 The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientist**, and keeps the same frame for both:
 
-- **In the middle** is what you look at, and it stays there: the moving **Score**, the **Sheet music** or the **Alignment**. Musicians start on the score and scientists on the alignment
+- **In the middle** is what you look at, and it stays there: the moving **Score** or the **Alignment**, and for musicians also the **Sheet music**. Musicians start on the score and scientists on the alignment
 - **On the left** is one menu of five words, in the same order in both views. On a phone it is at the bottom
 - **On the right** is a panel with the sections of the word you chose, one open at a time. The arrow at its top makes it wider
 - **Everything folds.** Press the open menu word again to close the panel, or a section heading to close the section. The small arrow under the menu leaves only its icons
@@ -69,11 +69,11 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 
 | Menu | Sections |
 | --- | --- |
-| **Sequences** | Open sequences (library, your own data, tours, BLAST), Rows you hear, Range and search, Conserved stretches and tree, Variants ² |
+| **Sequences** | Open sequences (library, your own data, lookup by ID or microRNA name, tours, BLAST), Rows you hear, Range and search, Conserved stretches and tree, Variants ² |
 | **Sound** | Style and tempo ³, Key and harmony ¹, Rhythm and rests ¹, Mixer, Effects |
 | **Notes** | Find the best notes, Note map, Note editor ¹, From a tune to a sequence ¹, Letter groups ², Which notes sound |
 | **Analyze** | Statistics ², Repeats and melody, Compare two sequences ², Protein annotations ², Protein structures, Find regions ², Molecular properties ², Listening studies ² |
-| **Export** | Sound and video, Sheet music and MIDI, Figures, Tables and sequences |
+| **Export** | Sound and video, Sheet music and MIDI ¹, Figures, Tables and sequences |
 
 ¹ musician view only, ² scientist view only, ³ called Listening mode and tempo in the scientist view, which has no styles. Places saved in the Explorer appear under Sequences as Findings from the Explorer.
 
@@ -107,7 +107,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - A reference tone, a steady note on the home note of the key, to judge the letters against, and a line saying how many of them keep their mapped note
 - Codon listening in one or all three reading frames, with an instrument for each frame, start and stop cues and frames that fall silent after a stop codon (after Temple 2017), and nearest-neighbor helix stability
 - Two-sequence comparison: identity, difference list, one sequence per ear
-- An alignment viewer with nine protein and five nucleotide palettes (Clustal X, Zappo, Taylor, hydrophobicity, BLOSUM62, identity, color-blind safe), sequence logo, row sorting, motif search in PROSITE style and a full-window view
+- An alignment viewer with twelve protein and five nucleotide palettes (Clustal X, Zappo, Taylor, hydrophobicity, helix, strand and turn propensity, BLOSUM62, identity, color-blind safe), shading by conservation or by a share of rows, conservation, consensus and occupancy under the letters, the whole alignment as one picture, sequence logo, row sorting, motif search in PROSITE style and a full-window view
 - One press to open NCBI BLAST with a chosen sequence filled in
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
 - Letter groups of your own for the group mappings, or the published ones of Dayhoff and Murphy
@@ -120,7 +120,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - CSV and FASTA export
 
 **Everywhere**
-- The score, the sheet music and the alignment in both views. The sheet music and the alignment expand to the whole window, and the sheet zooms from 50% to 300%
+- The score and the alignment in both views. The alignment expands to the whole window. So does the musician's sheet music, which zooms from 50% to 300%
 - An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in the Menu, also on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
 - 34 examples to start from: single proteins, DNA and RNA, and alignments of several species, with links to their sources
@@ -128,6 +128,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - The sound scores shown before anything plays, if you want them
 - A choice of 25 instruments for each sequence
 - Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, RNAcentral, Ensembl orthologs)
+- microRNAs by name, such as hsa-miR-21-5p, a whole family such as hsa-let-7, or one microRNA across species: 74,463 mature sequences of miRBase 23.1 come with the app, so this works offline
 - Look up a UniProt accession in AlphaFold DB to load a protein's sequence and its predicted structure together
 - Share settings as a link or QR code. It carries settings and at most the number of a bundled example, never your sequences. Links made on `localhost` work only on that computer
 - Undo and redo, and sessions saved to one readable JSON file with every parameter
@@ -204,13 +205,14 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 | `js/data/` | Bundled public records and help topics |
 | `css/`, `assets/` | Themes and logo |
 | `tools/make_logo.py` | Traces `tools/logo-source.webp` into the logo SVG files (needs Pillow) |
+| `tools/make_mirna.py` | Packs the mature sequences of miRBase into `js/data/mirbase.js` |
 | `tools/make_home_art.mjs` | Draws the front page artwork from the studio's own data |
 
 ## Data sources
 
-Protein records from [UniProtKB](https://www.uniprot.org/) ([CC BY 4.0](https://www.uniprot.org/help/license); [The UniProt Consortium 2026](https://doi.org/10.1093/nar/gkag1225)), with globin examples aligned offline using FAMSA2 ([Gudyś et al. 2026](https://doi.org/10.1038/s41587-026-03095-3)). DNA and other RNA from [NCBI Nucleotide](https://www.ncbi.nlm.nih.gov/nuccore/). Short RNA from [RNAcentral](https://rnacentral.org/). Ortholog pairs from [Ensembl](https://www.ensembl.org/). Accessions are kept in the FASTA headers.
+Protein records from [UniProtKB](https://www.uniprot.org/) ([CC BY 4.0](https://www.uniprot.org/help/license); [The UniProt Consortium 2026](https://doi.org/10.1093/nar/gkag1225)), with globin examples aligned offline using FAMSA2 ([Gudyś et al. 2026](https://doi.org/10.1038/s41587-026-03095-3)). DNA and other RNA from [NCBI Nucleotide](https://www.ncbi.nlm.nih.gov/nuccore/). Short RNA from [RNAcentral](https://rnacentral.org/). Mature microRNAs from [miRBase](https://www.mirbase.org/) 23.1 (public domain). Ortholog pairs from [Ensembl](https://www.ensembl.org/). Accessions are kept in the FASTA headers.
 
-Palette rules: [Clustal X as documented by Jalview](https://www.jalview.org/help/html/colourSchemes/clustal.html), [Taylor (1997)](https://doi.org/10.1093/protein/10.7.743), hydropathy from [Kyte and Doolittle (1982)](https://doi.org/10.1016/0022-2836%2882%2990515-0), color-blind safe set by [Okabe and Ito](https://jfly.uni-koeln.de/color/).
+Palette rules: [Clustal X as documented by Jalview](https://www.jalview.org/help/html/colourSchemes/clustal.html), [Taylor (1997)](https://doi.org/10.1093/protein/10.7.743), hydropathy from [Kyte and Doolittle (1982)](https://doi.org/10.1016/0022-2836%2882%2990515-0), helix, strand and turn propensities from Chou and Fasman (1978) ([AAindex](https://www.genome.jp/entry/aaindex:CHOP780201)), conservation after [Livingstone and Barton (1993)](https://doi.org/10.1093/bioinformatics/9.6.745), color-blind safe set by [Okabe and Ito](https://jfly.uni-koeln.de/color/).
 
 Property values: BLOSUM62 ([Henikoff and Henikoff 1992](https://doi.org/10.1073/pnas.89.22.10915)), residue volumes ([Zamyatnin 1972](https://doi.org/10.1016/0079-6107%2872%2990005-3), via [IMGT](https://www.imgt.org/IMGTeducation/Aide-memoire/_UK/aminoacids/abbreviation.html)), DNA stacking energies ([SantaLucia 1998](https://doi.org/10.1073/pnas.95.4.1460), unified set) and RNA stacking energies ([Xia et al. 1998](https://doi.org/10.1021/bi9809425), from the Turner 2004 table of the [Nearest Neighbor Database](https://rna.urmc.rochester.edu/NNDB/)).
 

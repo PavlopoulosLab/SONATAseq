@@ -103,7 +103,7 @@ const MENU = [
         ['Export', 'save', 'M10 3v10M6 9l4 4 4-4M4 17h12', [6, 26, 27, 28]]
     ],
     // Sections that only one of the two views has.
-    MUSIC_ONLY = [0, 2, 14, 21],
+    MUSIC_ONLY = [0, 2, 14, 21, 26],
     SCIENCE_ONLY = [4, 8, 9, 12, 19, 22, 24, 25];
 // Every section is a heading that opens it, and its body, which has the number for an id.
 const tabButtons = [];

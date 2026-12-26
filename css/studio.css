@@ -25,8 +25,8 @@ select { width: 100%; text-overflow: ellipsis; }
 
 .topbar { position: relative; z-index: 6; flex: none; display: flex; align-items: center; gap: 10px 18px; padding: 7px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
-.brand .logo { width: 40px; }
-.brand h1 { font-size: 21px; white-space: nowrap; }
+.brand .logo { width: 62px; margin-block: -3px; }
+.brand h1 { font-size: 24px; white-space: nowrap; }
 .views { display: flex; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 11px; }
 .views button::first-letter { text-transform: uppercase; }
 .views button { border: 0; background: none; font-weight: 650; padding: 6px 16px; }
@@ -84,10 +84,14 @@ nav#tabs svg { width: 24px; height: 24px; fill: none; stroke: var(--group); stro
 #screenTop .stat strong { font-size: 16px; }
 #lookBox { padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 #lookBox[hidden] { display: none; }
+/* names over their menus, so that all of it fits two lines */
+#lookBox { align-items: end; gap: 8px 12px; }
+#lookBox label:has(select) { display: grid; gap: 2px; font-size: 14px; }
+#lookBox label:has(input) { padding-block: 8px; }
 #notes { border-radius: 10px; }
 #screen > #aligncard { flex: 0 1 auto; min-height: 230px; display: flex; flex-direction: column; }
 #aligncard > * { flex: none; }
-#aligncard > #gridBox { flex: 0 1 auto; min-height: 0; overflow: auto; margin-top: 4px; }
+#aligncard > #gridBox { flex: 0 1 auto; min-height: 110px; overflow: auto; margin-top: 4px; }
 /* the score needs the room more than the strip with the whole alignment */
 body:not([data-show=rows]) :is(#overview, #trackKey) { display: none; }
 #aligncard .hint { font-size: 14px; margin: 6px 0 0; }
@@ -151,6 +155,10 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
 
 canvas { display: block; width: 100%; touch-action: pan-y; border-radius: 6px; }
 #grid, #profile { cursor: crosshair; }
+#gridFoot { position: sticky; bottom: 0; z-index: 1; display: block; width: 100%; background: var(--bg); border-radius: 0; cursor: crosshair; }
+/* in a low window the sequences come first and these rows follow them */
+#gridFoot.after { position: static; }
+#gridFoot[hidden], #measureKey[hidden] { display: none; }
 #overview, #spectrum { cursor: ew-resize; }
 #gram { background: #07111f; }
 #readout { justify-content: space-between; align-items: baseline; gap: 0 24px; margin-top: 4px; }
@@ -337,6 +345,7 @@ body:has(#manual[open]) { overflow: hidden; }
 /* A phone or a narrow window: what you look at on top, the panel under it, and the menu at the bottom. */
 @media (max-width: 860px) {
     .topbar { gap: 8px; padding: 6px 10px; }
+    .brand .logo { width: 50px; }
     .brand h1, #explorerLink, .views .long, #undo, #redo { display: none; }
     #menu .narrow { display: block; }
     .tools { margin-left: auto; }

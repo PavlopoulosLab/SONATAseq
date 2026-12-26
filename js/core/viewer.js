@@ -51,6 +51,49 @@
             const pale = two(255 * (1 - Math.abs(v) / 4.5));
             return v > 0 ? '#ff' + pale + pale : '#' + pale + pale + 'ff'
         };
+    // Chou and Fasman 1978: how often each amino acid is found in helices, strands and turns (AAindex CHOP780201, CHOP780202 and CHOP780101).
+    const often = values => Object.fromEntries(Array.from('ARNDCQEGHILKMFPSTWYV', (x, i) => [x, values[i]])),
+        HELIX = often([1.42, .98, .67, 1.01, .7, 1.11, 1.51, .57, 1, 1.08, 1.21, 1.16, 1.45, 1.13, .57, .77, .83, 1.08, .69, 1.06]),
+        STRAND = often([.83, .93, .89, .54, 1.19, 1.1, .37, .75, .87, 1.6, 1.3, .74, 1.05, 1.38, .55, .75, 1.19, 1.37, 1.47, 1.7]),
+        TURN = often([.66, .95, 1.56, 1.46, 1.19, .98, .74, 1.56, .95, .47, .59, 1.01, .6, .6, 1.52, 1.43, .96, .96, 1.14, .5]);
+    // One hue, from pale for the lowest value to full for the highest.
+    function propensity(where, values, full) {
+        const all = Object.values(values),
+            low = Math.min(...all),
+            high = Math.max(...all),
+            at = share => SS.mix(full, .06 + .94 * share);
+        return { kinds: PROTEIN, note: 'Chou and Fasman 1978.', legend: () => [['Often in ' + where, at(1)], ['Between', at(.5)], ['Rarely in ' + where, at(0)]], color: x => x in values ? at((values[x] - low) / (high - low)) : null }
+    }
+
+    // A color thinned toward the paper behind it. Strength 1 leaves it alone.
+    SS.mix = (hex, strength, paper = '#ffffff') => {
+        const back = /^#[0-9a-f]{6}$/i.test(paper) ? paper : '#ffffff',
+            at = (h, i) => parseInt(h.slice(i, i + 2), 16);
+        return '#' + [1, 3, 5].map(i => two(at(back, i) + (at(hex, i) - at(back, i)) * strength)).join('')
+    };
+
+    // The ten properties of Livingstone and Barton 1993, Figure 1b. A gap, X or any other sign has them all.
+    const PROPERTIES = [['hydrophobic', 'ILVCAGMFYWHKT'], ['polar', 'YWHKREQDNSTBZ'], ['small', 'VCAGDNSTP'], ['proline', 'P'], ['tiny', 'AGS'], ['aliphatic', 'ILV'], ['aromatic', 'FYWH'], ['positive', 'HKR'], ['negative', 'ED'], ['charged', 'HKRED']],
+        KNOWN = 'ILVCAGMFYWHKREQDNSTPBZ';
+    // One point for each property that every row has or that no row has. The same letter in every row scores 11.
+    SS.conservation = (c, rows) => {
+        if (!c.n) return { score: 0, always: [], never: [] };
+        const letters = Object.keys(c.c),
+            has = (x, set) => set.includes(x) || !KNOWN.includes(x),
+            always = PROPERTIES.filter(([, set]) => letters.every(x => has(x, set))).map(([name]) => name),
+            never = c.n < rows ? [] : PROPERTIES.filter(([, set]) => !letters.some(x => has(x, set))).map(([name]) => name);
+        return { score: letters.length === 1 && c.n === rows && KNOWN.includes(letters[0]) ? 11 : always.length + never.length, always, never }
+    };
+
+    // How strongly a letter's color is shown, from 0 to 1.
+    SS.SHADES = ['Everywhere', 'Stronger where conserved', 'In 50% of rows or more', 'In 80% of rows or more', 'In every row'];
+    SS.shadeOf = (how, x, c, rows, kind) => {
+        const least = { [SS.SHADES[2]]: 50, [SS.SHADES[3]]: 80, [SS.SHADES[4]]: 100 }[how];
+        if (least) return part(c, x, rows) >= least - 1e-9 ? 1 : 0;
+        if (how !== SS.SHADES[1]) return 1;
+        return kind === 'Protein' ? SS.conservation(c, rows).score / 11 : Math.max(0, ...Object.values(c.c)) / rows
+    };
+
     // Okabe and Ito's set, chosen to stay apart in the common forms of color blindness.
     const SAFE = {
         Protein: [['Hydrophobic', '#e69f00', 'ILVAM'], ['Aromatic', '#f0e442', 'FWY'], ['Positive', '#56b4e9', 'KRH'], ['Negative', '#d55e00', 'DE'], ['Polar', '#009e73', 'STNQ'], ['Proline and glycine', '#cc79a7', 'PG'], ['Cysteine', '#0072b2', 'C']],
@@ -72,6 +115,9 @@
         Zappo: grouped(PROTEIN, 'By chemical character.', [['Aliphatic', '#ffafaf', 'ILVAM'], ['Aromatic', '#ffc800', 'FWY'], ['Positive', '#7a7aff', 'KRH'], ['Negative', '#ff4040', 'DE'], ['Polar', '#00e000', 'STNQ'], ['Proline and glycine', '#ff50ff', 'PG'], ['Cysteine', '#ffff00', 'C']]),
         Taylor: { kinds: PROTEIN, note: 'Taylor 1997. Similar amino acids have neighboring colors.', legend: () => Object.entries(TAYLOR), color: x => TAYLOR[x] ?? null },
         Hydrophobicity: { kinds: PROTEIN, note: 'Kyte and Doolittle 1982.', legend: () => [['Repels water', water(4.5)], ['Between', water(0)], ['Attracts water', water(-4.5)]], color: x => x in HYDROPATHY ? water(HYDROPATHY[x]) : null },
+        'Helix propensity': propensity('helices', HELIX, '#d94fc4'),
+        'Strand propensity': propensity('strands', STRAND, '#e8a200'),
+        'Turn propensity': propensity('turns', TURN, '#1fa3a0'),
         BLOSUM62: {
             kinds: PROTEIN,
             note: 'Compared with the most common letter of the column.',

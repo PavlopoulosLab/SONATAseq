@@ -27,8 +27,9 @@ function figure(name) {
         }));
     if (name === 'alignment') {
         const order = viewOrder(),
-            chosen = val('palette');
-        return SS.alignmentFigure({ rows: order.map(i => rows[i]), reference: order.indexOf(num('ref')), cols: columns(), ...range, ...chosen === 'Letters' ? {} : { palette: chosen, color: colorOf } })
+            shade = val('shade'),
+            chosen = val('palette') + (shade === 'Everywhere' ? '' : ', ' + shade.toLowerCase());
+        return SS.alignmentFigure({ rows: order.map(i => rows[i]), reference: order.indexOf(num('ref')), cols: columns(), ...range, ...chosen === 'Letters' ? {} : { palette: chosen, color: (x, i) => colorOf(x, i, true) } })
     }
     if (name === 'profile') return SS.profileFigure({ cols: columns(), ...range });
     if (name === 'spectrum') return SS.spectrumFigure({ residues: fourier(), spec: seqSpec });

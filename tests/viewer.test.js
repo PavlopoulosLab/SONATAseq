@@ -51,7 +51,7 @@ test('identity and BLOSUM62 palettes compare each letter with the most common on
 });
 
 test('palettes are offered only where they mean something', () => {
-    assert.deepEqual(SS.palettesFor('Protein'), ['Letters', 'Clustal X', 'Zappo', 'Taylor', 'Hydrophobicity', 'BLOSUM62', 'Percent identity', 'Color-blind safe', 'None']);
+    assert.deepEqual(SS.palettesFor('Protein'), ['Letters', 'Clustal X', 'Zappo', 'Taylor', 'Hydrophobicity', 'Helix propensity', 'Strand propensity', 'Turn propensity', 'BLOSUM62', 'Percent identity', 'Color-blind safe', 'None']);
     for (const kind of ['DNA', 'RNA']) assert.deepEqual(SS.palettesFor(kind), ['Letters', 'Purine or pyrimidine', 'Percent identity', 'Color-blind safe', 'None']);
     assert.equal(paint('Color-blind safe', ['T'], 0, 'DNA')[0], paint('Color-blind safe', ['U'], 0, 'RNA')[0]);
     assert.equal(paint('Purine or pyrimidine', ['A'], 0, 'DNA')[0], paint('Purine or pyrimidine', ['G'], 0, 'DNA')[0])
@@ -202,4 +202,94 @@ test('the place line follows the cursor', () => {
     assert.equal(page.$('place').textContent, 'Column 5 of 10, 50% of the way. ref: N, position 3.');
     page.run('seek(2)');
     assert.equal(page.$('place').textContent, 'Column 3 of 10, 30% of the way. ref: gap.');
+});
+
+const kept = (...seqs) => SS.conservation(read(seqs, 'Protein').columns[0], seqs.length);
+
+test('conservation counts the properties that a column keeps, as Livingstone and Barton did', () => {
+    // The same letter everywhere is one more than all ten properties.
+    assert.equal(kept('L', 'L', 'L').score, 11);
+    // I and L share every property, so nothing changes.
+    assert.equal(kept('I', 'L').score, 10);
+    // V is also small.
+    const v = kept('I', 'V');
+    assert.equal(v.score, 9);
+    assert.deepEqual(v.always, ['hydrophobic', 'aliphatic']);
+    assert.ok(v.never.includes('proline') && !v.never.includes('small'));
+    // K and E: polar and charged stay, hydrophobic, positive and negative do not.
+    assert.equal(kept('K', 'E').score, 7);
+    // A gap has every property, so only the three that A has remain.
+    assert.deepEqual(kept('A', '-'), { score: 3, always: ['hydrophobic', 'small', 'tiny'], never: [] });
+    assert.equal(kept('-', '-').score, 0)
+});
+
+test('helix, strand and turn palettes follow the Chou and Fasman values', () => {
+    const light = c => [1, 3, 5].reduce((n, i) => n + parseInt(c.slice(i, i + 2), 16), 0),
+        color = (name, x) => SS.PALETTES[name].color(x);
+    for (const [name, order] of [['Helix propensity', 'EMAKTGP'], ['Strand propensity', 'VIYFKDE'], ['Turn propensity', 'NPDSKLI']]) {
+        const all = Array.from(order, x => light(color(name, x)));
+        assert.deepEqual(all, [...all].sort((a, b) => a - b), name + ': the higher the value, the stronger the color');
+        assert.equal(color(name, '-'), null);
+        assert.equal(color(name, 'X'), null)
+    }
+});
+
+test('a palette can be shown only where enough rows share the letter', () => {
+    const al = read(['LK', 'LK', 'LR', 'V-'], 'Protein'),
+        shown = (how, x, i) => SS.shadeOf(how, x, al.columns[i], 4, 'Protein');
+    assert.equal(shown('Everywhere', 'V', 0), 1);
+    assert.equal(shown('In 50% of rows or more', 'L', 0), 1);
+    assert.equal(shown('In 50% of rows or more', 'V', 0), 0);
+    assert.equal(shown('In 50% of rows or more', 'K', 1), 1);
+    assert.equal(shown('In 80% of rows or more', 'L', 0), 0);
+    assert.equal(shown('In every row', 'L', 0), 0);
+    assert.equal(SS.shadeOf('In every row', 'L', read(['L', 'L'], 'Protein').columns[0], 2, 'Protein'), 1);
+    const strength = SS.shadeOf('Stronger where conserved', 'L', al.columns[0], 4, 'Protein');
+    assert.equal(strength, kept('L', 'L', 'L', 'V').score / 11);
+    // Nucleotides have no such properties, so the share of the commonest letter counts.
+    assert.equal(SS.shadeOf('Stronger where conserved', 'A', read(['A', 'A', 'A', 'C'], 'DNA').columns[0], 4, 'DNA'), .75)
+});
+
+test('the Studio shades any palette, keeps the choice in links and never changes the sound', () => {
+    const page = openStudio({ url: '?lib=0&view=science' }),
+        before = page.run('events()'),
+        spot = page.run('cols.findIndex(c => c.n === rows.length && c.share < .5)'),
+        letter = page.run('rows[0].seq[' + spot + ']');
+    change(page, 'palette', 'Zappo');
+    const full = page.run('colorOf("' + letter + '", ' + spot + ')');
+    change(page, 'shade', 'Stronger where conserved');
+    const pale = page.run('colorOf("' + letter + '", ' + spot + ')');
+    assert.match(pale, /^#[0-9a-f]{6}$/);
+    assert.notEqual(pale, full);
+    change(page, 'shade', 'In every row');
+    assert.equal(page.run('colorOf("' + letter + '", ' + spot + ')'), null);
+    // The palette of letters can be shaded too.
+    change(page, 'palette', 'Letters');
+    assert.equal(page.run('colorOf("' + letter + '", ' + spot + ')'), null);
+    change(page, 'overviewAs', 'Whole alignment');
+    assert.deepEqual(page.run('events()'), before);
+    const again = openStudio({ url: '#s=' + page.run('SS.encodeSettings(collectState())') });
+    assert.equal(again.$('shade').value, 'In every row');
+    assert.equal(again.$('overviewAs').value, 'Whole alignment')
+});
+
+test('a saved figure names the shading that it shows', () => {
+    const page = openStudio({ url: '?lib=0&view=science' });
+    change(page, 'palette', 'Zappo');
+    change(page, 'shade', 'In 80% of rows or more');
+    page.$('figKind').value = 'alignment';
+    assert.match(JSON.stringify(page.run('figure("alignment")')), /Colors: Zappo, in 80% of rows or more/)
+});
+
+test('the rows under the alignment are also there in words', () => {
+    const page = openStudio();
+    page.run("$('type').value = 'Protein'; load('>a\\nLKA\\n>b\\nLEA\\n>c\\nLK-', 'Three')");
+    assert.equal(page.run('columnFacts(0)'), 'Conservation 11 of 11. L in 3 of 3 rows. No gaps.');
+    assert.match(page.run('columnFacts(1)'), /^Conservation 7 of 11: always polar, charged; never .*proline.*\. K in 2 of 3 rows\. No gaps\.$/);
+    assert.match(page.run('columnFacts(2)'), /A in 2 of 3 rows\. 1 gap\.$/);
+    assert.deepEqual(page.run('summaryLanes().map(l => l.name)'), ['Conservation', 'Consensus', 'Occupancy']);
+    page.run("$('type').value = 'DNA'; load('>a\\nAC\\n>b\\nAG', 'Two')");
+    assert.deepEqual(page.run('summaryLanes().map(l => l.name)'), ['Consensus', 'Occupancy']);
+    // Two letters share the lead in the second column.
+    assert.equal(page.run('columnFacts(1)'), 'C and G in 1 of 2 rows each. No gaps.')
 });

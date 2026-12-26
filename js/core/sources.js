@@ -4,6 +4,7 @@
     const SS = globalThis.SS ||= {};
     const SOURCES = [
         ['URS[0-9A-F]{10}', 'RNAcentral', id => 'https://rnacentral.org/rna/' + id],
+        ['MIMAT\\d{7}', 'miRBase', id => 'https://www.mirbase.org/mature/' + id],
         ['ENS[A-Z]{0,4}[GTP]\\d{11}', 'Ensembl', id => 'https://www.ensembl.org/id/' + id],
         ['(?:NC|NM|NR|NG|NT|NW|XM|XR)_\\d{6,12}(?:\\.\\d+)?', 'NCBI Nucleotide', id => 'https://www.ncbi.nlm.nih.gov/nuccore/' + id],
         ['(?:NP|XP|YP|WP)_\\d{6,12}(?:\\.\\d+)?', 'NCBI Protein', id => 'https://www.ncbi.nlm.nih.gov/protein/' + id],
