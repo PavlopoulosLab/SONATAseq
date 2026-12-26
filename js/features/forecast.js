@@ -7,7 +7,7 @@ let shownForecast = null,
     baseForecast = null,
     sameStep = false;
 
-const forecastNotes = () => events().filter(e => e.sound !== 'Drums' && e.src !== 'Marker').map(e => {
+const forecastNotes = () => events().filter(e => e.sound !== 'Drums' && !['Marker', 'Reference'].includes(e.src)).map(e => {
     const row = /^Row (\d+)$/.exec(e.src)?.[1];
     return { at: e.at, l: e.l, p: e.p, v: e.v, part: e.src, band: e.src === 'Harmony' || e.src === 'Bass', letter: row ? rows[row - 1].seq[e.i] : null }
 });

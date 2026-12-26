@@ -1,0 +1,79 @@
+// The other way round: a tune becomes a sequence, through the same note map.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import '../js/core/properties.js';
+import '../js/core/frommusic.js';
+import { openStudio } from './helpers/studio.js';
+
+const { SS } = globalThis;
+const MAP = { A: 60, C: 62, G: 64, T: 65 };
+
+test('a note name becomes its number, and anything else is skipped', () => {
+    assert.deepEqual(SS.readNotes('C4 E4 G#4'), [60, 64, 68]);
+    assert.deepEqual(SS.readNotes('c4, Db3 | Bb5'), [60, 49, 82]);
+    assert.deepEqual(SS.readNotes('hello'), []);
+    assert.deepEqual(SS.readNotes('C4 x E4'), [60, 64])
+});
+
+test('each note becomes the letter whose note is nearest, whatever the octave', () => {
+    assert.equal(SS.lettersFromNotes([60, 62, 64, 65], MAP), 'ACGT');
+    assert.equal(SS.lettersFromNotes([72, 48], MAP), 'AA', 'the octave does not matter');
+    assert.equal(SS.lettersFromNotes([61], MAP), 'A', 'a note between two letters takes the nearer one')
+});
+
+test('a letter that rests is never produced, and an empty tune gives nothing', () => {
+    assert.equal(SS.lettersFromNotes([60, 62], { A: 60, C: 62, G: -1 }), 'AC');
+    assert.equal(SS.lettersFromNotes([], MAP), '');
+    assert.equal(SS.lettersFromNotes([60], {}), '')
+});
+
+const open = () => {
+    const page = openStudio();
+    page.run("$('type').value = 'Protein'; load('>a\\nACDEFG'); refresh(); 1");
+    return page
+};
+
+test('typing a tune gives a sequence in FASTA', () => {
+    const { run, $ } = open();
+    $('tuneNotes').value = 'C4 E4 G4 C5';
+    $('tuneMake').onclick();
+    const out = $('tuneOut').textContent;
+    assert.match(out, /^>/m);
+    assert.equal(run("$('tuneOut').textContent.split('\\n')[1].length"), 4)
+});
+
+test('the sequence it writes reads back as the same tune', () => {
+    const { run, $ } = open();
+    $('tuneNotes').value = 'C4 E4 G4';
+    $('tuneMake').onclick();
+    const letters = run("$('tuneOut').textContent.split('\\n')[1]"),
+        back = run(`Array.from(${JSON.stringify(letters)}).map(x => map[x])`),
+        asked = run("SS.readNotes('C4 E4 G4')");
+    back.forEach((p, k) => assert.ok(Math.abs((p - asked[k]) % 12) <= 6, p + ' for ' + asked[k]))
+});
+
+test('it can be loaded as a sequence of its own', () => {
+    const { run, $ } = open();
+    $('tuneNotes').value = 'C4 E4 G4 C5 E5';
+    $('tuneMake').onclick();
+    const letters = run("$('tuneOut').textContent.split('\\n')[1]");
+    $('tuneLoad').onclick();
+    assert.equal(run('rows.length'), 1);
+    assert.equal(run('rows[0].seq'), letters);
+    assert.match(run('label'), /melody|tune/i)
+});
+
+test('nothing to work with is said, not thrown', () => {
+    const { $ } = open();
+    $('tuneNotes').value = 'nonsense';
+    $('tuneMake').onclick();
+    assert.match($('tuneOut').textContent, /No notes/i);
+    assert.equal($('tuneLoad').disabled, true)
+});
+
+test('what was played in can be used instead of typing', () => {
+    const { run, $ } = open();
+    run("take = [{ at: 0, p: 60, l: .2, v: 1 }, { at: .5, p: 64, l: .2, v: 1 }]; showTune(); 1");
+    $('tuneTake').onclick();
+    assert.equal(run("SS.readNotes($('tuneNotes').value).length"), 2)
+});

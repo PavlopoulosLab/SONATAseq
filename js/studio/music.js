@@ -55,6 +55,9 @@ function baseUnits(seq, mode) {
     return new Map(units.map(u => [u.i, u]))
 }
 
+// A rare codon is held up to three times as long as the commonest codon of the same amino acid.
+const hold = (use, codon) => use && codon ? 1 + 2 * (1 - (use[codon.replace(/U/g, 'T')] ?? 1)) : 1;
+
 function prepare() {
     bioCompute();
     if (kind === 'Protein' && BASE_MODES.includes(val('mode'))) $('mode').value = 'Direct';
@@ -66,7 +69,7 @@ function prepare() {
         dt,
         n,
         d
-    } = timing(), beat = val('beat'), mode = val('mode'), arr = mode === 'Arranged', sc = scales[val('scale')], minor = sc.includes(3) && !sc.includes(4) || val('scale') === 'Blues', di = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], root = 48 + names.indexOf(val('key')), prog = progressions[$('prog').selectedIndex], len = B - A + 1, solo = rows.some(x => x.solo), seed = num('seed'), pattern = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x', phrase = ticks * num('phrase'), swing = num('swing') / 200, hum = num('human') / 1000, density = num('density') / 100, gate = num('sustain') / 100, oct = 12 * num('oct'), form = val('form'), threshold = num('random') / 100, breath = num('breath'), drop = num('drop'), site = val('site'), lc = val('lcMode'), rare = num('rare'), common = num('common'), back = [0, 1, 2].map(j => [val('sound' + j), num('back' + j) / 100]), bell = num('accent') / 100;
+    } = timing(), beat = val('beat'), mode = val('mode'), arr = mode === 'Arranged', sc = scales[val('scale')], minor = sc.includes(3) && !sc.includes(4) || val('scale') === 'Blues', di = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], root = 48 + names.indexOf(val('key')), prog = progressions[$('prog').selectedIndex], len = B - A + 1, solo = rows.some(x => x.solo), seed = num('seed'), pattern = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x', phrase = ticks * num('phrase'), swing = num('swing') / 200, hum = num('human') / 1000, density = num('density') / 100, gate = num('sustain') / 100, oct = 12 * num('oct'), form = val('form'), threshold = num('random') / 100, breath = num('breath'), drop = num('drop'), site = val('site'), lc = val('lcMode'), rare = num('rare'), common = num('common'), back = [0, 1, 2].map(j => [val('sound' + j), num('back' + j) / 100]), bell = num('accent') / 100, refStep = REF_EVERY[val('refTone')], refEvery = refStep < 0 ? ticks : refStep, use = CODON_USE[val('codonUse')];
     manual = val('stops').split(',').map(s => s.trim().split('-').map(Number)).filter(a => a[0] > 0);
     plan = [];
     let ct = 0;
@@ -122,6 +125,8 @@ function prepare() {
             ct++;
             if (ct > 510000) throw Error('Too many notes. Select a smaller range or reduce active tracks.')
         }
+        // A steady note to judge the letters against. The arranged band has a bass of its own, so it needs none.
+        if (refEvery && !arr && j % refEvery === 0) add('Organ', root - 12, Math.min(du * 2, dt * 2), .22, 0, 'Reference');
         if (bell && c.v.length) add('Bells', 88, .16, bell * .5, 0, 'Marker');
         for (const p of knownMarks(i)) add('Bells', p, .3, .4, 0, 'Marker');
         if (studyID >= 0) {
@@ -140,7 +145,7 @@ function prepare() {
                 if (mode === 'Helix stability') {
                     if (u.strength !== null) add(r.sound, r.sound === 'Drums' ? drumFor(u.step) : 48 + 24 * u.strength + shift, du * gate, v, pan, 'Step ' + u.step)
                 } else if (u.aa === '*') add('Drums', 37, .13, v, pan, 'Stop codon');
-                else if (u.aa) add(u.voice ?? r.sound, !u.voice && r.sound === 'Drums' ? drumFor(u.aa) : residueNotes[u.aa] + shift, 3 * du * gate, v * accent(u.aa), pan, 'Codon ' + u.aa, brightness(u.aa))
+                else if (u.aa) add(u.voice ?? r.sound, !u.voice && r.sound === 'Drums' ? drumFor(u.aa) : residueNotes[u.aa] + shift, 3 * du * gate * hold(use, u.codon), v * accent(u.aa), pan, 'Codon ' + u.aa, brightness(u.aa))
             });
             continue
         }

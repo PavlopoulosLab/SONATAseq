@@ -18,7 +18,7 @@
             if (line.startsWith('MODEL ')) model = parseInt(line.slice(6)) || model;
             if (!/^(ATOM {2}|HETATM)/.test(line)) continue;
             const name = line.slice(12, 16).trim();
-            yield { model, chain: line[21].trim() || 'A', n: line.slice(22, 27).trim(), aa: line.slice(17, 20).trim(), name, el: line.slice(76, 78).trim() || name.replace(/^\d+/, '')[0], x: +line.slice(30, 38), y: +line.slice(38, 46), z: +line.slice(46, 54) }
+            yield { model, chain: line[21].trim() || 'A', n: line.slice(22, 27).trim(), aa: line.slice(17, 20).trim(), name, el: line.slice(76, 78).trim() || name.replace(/^\d+/, '')[0], x: +line.slice(30, 38), y: +line.slice(38, 46), z: +line.slice(46, 54), b: +line.slice(60, 66) }
         }
     };
     const cifAtoms = function*(text) {
@@ -37,14 +37,16 @@
             const v = Object.fromEntries(fields.map((f, i) => [f, row[i]])),
                 code = v.pdbx_PDB_ins_code;
             row = [];
-            yield { model: +v.pdbx_PDB_model_num || 1, chain: v.auth_asym_id ?? v.label_asym_id, n: (v.auth_seq_id ?? v.label_seq_id) + (/^[?.]?$/.test(code ?? '') ? '' : code), aa: v.label_comp_id ?? v.auth_comp_id, name: v.label_atom_id ?? v.auth_atom_id, el: v.type_symbol, x: +v.Cartn_x, y: +v.Cartn_y, z: +v.Cartn_z }
+            yield { model: +v.pdbx_PDB_model_num || 1, chain: v.auth_asym_id ?? v.label_asym_id, n: (v.auth_seq_id ?? v.label_seq_id) + (/^[?.]?$/.test(code ?? '') ? '' : code), aa: v.label_comp_id ?? v.auth_comp_id, name: v.label_atom_id ?? v.auth_atom_id, el: v.type_symbol, x: +v.Cartn_x, y: +v.Cartn_y, z: +v.Cartn_z, b: +v.B_iso_or_equiv }
         }
     };
 
     // The protein chains of a file: { id, seq, residues: [{ aa, ca, atoms }] }. Hydrogens, water, ligands and
     // second conformations are left out, and so are residues without an alpha carbon.
     SS.readStructure = text => {
-        const chains = new Map();
+        const chains = new Map(),
+            // AlphaFold and other predicted models write pLDDT, where a high value means a sure place.
+            plddt = /_ma_qa_metric|\bpLDDT\b|ALPHAFOLD/i.test(text);
         for (const a of text.includes('_atom_site.') ? cifAtoms(text) : pdbAtoms(text)) {
             const aa = LETTER[a.aa],
                 el = String(a.el).toUpperCase();
@@ -52,11 +54,14 @@
             const key = a.model + ' ' + a.chain;
             if (!chains.has(key)) chains.set(key, { chain: a.chain, model: a.model, residues: new Map() });
             const { residues } = chains.get(key);
-            if (!residues.has(a.n)) residues.set(a.n, { aa, ca: null, atoms: new Map() });
+            if (!residues.has(a.n)) residues.set(a.n, { aa, ca: null, b: null, atoms: new Map() });
             const r = residues.get(a.n);
             if (r.aa !== aa || r.atoms.has(a.name)) continue;
             r.atoms.set(a.name, { el, x: a.x, y: a.y, z: a.z });
-            if (a.name === 'CA') r.ca = [a.x, a.y, a.z]
+            if (a.name === 'CA') {
+                r.ca = [a.x, a.y, a.z];
+                r.b = Number.isFinite(a.b) ? a.b : null
+            }
         }
         const out = [],
             seen = new Set();
@@ -65,7 +70,7 @@
                 seq = kept.map(r => r.aa).join('');
             // Other models of the same chain are other views of one protein.
             if (!seq || seen.has(chain + ' ' + seq) && model > 1) continue;
-            out.push({ id: seen.has(chain) ? chain + ', model ' + model : chain, seq, residues: kept });
+            out.push({ id: seen.has(chain) ? chain + ', model ' + model : chain, seq, residues: kept, plddt });
             seen.add(chain).add(chain + ' ' + seq)
         }
         if (!out.length) throw Error('No protein coordinates found. Choose a PDB or mmCIF file.');
@@ -198,21 +203,25 @@
         if (!hit) return null;
         const exposure = Array(letters.length).fill(null),
             ca = Array(letters.length).fill(null),
+            trust = Array(letters.length).fill(null),
             // Kept with the chain, since several rows may ask for it.
             all = chain.exposure ??= SS.exposure(chain);
         hit.at.forEach((j, i) => {
             if (j < 0) return;
             exposure[j] = round(all[i]);
-            ca[j] = chain.residues[i].ca.map(round)
+            ca[j] = chain.residues[i].ca.map(round);
+            trust[j] = chain.residues[i].b === null ? null : round(chain.residues[i].b)
         });
-        return { name: '', chain: chain.id, identity: round(hit.identity), exposure, ca }
+        return { name: '', chain: chain.id, identity: round(hit.identity), exposure, ca, trust, plddt: !!chain.plddt }
     };
     // Checks a structure that comes from a saved file.
     SS.safeShape = (s, letters) => {
         const list = (a, ok) => Array.isArray(a) && a.length === letters && a.every(x => x === null || ok(x));
         if (!s || typeof s !== 'object' || typeof s.name !== 'string' || typeof s.chain !== 'string' || !(s.identity >= 0 && s.identity <= 1)) return null;
         if (!list(s.exposure, x => typeof x === 'number' && x >= 0 && x <= 1) || !list(s.ca, x => Array.isArray(x) && x.length === 3 && x.every(v => Number.isFinite(v) && Math.abs(v) < 1e5))) return null;
-        return { name: s.name.slice(0, 200), chain: s.chain.slice(0, 40), identity: s.identity, exposure: s.exposure, ca: s.ca }
+        const trust = s.trust === undefined ? Array(letters).fill(null) : s.trust;
+        if (!list(trust, x => typeof x === 'number' && x >= 0 && x <= 1e4)) return null;
+        return { name: s.name.slice(0, 200), chain: s.chain.slice(0, 40), identity: s.identity, exposure: s.exposure, ca: s.ca, trust, plddt: !!s.plddt }
     };
 
     /* superposition */

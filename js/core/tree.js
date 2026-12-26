@@ -87,5 +87,25 @@
     SS.treeLeaves = node => node.children ? node.children.flatMap(SS.treeLeaves) : [node.row];
     const label = s => /^[\w.|-]+$/.test(s) ? s : "'" + s.replace(/'/g, "''") + "'",
         write = (node, names) => (node.children ? '(' + node.children.map(c => write(c, names) + ':' + c.length.toFixed(5)).join(',') + ')' : label(names[node.row]));
-    SS.newick = (tree, names) => write(tree, names) + ';\n'
+    SS.newick = (tree, names) => write(tree, names) + ';\n';
+
+    // The tree itself as music, read outwards from the root: every branch is one note. A note begins where its
+    // branch begins and lasts as long as the branch, so sister lineages sound together, and `depth` counts the
+    // branching points between it and the root. Distances are the tree's own; the caller fits them to a span of time.
+    SS.treeMusic = tree => {
+        const notes = [];
+        let span = 0;
+        const walk = (node, at, depth) => {
+            const length = node === tree ? 0 : node.length ?? 0;
+            if (node !== tree) {
+                const under = SS.treeLeaves(node);
+                notes.push({ at, length, depth, row: node.children ? null : node.row, under, leaves: under.length });
+                span = Math.max(span, at + length)
+            }
+            if (node.children)
+                for (const c of node.children) walk(c, at + length, depth + 1)
+        };
+        if (tree) walk(tree, 0, 0);
+        return { span: span || 1, notes }
+    }
 })();

@@ -23,7 +23,8 @@
 <noscript><p class="wrap">The Explorer needs JavaScript.</p></noscript>
 <main class="wrap explorer">
 <h1>Explorer</h1>
-<p class="lead">Explore an alignment by keyboard, screen reader, braille display and sound, and save what you find. Your sequences stay in your browser.</p>
+<p class="lead" id="mainLead">The plain-text way into an alignment: every column in words, one line of sound, and nothing to set up. Works with the keyboard, a screen reader and a braille display. Your sequences stay in your browser.</p>
+<p id="whichPage">Here you read and search an alignment and write down what you find. In the <a href="studio.html">Studio</a> you decide how it sounds, with instruments, modes and a score. The two pass the same alignment back and forth, so you can start in either.</p>
 
 <section aria-labelledby="openTitle">
   <h2 id="openTitle">Alignment</h2>
@@ -58,7 +59,7 @@
   <label for="position" class="big">Position in the alignment</label>
   <input type="range" id="position" min="1" value="1" aria-describedby="keysHint">
   <p id="readout" aria-hidden="true"></p>
-  <p class="buttons"><button id="play" class="primary">Play overview</button><button id="readRows">Read every sequence here</button><button id="where">Where am I?</button><button id="mark">Mark start of range</button><button id="saveFinding">Save finding</button></p>
+  <p class="buttons"><button id="play" class="primary">Play overview</button><button id="scale">Hear the scale</button><button id="readRows">Read every sequence here</button><button id="where">Where am I?</button><button id="mark">Mark start of range</button><button id="saveFinding">Save finding</button></p>
   <div class="jumps">
     <div role="group" aria-label="Columns"><span aria-hidden="true">Column</span><button data-jump="column" data-step="-1">Previous<span class="vh"> column</span></button><button data-jump="column" data-step="1">Next<span class="vh"> column</span></button></div>
     <div role="group" aria-label="Conserved regions"><span aria-hidden="true">Conserved region</span><button data-jump="conserved" data-step="-1">Previous<span class="vh"> conserved region</span></button><button data-jump="conserved" data-step="1">Next<span class="vh"> conserved region</span></button></div>
@@ -75,6 +76,7 @@
     <p><label for="min">Shortest conserved region</label> <select id="min"><option value="3">3 columns</option><option value="5" selected>5 columns</option><option value="10">10 columns</option></select></p>
     <p><label for="detail">Description of a column</label> <select id="detail"><option>Short</option><option>Full</option></select></p>
     <p><label for="polarity">Well conserved columns sound</label> <select id="polarity"><option>High</option><option>Low</option></select></p>
+    <p><label for="refTones">Reference tones</label> <select id="refTones"><option>Off</option><option selected>Steady midpoint</option><option>Scale first, then a steady midpoint</option></select></p>
     <p><label for="seconds">The overview lasts</label> <select id="seconds"><option value="4">4 seconds</option><option value="8" selected>8 seconds</option><option value="16">16 seconds</option><option value="32">32 seconds</option></select></p>
     <p><label><input type="checkbox" id="stepSound" checked> Play a tone at each move</label></p>
     <p><label for="volume">Volume</label> <input type="range" id="volume" min="0" max="100" value="60"></p>
@@ -93,6 +95,7 @@
       <div><dt>F</dt><dd>Next saved finding</dd></div>
       <div><dt>Shift with C, D, G, V or F</dt><dd>The previous one</dd></div>
       <div><dt>P</dt><dd>Play the overview. Press again to stop and move to the column you hear</dd></div>
+      <div><dt>T</dt><dd>Hear the scale: the pitch of a fully variable column, a half conserved one and a fully conserved one</dd></div>
       <div><dt>R</dt><dd>Read every sequence at this column</dd></div>
       <div><dt>W</dt><dd>Say where you are</dd></div>
       <div><dt>M</dt><dd>Mark the start of a range. S then saves from the mark to here</dd></div>
@@ -112,7 +115,8 @@
   <h2 id="findingsTitle" tabindex="-1">Findings</h2>
   <p id="noFindings">Nothing saved yet. Press S on the position slider, or Save finding.</p>
   <ol id="findings"></ol>
-  <p class="buttons"><button id="saveReport">Save report as text</button><button id="saveTable">Save table as CSV</button><button id="copyReport">Copy report</button></p>
+  <p class="buttons"><button id="saveReport">Save report as text</button><button id="saveTable">Save table as CSV</button><button id="copyReport">Copy report</button><a id="toStudio" href="studio.html?from=explore">Open in the Studio</a></p>
+  <p class="hint">The Studio opens this alignment at the column you are on, and lists these findings with a button that plays each one.</p>
 </section>
 </main>
 <div id="say" role="status"></div>

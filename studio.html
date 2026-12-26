@@ -15,14 +15,14 @@
 <script src="js/theme.js"></script>
 </head>
 <body data-view="music">
-<a class="skip" href="explore.html?from=studio">Using a screen reader? Open the Explorer</a>
+<a class="skip" href="explore.html?from=studio">Using a screen reader? Open the Explorer, where every column is read as text</a>
 <header class="topbar">
   <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span><h1>SONATAseq</h1></a>
   <div class="views" role="group" aria-label="Studio view">
     <button data-view-button="music" aria-pressed="true">I am a musician</button>
     <button data-view-button="science" aria-pressed="false">I am a BioMedical Scientist</button>
   </div>
-  <a id="explorerLink" href="explore.html?from=studio" title="Explore this alignment by keyboard, screen reader and sound">Explorer</a>
+  <a id="explorerLink" href="explore.html?from=studio" title="Read this alignment as text: every column in words, by keyboard, screen reader or braille">Explorer</a>
   <div class="tools">
     <button id="undo" class="icon" aria-label="Undo" aria-keyshortcuts="Meta+Z Control+Z" title="Undo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h8.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
     <button id="redo" class="icon" aria-label="Redo" aria-keyshortcuts="Meta+Shift+Z Control+Y" title="Redo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 4 4 4-4 4m4-4H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
@@ -89,6 +89,11 @@
   <div class="row compact" id="hearTools"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><button data-do="open 1">Band mixer</button></div>
   </details>
   <div class="row compact" id="hearRow"><button id="glide" aria-describedby="glideNote">▶︎ Preview in 8 seconds</button><span class="hint" id="glideNote"><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. To hear the music, press Play at the bottom.</span></div>
+  <details id="foundBox" class="fold" hidden><summary>Findings from the Explorer</summary>
+  <p class="hint">What you saved in the Explorer for this alignment. Each button plays that place here.</p>
+  <div id="foundList"></div>
+  <div class="row compact"><a href="explore.html?from=studio">Back to the Explorer</a></div>
+  </details>
   <details id="mapBox" class="fold"><summary>Folded map (Hilbert curve)</summary><div id="mapLayout"><canvas id="map2" role="img" aria-label="The alignment folded into a square"></canvas><div><p>The whole alignment, folded into a square from the top left. Neighboring columns stay close together, so a region shows as a patch. The curve runs from Start to End. The outlined part is what the alignment above shows, and the ring marks the current column. Click to go there.</p><p id="mapView"></p><label>Color by <select id="mapColor"><option>Conservation</option><option>Reference letters</option><option>Gaps</option></select></label><label>Folds <select id="folds"><option>Automatic</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><p id="mapInfo"></p></div></div></details>
   <details id="moreBox" class="fold"><summary>More: conserved stretches, tree, tools</summary>
   <details id="glideBox" class="fold"><summary>Conserved stretches</summary>
@@ -97,9 +102,9 @@
   <details id="treeBox" class="fold"><summary>Tree of the rows</summary>
   <p id="treeNote"></p>
   <div id="treeWorks">
-  <div class="row compact"><button id="treeShow">Show beside the alignment</button><button id="newick">Save tree (Newick)</button></div>
+  <div class="row compact"><button id="treeShow">Show beside the alignment</button><button id="treeHear">Hear the tree</button><button id="newick">Save tree (Newick)</button></div>
   <div class="row compact"><label>Branch <select id="branch"></select></label><button id="branchOnly">Hear only this branch</button><button id="branchRest">Hear the others</button><button id="branchSides">Branch left, others right</button><button id="branchBack">Restore mix</button></div>
-  <p class="hint">Click a branching point in the tree to hear the rows below it. Built by neighbor joining from the share of different letters, and rooted in the middle. It has no support values, so use a phylogenetics program for conclusions about evolution.</p>
+  <p class="hint">Hear the tree plays the tree itself: every branch is a note, read outwards from the root, which lasts as long as the branch and rises in pitch the further it lies from the root. It is a sketch of the shape, not a measurement. Click a branching point in the tree to hear the rows below it. Built by neighbor joining from the share of different letters, and rooted in the middle. It has no support values, so use a phylogenetics program for conclusions about evolution.</p>
   </div>
   </details>
   <details id="toolsBox" class="fold"><summary>Alignment tools: find, colors, range, BLAST</summary>
@@ -107,7 +112,7 @@
     <div class="toolset" role="group" aria-label="Find"><h3>Find</h3><div class="row compact"><label>Jump to <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button><span class="pair"><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button></span><span id="motifInfo" class="hint" role="status"></span></div></div>
     <div class="toolset" role="group" aria-label="Look"><h3>Look</h3><div class="row compact"><label>Colors <select id="palette"></select></label><label>Show <select id="letters"><option>All letters</option><option>Only differences</option></select></label><label>Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label><input id="logo" type="checkbox"> Sequence logo</label></div></div>
     <div class="toolset" role="group" aria-label="Range"><h3>Range</h3><div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button></div></div>
-    <div class="toolset" role="group" aria-label="Send to"><h3>Send to</h3><div class="row compact"><a id="toExplorer" href="explore.html?from=studio" title="Explore this alignment by keyboard, screen reader and sound">Explorer</a><button id="blast">BLAST at NCBI</button></div></div>
+    <div class="toolset" role="group" aria-label="Send to"><h3>Send to</h3><div class="row compact"><a id="toExplorer" href="explore.html?from=studio" title="Read this alignment as text: every column in words, by keyboard, screen reader or braille">Explorer</a><button id="blast">BLAST at NCBI</button></div></div>
   </div>
   <p class="hint">An underlined letter differs from the reference. <span class="mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="touch-only">Tap to seek. Swipe to move along. Type From and To for a range.</span></p>
   </details>
@@ -141,6 +146,12 @@
   <div class="row compact"><label>Your instrument <select id="takeSound"></select></label><label><input type="checkbox" id="takeFit" checked> Keep me in key</label><label>Notes <select id="takeGrid"><option>As played</option><option>On the beat grid</option></select></label><label>Count-in <select id="countIn"><option>Off</option><option>1 bar</option><option>2 bars</option></select></label><label><input type="checkbox" id="click"> Click track</label></div>
   <p id="takeStatus" role="status"></p>
   <p id="midiStatus" role="status"></p>
+  </details>
+  <details id="tuneBox" class="fold"><summary><h3>From a tune to a sequence</h3></summary>
+  <p>Write note names or use what you played, and every note becomes the letter whose note is nearest in the map, whatever the octave. It is a way to turn a melody into a sequence you can look at and hear again, not a prediction of anything in nature.</p>
+  <div class="row compact"><label>Notes <input id="tuneNotes" type="text" maxlength="4000" placeholder="C4 E4 G4 C5" autocomplete="off" spellcheck="false"></label><button id="tuneMake">Make a sequence</button><button id="tuneTake" disabled>Use what I played</button></div>
+  <pre id="tuneOut" class="scroll" aria-live="polite"></pre>
+  <div class="row compact"><button id="tuneLoad" disabled>Load it as a sequence</button><button id="tuneCopy">Save FASTA</button></div>
   </details>
   <details id="pianoBox" open><summary><h3>Piano</h3></summary>
   <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>
@@ -186,11 +197,13 @@
 <script src="js/core/structure.js"></script>
 <script src="js/core/walk.js"></script>
 <script src="js/core/annotations.js"></script>
+<script src="js/core/frommusic.js"></script>
 <script src="js/core/tree.js"></script>
 <script src="js/core/zip.js"></script>
 <script src="js/core/melody.js"></script>
 <script src="js/core/csv.js"></script>
 <script src="js/core/download.js"></script>
+<script src="js/data/codonusage.js"></script>
 <script src="js/studio/base.js"></script>
 <script src="js/studio/model.js"></script>
 <script src="js/studio/structure.js"></script>
@@ -207,6 +220,7 @@
 <script src="js/studio/research.js"></script>
 <script src="js/data/manual.js"></script>
 <script src="js/features/views.js"></script>
+<script src="js/features/follow.js"></script>
 <script src="js/features/mapping.js"></script>
 <script src="js/features/forecast.js"></script>
 <script src="js/features/keyboard.js"></script>
@@ -236,6 +250,7 @@
 <script src="js/features/lessons.js"></script>
 <script src="js/features/rows.js"></script>
 <script src="js/features/schemes.js"></script>
+<script src="js/features/frommusic.js"></script>
 <script src="js/features/tree.js"></script>
 <script src="js/features/map.js"></script>
 <script src="js/features/structure3d.js"></script>
@@ -243,5 +258,6 @@
 <script src="js/data/tours.js"></script>
 <script src="js/features/tour.js"></script>
 <script src="js/features/boot.js"></script>
+<script src="js/features/fromexplore.js"></script>
 </body>
 </html>

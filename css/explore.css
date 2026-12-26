@@ -59,3 +59,8 @@ label.big { display: block; font-weight: 700; margin-top: 12px; }
     .explorer #readout { font-size: 25px; }
     .jumps { grid-template-columns: 1fr; }
 }
+
+/* The link that hands the alignment to the Studio looks like the buttons beside it. */
+#toStudio { display: inline-block; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--text); text-decoration: none; font: inherit; }
+#toStudio:hover { border-color: var(--accent); }
+#whichPage { max-width: 70ch; color: var(--muted); }

@@ -67,6 +67,7 @@ The bundled examples work without an internet connection. Fetching records and B
 - Stereo WAV, separate tracks in one ZIP, MIDI, spectrogram and video export
 - A full score on real staves that follows the music, on a dark or a light page, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
 - A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
+- From a tune to a sequence: write note names or use the part you recorded, and every note becomes the letter whose note is nearest in the map
 - Find the best notes: tries thousands of note mappings, uses the one with the highest forecast and recommends several others, for proteins also a balance between smooth sound and similar amino acids staying close
 
 **I am a BioMedical Scientist**
@@ -79,6 +80,8 @@ The bundled examples work without an internet connection. Fetching records and B
 - Single nucleotide variants from VCF, CSV or TSV
 - Note mappings from molecular properties: water affinity and residue size for proteins, purines and pyrimidines or base pairing for DNA and RNA
 - A fit score for any mapping, against BLOSUM62 (with a Mantel test) or transitions and transversions
+- Rare codons held longer, after the codon usage of human, mouse, *Escherichia coli* or yeast
+- A reference tone, a steady note on the home note of the key, to judge the letters against, and a line saying how many of them keep their mapped note
 - Codon listening in one or all three reading frames, with an instrument for each frame, start and stop cues and frames that fall silent after a stop codon (after Temple 2017), and nearest-neighbor helix stability
 - Two-sequence comparison: identity, difference list, one sequence per ear
 - An alignment viewer with nine protein and five nucleotide palettes (Clustal X, Zappo, Taylor, hydrophobicity, BLOSUM62, identity, color-blind safe), sequence logo, row sorting, motif search in PROSITE style and a full-window view
@@ -87,6 +90,8 @@ The bundled examples work without an internet connection. Fetching records and B
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
 - Letter groups of your own for the group mappings, or the published ones of Dayhoff and Murphy
 - Protein structures from PDB or mmCIF files, or by PDB code or UniProt accession: superposed in 3D, with a marker that walks along each chain as the music plays. Solvent exposure or the distance from a reference structure can set loudness or roughness, and exposure also pitch. A structure without an alignment plays its own sequence
+- How sure a structure is, heard as roughness: B-factors from an experiment, or pLDDT from a predicted model, where the scale turns round
+- Hear the tree itself: every branch a note that begins where the branch begins, lasts as long as it, and rises in pitch away from the root
 - Uncertain letters such as X, B, Z or N heard as a rougher tone
 - A user study kit: two tasks after Martin, Meagher and Barker (2021), three presentations in balanced order, scored answers, NASA TLX workload and a results table. You recruit the people
 - Print-ready figures (alignment, column profile, periodicity, notes, spectrogram): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
@@ -108,11 +113,12 @@ The bundled examples work without an internet connection. Fetching records and B
 
 ## Vision and hearing
 
-SONATAseq is suitable for people with low vision or blindness, and for people who are hard of hearing or deaf. The **Explorer** (`explore.html`) offers every result as text, as a picture and as sound.
+SONATAseq is suitable for people with low vision or blindness, and for people who are hard of hearing or deaf. The **Explorer** (`explore.html`) is the plain-text way into an alignment: every column in words, one line of sound, and nothing to set up. The Studio is where you decide how an alignment sounds. The two hand the same alignment back and forth, so you can start in either.
 
 - **Low vision or blindness:** full keyboard control, spoken position and jumps through your own screen reader or braille display, a written summary, a few-second sound overview, a text view of 20, 40 or 80 letters per line, large type, and dark and light themes
 - **Hard of hearing or deaf:** everything the Explorer plays is also drawn as bars and written as text, its pitches stay between 220 and 1250 Hz, and no result needs both ears
-- **For everyone:** findings are saved with their evidence and a note, then exported as a plain text report or a CSV table
+- **Judging the pitch:** Hear the scale, or the T key, plays a fully variable, a half conserved and a fully conserved column, and a quiet midpoint tone can run under the overview, after Putra and Setiawan (2024)
+- **For everyone:** findings are saved with their evidence and a note, then exported as a plain text report or a CSV table, or handed to the Studio, where each one gets a button that plays that place
 
 It has not yet been tried by blind, low-vision or hard of hearing researchers, or checked with a screen reader or braille display. The Studio's alignment is a drawing that screen readers cannot read, so use the Explorer instead.
 
@@ -190,6 +196,10 @@ Ideas for sound: reading frames, cues and the mutation lessons after Temple (201
 Letter groups: Murphy, Wallqvist and Levy (2000) as listed in Biopython, and Dayhoff's six classes. Roughness near 70 Hz after Fastl and Zwicker. Workload: NASA Task Load Index (Hart and Staveland 1988).
 
 Structures: solvent exposure after Shrake and Rupley (1973, [doi:10.1016/0022-2836(73)90011-9](https://doi.org/10.1016/0022-2836%2873%2990011-9)), relative to the largest areas of Tien et al. (2013, [doi:10.1371/journal.pone.0080635](https://doi.org/10.1371/journal.pone.0080635)). Superposition after Horn (1987, [doi:10.1364/JOSAA.4.000629](https://doi.org/10.1364/JOSAA.4.000629)). Each chain is measured alone. In three hemoglobin entries, exposure agreed with Biopython 1.89 (*r* = 0.999, largest difference 0.031 on a scale from 0 to 1), and so did the superposition (RMSD 0.733 Å). Structures come from the [RCSB Protein Data Bank](https://www.rcsb.org/) and the [AlphaFold Protein Structure Database](https://alphafold.ebi.ac.uk/) (CC BY 4.0) when you ask for them. None are bundled.
+
+Codon usage: counted from the codon usage database of Nakamura, Gojobori and Ikemura (2000, [doi:10.1093/nar/28.1.292](https://doi.org/10.1093/nar/28.1.292)) for human, mouse, *Escherichia coli* W3110 and *Saccharomyces cerevisiae*, as relative adaptiveness (Sharp and Li 1987, [doi:10.1093/nar/15.3.1281](https://doi.org/10.1093/nar/15.3.1281)).
+
+Reference tones follow Putra and Setiawan (2024), who found that several reference tones lower the error in reading a value by ear. Hearing a tree itself follows the idea of Boutin and de Vienne (2017). Structure confidence: B-factors as deposited, and pLDDT as defined by Jumper et al. (2021, [doi:10.1038/s41586-021-03819-2](https://doi.org/10.1038/s41586-021-03819-2)).
 
 Sound forecast: harmony uses the interval class index of Huron (1994); equal weights for key, harmony and melody are our choice.
 

@@ -3,7 +3,8 @@
 const $ = id => document.getElementById(id),
     val = id => $(id).value,
     WORK = 'ss-explore',
-    SETTINGS = ['share', 'min', 'detail', 'polarity', 'seconds', 'width', 'volume', 'stepSound'];
+    SETTINGS = ['share', 'min', 'detail', 'polarity', 'refTones', 'seconds', 'width', 'volume', 'stepSound'],
+    SENT = 'ss-from-explore';
 let al, title = '', pos = 0,
     regions = [],
     target = null, // the region, gap or variant last jumped to, until the next step
@@ -129,7 +130,7 @@ function showKeys() {
 
 const KEYS = {
     c: 'conserved', d: 'difference', g: 'gap', v: 'variant', f: 'finding',
-    p: () => play(), r: readRows, w: where, m: mark, s: () => save(), '?': showKeys
+    p: () => play(), t: hearScale, r: readRows, w: where, m: mark, s: () => save(), '?': showKeys
 };
 $('position').addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -182,6 +183,33 @@ function audio() {
     return loud() > 0
 }
 
+// Something steady to judge the gliding pitch against: the pitch of a fully variable column, a half
+// conserved one and a fully conserved one. Listeners place a pitch more accurately with a reference at hand.
+const SCALE = [
+        [0, 'fully variable'],
+        [.5, 'half conserved'],
+        [1, 'fully conserved']
+    ],
+    SCALE_STEP = .3,
+    scaleTones = () => SCALE.map(([share, name], k) => ({ share, name, frequency: pitchOf(share), at: k * SCALE_STEP }));
+// How long the overview waits for the scale to finish.
+const overviewDelay = () => val('refTones') === 'Scale first, then a steady midpoint' ? SCALE.length * SCALE_STEP + .2 : 0;
+// The reference tones of one overview: the scale before it, where it was asked for, then a midpoint every second.
+function overviewTones(seconds) {
+    if (val('refTones') === 'Off') return [];
+    const before = overviewDelay() ? scaleTones().map(t => ({ ...t, at: t.at - overviewDelay() })) : [],
+        mid = pitchOf(.5);
+    return [...before, ...Array.from({ length: Math.max(1, Math.ceil(seconds)) }, (_, k) => ({ share: .5, name: 'half conserved', frequency: mid, at: k }))]
+}
+
+function hearScale() {
+    const list = scaleTones();
+    if (audio())
+        for (const t of list) blip(t.frequency, 0, ctx.currentTime + .05 + t.at, .22, loud() * .6, 'sine');
+    say('Scale: ' + list.map(t => t.name).join(', then ') + '.')
+}
+$('scale').onclick = hearScale;
+
 function tone() {
     if (playing || !audio()) return;
     const c = al.columns[pos],
@@ -201,8 +229,10 @@ function play() {
     if (!audio()) return say('Sound is off. Raise the volume in Sound and speech settings.');
     const seconds = +val('seconds'),
         steps = Math.min(al.length, seconds * 25),
-        start = ctx.currentTime + .08,
+        start = ctx.currentTime + .08 + overviewDelay(),
         v = voice(220, -.8, start);
+    for (const t of overviewTones(seconds))
+        if (t.at < seconds) blip(t.frequency, 0, start + t.at, t.at < 0 ? .22 : .07, loud() * (t.at < 0 ? .6 : .22), 'sine');
     for (let k = 0; k < steps; k++) {
         const from = Math.floor(k * al.length / steps),
             part = al.columns.slice(from, Math.floor((k + 1) * al.length / steps)),
@@ -331,6 +361,16 @@ async function fingerprint() {
 }
 const report = async () => SS.report(al, findings, rule(), { made: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', hash: await fingerprint() }),
     fileName = kind => 'sonataseq-findings-' + (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'alignment') + kind;
+// The Studio reads this once, when it is opened from here.
+function sendToStudio() {
+    try {
+        sessionStorage.setItem(SENT, JSON.stringify({ text: al.text, title, type: al.kind, reference: al.reference, first: al.first, variants: val('variants'), contig: val('contig'), pos, findings }))
+    } catch {
+        say('This browser did not allow the alignment to be passed on. Save it as a file instead.')
+    }
+}
+$('toStudio').onclick = sendToStudio;
+
 $('saveReport').onclick = async () => {
     SS.download(fileName('.txt'), await report());
     say('Report saved with ' + findings.length + (findings.length === 1 ? ' finding.' : ' findings.'))

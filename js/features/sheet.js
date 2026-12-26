@@ -1,6 +1,6 @@
 'use strict';
 // Written music: shows and saves what plays as a real score, and folds the live score and the piano away.
-const BAND = ['Harmony', 'Bass', 'Kit', 'Marker', 'You'];
+const BAND = ['Harmony', 'Bass', 'Kit', 'Marker', 'Reference', 'You'];
 const scorePart = e => /^Row /.test(e.src) || BAND.includes(e.src) ? e.src : e.sound;
 
 function scoreData() {
@@ -176,9 +176,9 @@ $('pdfScore').onclick = savePdf;
 
 // Lists the folds that are not as they are at first: these four start open, the others closed.
 const FOLDED = 'ss-folded';
-for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'mapBox', 'moreBox', 'glideBox', 'treeBox', 'toolsBox']) {
+for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'foundBox', 'mapBox', 'moreBox', 'glideBox', 'treeBox', 'toolsBox']) {
     const folded = () => (stored('localStorage', FOLDED) ?? '').split(' ').filter(Boolean);
-    const atFirst = ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox'].includes(id);
+    const atFirst = ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'foundBox'].includes(id);
     $(id).open = folded().includes(id) !== atFirst;
     $(id).ontoggle = () => {
         const rest = folded().filter(x => x !== id);

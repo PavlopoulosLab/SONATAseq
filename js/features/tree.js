@@ -61,6 +61,7 @@ function fillBranches() {
     $('treeBox').hidden = rows.length < 3;
     $('treeNote').textContent = tree ? '' : 'This alignment is too large to compare every pair of rows here.';
     $('treeWorks').hidden = !tree;
+    $('treeHear').disabled = !tree;
     $('branch').replaceChildren(...branches.map((b, k) => new Option(b.list.length + ' rows: ' + shortNames(b.list), k)));
     $('branch').value = '0'
 }
@@ -77,6 +78,41 @@ function hearBranch(how) {
     // While music is on, it goes on from where it is.
     if (!on) hearIt()
 }
+// The tree as music: every branch a note, the root first. Pitch rises with the distance from the root in
+// branching points, and a branch sits where its sequences sit in the picture, from left to right.
+const TREE_SECONDS = 7;
+function treeNotes() {
+    const tree = rowTree();
+    if (!tree) return [];
+    const { span, notes } = SS.treeMusic(tree),
+        order = viewOrder(),
+        deep = Math.max(...notes.map(n => n.depth)),
+        // Where a branch sits from left to right: the middle of its own sequences in the picture.
+        seat = under => {
+            if (order.length < 2) return 0;
+            const mid = under.reduce((s, j) => s + order.indexOf(j), 0) / under.length;
+            return clamp(2 * mid / (order.length - 1) - 1, -1, 1)
+        };
+    return notes.map(n => ({
+        at: n.at / span * TREE_SECONDS,
+        l: Math.max(.16, n.length / span * TREE_SECONDS),
+        p: fitKey(Math.round(42 + 36 * (n.depth - 1) / Math.max(1, deep - 1))),
+        pan: seat(n.under),
+        leaves: n.leaves,
+        row: n.row
+    }))
+}
+async function hearTree() {
+    const list = treeNotes();
+    if (!list.length) return;
+    silence();
+    await audio();
+    const o = routing(ctx),
+        now = ctx.currentTime + .1;
+    for (const n of list) sound(o, { sound: n.row === null ? 'Pad' : liveSound(), p: n.p, l: n.l, v: (n.row === null ? .5 : .8) * num('volume') / 100, pan: n.pan }, now + n.at);
+    setTimeout(() => o.vol.disconnect(), (TREE_SECONDS + 3) * 1000)
+}
+$('treeHear').onclick = () => hearTree().catch(e => tell(e.message));
 $('branchOnly').onclick = () => hearBranch('only');
 $('branchRest').onclick = () => hearBranch('rest');
 $('branchSides').onclick = () => hearBranch('sides');

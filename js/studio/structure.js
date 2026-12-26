@@ -1,6 +1,8 @@
 'use strict';
 // Structures that belong to rows, and what they do to the sound of a letter.
-const SHAPE_KINDS = ['Nothing', 'Exposure', 'Distance from reference'],
+const SHAPE_KINDS = ['Nothing', 'Exposure', 'Distance from reference', 'Uncertainty'],
+    // A B-factor of this much or more counts as fully uncertain.
+    MOBILE = 60,
     // Listening modes in which every note is one letter of one row.
     ROW_MODES = ['Arranged', 'Direct', 'Differences'];
 // One entry per row: { name, chain, identity, exposure, ca }, or null. The list is replaced, never changed.
@@ -22,9 +24,14 @@ function shapeData() {
 function shapeValue(what, j, i) {
     const data = shapeData();
     if (what === 'Exposure') return shapes[j]?.exposure[data.letters[j][i]] ?? null;
+    if (what === 'Uncertainty') {
+        const b = shapes[j]?.trust?.[data.letters[j][i]];
+        // pLDDT counts the other way round: there a high value is a sure place.
+        return b === null || b === undefined ? null : clamp(shapes[j].plddt ? 1 - b / 100 : b / MOBILE, 0, 1)
+    }
     return what === 'Nothing' ? null : data.distance[j][i]
 }
-const shapeShare = (what, value) => value === null ? null : what === 'Exposure' ? value : clamp(value / num('shapeFar'), 0, 1);
+const shapeShare = (what, value) => value === null ? null : ['Exposure', 'Uncertainty'].includes(what) ? value : clamp(value / num('shapeFar'), 0, 1);
 
 // Buried is low and exposed is high (after Bywater and Middleton, 2016), on the notes of the chosen key.
 // Steps near zero are widened, because most residues inside a protein are nearly dry.
