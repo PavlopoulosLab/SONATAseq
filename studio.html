@@ -45,9 +45,9 @@
 <div id="rail"><nav id="tabs" aria-label="Menu"></nav><button id="slim" aria-expanded="true" aria-controls="tabs" aria-label="Names in the menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5 7 10l5 5"/></svg></button></div>
 <section id="screen" aria-label="Score and alignment">
   <div class="row compact" id="screenTop"><div><h2 id="dataLabel"></h2><div class="row compact"><span id="alphabet" class="badge"></span><div class="stats" id="stats"></div></div></div>
-    <div class="row push"><div class="views" role="group" aria-label="What to show"><button id="showMoving" aria-pressed="true">Score</button><button id="showSheet" aria-pressed="false">Sheet music</button><button id="showRows" aria-pressed="false">Alignment</button></div>
+    <div class="row push"><div class="views music-only" role="group" aria-label="What to show"><button id="showMoving" aria-pressed="true">Score</button><button id="showSheet" aria-pressed="false">Sheet music</button><button id="showRows" aria-pressed="false">Alignment</button></div>
     <button id="lookOpen" class="icon" aria-label="Zoom and colors" aria-expanded="false" aria-controls="lookBox"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z"/><circle cx="10" cy="10" r="2.5"/></svg></button></div></div>
-  <div id="lookBox" class="row compact" role="group" aria-label="Zoom and colors" hidden><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><label>Colors <select id="palette"></select></label><label>Show colors <select id="shade"><option>Everywhere</option><option>Stronger where conserved</option><option>In 50% of rows or more</option><option>In 80% of rows or more</option><option>In every row</option></select></label><label>Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label>Overview <select id="overviewAs"><option>Consensus and entropy</option><option>Whole alignment</option></select></label><label><input id="logo" type="checkbox"> Sequence logo</label><label><input id="summary" type="checkbox" checked> Rows below</label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
+  <div id="lookBox" class="row compact" role="group" aria-label="Zoom and colors" hidden><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><label class="science-only">Colors <select id="palette"></select></label><label class="science-only">Show colors <select id="shade"><option>Everywhere</option><option>Stronger where conserved</option><option>In 50% of rows or more</option><option>In 80% of rows or more</option><option>In every row</option></select></label><label class="science-only">Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label class="science-only">Overview <select id="overviewAs"><option>Consensus and entropy</option><option>Whole alignment</option></select></label><label class="science-only"><input id="logo" type="checkbox"> Sequence logo</label><label class="science-only"><input id="summary" type="checkbox" checked> Rows below</label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
   <div id="notes" role="group" aria-label="Score">
   <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
   <div id="sheetView" hidden>
@@ -58,20 +58,20 @@
   </div>
   <div id="aligncard" role="group" aria-label="Alignment">
   <canvas id="overview" height="53"></canvas>
-  <p id="trackKey"><span id="measureKey"><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy </span><span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV</p>
+  <p id="trackKey" class="science-only"><span id="measureKey"><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy </span><span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV</p>
   <p id="place"></p>
   <div id="gridBox"><canvas id="gridHead"></canvas><canvas id="knownLanes" role="img" aria-label="Known biology of the letters shown" hidden></canvas><canvas id="grid"></canvas><canvas id="gridFoot" role="img" aria-label="Conservation, consensus and occupancy of the columns shown"></canvas></div>
   <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
   <p id="knownNow" hidden></p>
-  <p id="paletteKey"></p>
-  <p class="hint">An underlined letter differs from the reference. <span class="mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="touch-only">Tap to seek. Swipe to move along.</span></p>
+  <p id="paletteKey" class="science-only"></p>
+  <p class="hint"><span class="science-only">An underlined letter differs from the reference.</span> <span class="mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="touch-only">Tap to seek. Swipe to move along.</span></p>
   </div>
 </section>
 <section id="panel" aria-labelledby="paneTitle">
 <header id="paneHead"><h2 id="paneTitle"></h2><button id="widen" class="icon push" aria-pressed="false" aria-label="Wider panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 2.5 10 7 15M2.5 10H17M17 4v12"/></svg></button><button id="foldPanel" class="icon" aria-label="Fold the panel away"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></header>
 <div id="panes">
 <div id="p15">
-  <div class="row"><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="byId">Look up by ID</button><button id="tourOpen">Take a tour</button><button id="blast">BLAST at NCBI</button></div>
+  <div class="row"><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="byId">Look up by ID</button><button id="tourOpen">Take a tour</button><button id="blast" class="science-only">BLAST at NCBI</button></div>
   <details id="library" name="source">
     <summary>Browse library</summary>
     <hr>
@@ -103,9 +103,9 @@
 </div>
 <div id="p17">
   <div class="toolset" role="group" aria-label="Range"><h4>Range</h4><div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button></div></div>
-  <div class="toolset" role="group" aria-label="Jump"><h4>Jump</h4><div class="row compact"><label>To the next <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button></div></div>
-  <div class="toolset" role="group" aria-label="Find"><h4>Find a motif</h4><div class="row compact"><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button><span id="motifInfo" class="hint" role="status"></span></div></div>
-  <div class="toolset" role="group" aria-label="Show"><h4>Show</h4><div class="row compact"><label>Letters <select id="letters"><option>All letters</option><option>Only differences</option></select></label></div></div>
+  <div class="toolset science-only" role="group" aria-label="Jump"><h4>Jump</h4><div class="row compact"><label>To the next <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button></div></div>
+  <div class="toolset science-only" role="group" aria-label="Find"><h4>Find a motif</h4><div class="row compact"><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button><span id="motifInfo" class="hint" role="status"></span></div></div>
+  <div class="toolset science-only" role="group" aria-label="Show"><h4>Show</h4><div class="row compact"><label>Letters <select id="letters"><option>All letters</option><option>Only differences</option></select></label></div></div>
 </div>
 <div id="p18">
   <div id="glideBox"><h4>Conserved stretches</h4><div id="glideList"></div></div>
@@ -170,7 +170,7 @@
 </div>
 <p id="glideNote" role="status" hidden><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. For the music, press Play.</p>
 <details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details>
-<div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><button id="glide" aria-describedby="glideNote">Preview (8 s)</button><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><button id="pianoOpen" aria-expanded="false" aria-controls="piano">Piano</button><label><input id="loop" type="checkbox"> Loop</label><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
+<div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><button id="glide" aria-describedby="glideNote">Preview (8 s)</button><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><button id="pianoOpen" class="music-only" aria-expanded="false" aria-controls="piano">Piano</button><label><input id="loop" type="checkbox"> Loop</label><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="engraving" role="group" aria-label="Saving the score" hidden><label for="engravingBar" id="engravingText"></label><progress id="engravingBar" value="0" max="1"></progress><button id="engravingStop">Cancel</button></div>
 <div id="videoBar" role="group" aria-label="Recording a video" hidden><label for="videoTime">Recording the video. Keep this tab in view.</label><progress id="videoTime" value="0" max="1"></progress><button id="videoStop">Stop and save</button></div>
 <section id="tour" aria-labelledby="tourTitle" hidden><div class="row compact"><h2 id="tourTitle" tabindex="-1"></h2><span class="push" id="tourCount"></span><button id="tourClose">Close</button></div><p id="tourText" role="status"></p><div class="row compact"><button id="tourBack">Back</button><button id="tourAgain">▶︎ Play</button><button class="primary" id="tourNext">Next</button></div></section>

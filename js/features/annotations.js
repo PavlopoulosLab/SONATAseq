@@ -222,8 +222,9 @@ function drawLanes(g, from, to, x0, z, labels) {
 
 function drawKnown() {
     const data = knownColumns();
-    $('knownLanes').hidden = $('knownNow').hidden = !data;
-    if (!data) return;
+    const shown = !!data && view === 'science';
+    $('knownLanes').hidden = $('knownNow').hidden = !shown;
+    if (!shown) return;
     const height = usedLanes(data.entry).length * LANE + 4;
     if (height > 4) {
         const [g] = surface('knownLanes', height);

@@ -43,7 +43,7 @@ let first = 0,
 function draw() {
     if (!cols.length) return;
     let [o, w] = surface('overview', 53),
-        whole = val('overviewAs') === 'Whole alignment';
+        whole = look('overviewAs') === 'Whole alignment';
     $('measureKey').hidden = whole;
     if (whole) drawWhole(o, w);
     for (let x = 0; x < w; x++) {
@@ -62,6 +62,7 @@ function draw() {
             rect(o, teal, x, 23 - c.share * 20, 1, c.share * 20);
             rect(o, purple, x, 26, 1, hi * 5)
         }
+        if (view === 'music') continue;
         if (low) rect(o, amber, x, 48, 1, 4);
         if (snv) rect(o, pink, x, 0, 3, 47)
     }

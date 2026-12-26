@@ -10,9 +10,9 @@ const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e
     choose = (run, title) => run("(Array.from($('tabs').children).find(b => b.textContent === '" + title + "').click(), 1)");
 
 const WHERE = {
-    Sequences: { both: ['Open sequences', 'Rows you hear', 'Range and search', 'Conserved stretches and tree'], science: ['Variants'] },
-    Analyze: { both: ['Repeats and melody', 'Protein structures'], science: ['Statistics', 'Compare two sequences', 'Protein annotations', 'Find regions', 'Molecular properties', 'Listening studies'] },
-    Export: { both: ['Sound and video', 'Figures', 'Tables and sequences'], music: ['Sheet music and MIDI'] }
+    Sequences: { both: ['Open sequences', 'Rows you hear'], music: ['Range'], science: ['Range and search', 'Conserved stretches and tree', 'Variants'] },
+    Analyze: { both: ['Repeats and melody'], science: ['Protein structures', 'Statistics', 'Compare two sequences', 'Protein annotations', 'Find regions', 'Molecular properties', 'Listening studies'] },
+    Export: { both: ['Sound and video'], science: ['Figures', 'Tables and sequences'], music: ['Sheet music and MIDI'] }
 };
 
 test('the menu has the same five words in the same order in both views', () => {
@@ -37,10 +37,10 @@ test('each word lists its sections, with one of them open', () => {
     choose(run, 'Sound');
     assert.deepEqual(sections(run), ['Style and tempo', 'Key and harmony', 'Rhythm and rests', 'Mixer', 'Effects']);
     choose(run, 'Notes');
-    assert.deepEqual(sections(run), ['Find the best notes', 'Note map', 'Note editor', 'From a tune to a sequence', 'Which notes sound']);
+    assert.deepEqual(sections(run), ['Find the best notes', 'Note map', 'Note editor', 'From a tune to a sequence']);
     run("(setView('science'), 1)");
     choose(run, 'Sound');
-    assert.deepEqual(sections(run), ['Listening mode and tempo', 'Mixer', 'Effects']);
+    assert.deepEqual(sections(run), ['Listening mode and tempo', 'Mixer']);
     choose(run, 'Notes');
     assert.deepEqual(sections(run), ['Find the best notes', 'Note map', 'Letter groups', 'Which notes sound'])
 });
@@ -69,7 +69,7 @@ test('the score and the letters are outside the panel, whichever section is open
     for (const id of ['play', 'stop', 'glide', 'seek', 'volume', 'loop', 'pianoOpen', 'keys', 'takeRecord']) assert.ok(inside(run, 'bar', id), id)
 });
 
-test('a musician starts with the score and a scientist with the alignment, and each keeps what was chosen', () => {
+test('a musician starts with the score and keeps what was chosen, and a scientist has the alignment', () => {
     const { run, $ } = openStudio({ url: '?lib=0' }),
         shown = () => ['showMoving', 'showSheet', 'showRows'].find(id => $(id).getAttribute('aria-pressed') === 'true');
     assert.equal(shown(), 'showMoving');
@@ -77,13 +77,9 @@ test('a musician starts with the score and a scientist with the alignment, and e
     run("(setView('science'), 1)");
     assert.equal(shown(), 'showRows');
     assert.equal($('notes').hidden, true);
-    $('showMoving').click();
-    assert.equal($('notes').hidden, false);
-    assert.ok(run("(globalThis.drawn = 0, surface = (real => (id, h) => (drawn += id === 'score', real(id, h)))(surface), drawScore(), drawn)") > 0, 'a scientist can see the score too');
     run("(setView('music'), 1)");
     $('showRows').click();
     run("(setView('science'), 1)");
-    assert.equal(shown(), 'showMoving');
     run("(setView('music'), 1)");
     assert.equal(shown(), 'showRows')
 });
@@ -131,6 +127,7 @@ test('what one old panel held now has sections of its own', () => {
 
 test('findings from the Explorer have a section only while there are some', () => {
     const { run } = openStudio({ url: '?lib=0' });
+    run("(setView('science'), 1)");
     choose(run, 'Sequences');
     assert.ok(!sections(run).includes('Findings from the Explorer'));
     run("(sessionStorage.setItem('ss-from-explore', JSON.stringify({ text: raw, findings: [{ from: 3, note: 'Look here' }] })), refresh(), 1)");
@@ -229,10 +226,8 @@ test('sheet music belongs to the musician, and a scientist who had it open gets 
     const before = openStudio({ url: '?view=music' });
     before.$('showSheet').click();
     before.run("setView('science')");
-    assert.equal(before.$('showSheet').hidden, true);
     assert.equal(before.$('sheetView').hidden, true);
     before.run("setView('music')");
-    assert.equal(before.$('showSheet').hidden, false);
     assert.equal(before.$('sheetView').hidden, false, 'the musician finds it as it was left');
     // The browser may remember the choice from an earlier version.
     const later = openStudio({ url: '?view=science', localStorage: { 'ss-frame': '{"science":"sheet"}' } });

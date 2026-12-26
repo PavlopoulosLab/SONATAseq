@@ -143,7 +143,7 @@ async function getModel(code) {
         const file = await modelFile(code, record);
         if (rows !== loaded) return;
         if (!addStructures([file])) throw Error('it does not fit this sequence');
-        $('remote').textContent = 'Loaded ' + code + ' with its AlphaFold model. The structure is under Protein, in the BioMedical Scientist view.';
+        $('remote').textContent = 'Loaded ' + code + ' with its AlphaFold model. The structure is under Analyze, in the BioMedical Scientist view.';
         tell('Loaded ' + code + ' with its model · Press Play')
     } catch (e) {
         $('remote').textContent = loaded ? 'Loaded the sequence of ' + code + ', but not its model (' + e.message + ').' : 'Could not get ' + code + ' (' + e.message + ').';

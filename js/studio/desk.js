@@ -34,7 +34,7 @@ $('p1').innerHTML = card('', '<p>Each part has a strip of its own. Solo a part t
     '<p class="hint" id="deskNote" role="status"></p><div class="desk"><section aria-label="Sequences"><div class="strips" id="mixer" tabindex="0" role="group" aria-label="Strips of the sequences"></div></section><section aria-label="Band and master"><div class="strips"><div id="bandStrips">' +
     PLAYERS.map((t, i) => strip('band' + i, ['Chords', 'Bass', 'Drums'][i], stripHtml('band' + i, ['Chords', 'Bass', 'Drums'][i], ['chords', 'bass', 'drums'][i], ['sound'], k => ' id="' + bandId(k, i) + '"', k => k === 'level' ? 55 : BAND_REST[bandId(k, i)], { sound: i === 2 ? KITS : instruments.slice(0, -1) }))).join('') + '</div><div id="masterStrip">' +
     strip('master', 'Master', '<h5>Master</h5><p class="hint">Volume is in the play bar.</p><div class="fader"><div class="vu" aria-hidden="true"><i></i></div></div>' + [['fxTreble', 'Treble', -12, 12], ['fxBass', 'Bass', -12, 12], ['fxDrive', 'Warmth', 0, 100]].map(([id, name, min, max]) => '<label class="knob"><span>' + name + '<span class="said" data-of="' + id + '"></span></span><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" value="0" aria-label="' + name + ', whole mix"></label>').join('') +
-        '<button ' + act('open', 3) + '>More effects</button>') +
+        '<button id="deskFx" class="music-only" ' + act('open', 3) + '>More effects</button>') +
     '</div></div></section></div>' + fields(field('accent', 'SNV bell level', [0, 100], 0, 'An extra marker, separate from the row notes.')));
 
 function mixer() {

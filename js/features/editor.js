@@ -48,11 +48,11 @@ const partList = () => [...rows.map((_, j) => 'Row ' + (j + 1)), 'Harmony', 'Bas
 afterPlan = () => {
     tags = new Map();
     ghosts = [];
+    if (view !== 'music') return 0;
     // Your part comes in the order it is kept.
     const mine = take.map((n, index) => ({ index, i: Math.floor(n.at) })).filter(({ i }) => i >= A && i <= B),
         seen = {};
     for (const { index, i } of mine) tags.set(plan[i - A].a.filter(e => e.src === 'You')[seen[i] = (seen[i] ?? -1) + 1], { kind: 'take', index });
-    if (view !== 'music') return 0;
     const mode = val('mode'),
         { dt } = timing(),
         made = SS.editNotes(plan, A, dt, edits.changed.filter(c => c.mode === mode));

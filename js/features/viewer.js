@@ -14,15 +14,15 @@ const LOGO = 58;
 
 // What the palette says about a letter in a column. On the screen the Letters palette follows the theme.
 function paletteColor(letter, i, printed) {
-    const name = val('palette');
+    const name = look('palette');
     return name === 'Letters' && !printed ? gap(letter) ? null : themed(letter) : SS.PALETTES[name].color(letter, cols[i], rows.length, kind)
 }
 
 // The same as it is shown: faded or left out where the shading says so. Kept, because drawing asks for thousands at a time.
 function colorOf(letter, i, printed = false) {
     const paper = printed ? '#ffffff' : P.bg,
-        shade = val('shade'),
-        key = [val('palette'), kind, shade, paper].join();
+        shade = look('shade'),
+        key = [look('palette'), kind, shade, paper].join();
     if (colorsFor?.cols !== cols || colorsFor.key !== key) {
         colors = [];
         colorsFor = { cols, key }
@@ -37,9 +37,9 @@ function colorOf(letter, i, printed = false) {
 }
 
 function viewOrder() {
-    const key = val('rowOrder') + val('ref');
+    const key = look('rowOrder') + val('ref');
     if (orderFor?.rows !== rows || orderFor.key !== key) {
-        order = treeShown() ? SS.treeLeaves(rowTree()) : SS.orderRows(rows, val('rowOrder'), num('ref'));
+        order = treeShown() ? SS.treeLeaves(rowTree()) : SS.orderRows(rows, look('rowOrder'), num('ref'));
         orderFor = { rows, key }
     }
     return order
@@ -76,11 +76,12 @@ function drawGrid(o, w) {
         small = z < 12,
         step = small ? 15 : 25,
         tall = step - 4,
-        logo = $('logo').checked,
+        logo = look('logo'),
         names = viewOrder(),
         reference = num('ref'),
-        different = val('letters') === 'Only differences',
-        plain = val('palette') === 'Letters' && val('shade') === 'Everywhere',
+        different = look('letters') === 'Only differences',
+        science = view === 'science',
+        plain = look('palette') === 'Letters' && look('shade') === 'Everywhere',
         [head, width] = surface('gridHead', 24 + (logo ? LOGO + 4 : 0)),
         audible = rows.map(isHeard),
         [g] = surface('grid', 1 + rows.length * step),
@@ -109,8 +110,8 @@ function drawGrid(o, w) {
             rect(g, P.column, x, 0, z, step * rows.length)
         }
         if (i === pos || (i + 1) % gapEvery === 0 && Math.abs(i - pos) * z > 34) text(head, i + 1, x, 14, i === pos ? P.cursor : undefined);
-        if (c.low) rect(head, amber, x, 18, z, 3);
-        if (c.v.length) small ? rect(head, pink, x, 17, Math.max(2, z - 1), 6) : text(head, '◆', x + 2, 23, pink);
+        if (science && c.low) rect(head, amber, x, 18, z, 3);
+        if (science && c.v.length) small ? rect(head, pink, x, 17, Math.max(2, z - 1), 6) : text(head, '◆', x + 2, 23, pink);
         if (logo) drawLogo(head, i, x, z, base);
         names.forEach((j, line) => {
             const r = rows[j],
@@ -118,11 +119,11 @@ function drawGrid(o, w) {
                 y = 1 + step * line,
                 same = different && j !== reference && a === c.ref && !gap(a),
                 color = same ? null : gap(a) ? P.gap : colorOf(a, i);
-            g.globalAlpha = i < A || i > B ? .25 : motifHits.length && !motifCells[j]?.has(i) ? .3 : !audible[j] ? .36 : 1;
+            g.globalAlpha = i < A || i > B ? .25 : science && motifHits.length && !motifCells[j]?.has(i) ? .3 : !audible[j] ? .36 : 1;
             if (color) rect(g, color, small ? x : x + 1, y, small ? z : z - 2, tall);
             if (!small) text(g, same ? '·' : a, x + z / 2 - 4, y + 15, same || !color ? P.label : gap(a) ? P.gaptext : plain ? P.celltext : SS.inkOn(color));
-            if (!small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, plain || !color ? P.mark : SS.inkOn(color), x + 2, y + 18, z - 4, 2);
-            if (c.v.some(v => v.a.replace('U', 'T') === a.replace('U', 'T'))) rect(g, pink, x + (small ? 0 : 1), y, small ? z : z - 2, 4);
+            if (science && !small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, plain || !color ? P.mark : SS.inkOn(color), x + 2, y + 18, z - 4, 2);
+            if (science && c.v.some(v => v.a.replace('U', 'T') === a.replace('U', 'T'))) rect(g, pink, x + (small ? 0 : 1), y, small ? z : z - 2, 4);
             g.globalAlpha = 1
         })
     }
@@ -130,7 +131,7 @@ function drawGrid(o, w) {
     drawSummary(end);
     const here = cols[pos],
         name = rows[reference].name.slice(0, 40);
-    $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way. ' + name + ': ' + (here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.')
+    $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way.' + (science ? ' ' + name + ': ' + (here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.') : '')
 }
 
 function showKey() {

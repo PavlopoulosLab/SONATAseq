@@ -224,7 +224,7 @@ function clicks(from, to, at) {
         if (at + b * beat >= ctx.currentTime - .05) sound(chain, { sound: 'Drums', p: 37, l: .1, v: (b % n + n) % n ? .5 : .95, pan: 0 }, Math.max(ctx.currentTime, at + b * beat))
 }
 async function play() {
-    const count = resuming ? 0 : ['Off', '1 bar', '2 bars'].indexOf(val('countIn'));
+    const count = resuming ? 0 : ['Off', '1 bar', '2 bars'].indexOf(view === 'music' ? val('countIn') : 'Off');
     resuming = false;
     if (!plan.length) return;
     await audio();
@@ -276,7 +276,7 @@ async function play() {
             while (cursor < plan.length && origin + plan[cursor].t < soon) {
                 for (let e of plan[cursor].a)
                     if (origin + e.at >= ctx.currentTime - .05) playNote(e, Math.max(ctx.currentTime, origin + e.at));
-                if ($('click').checked) clicks(cursor * dt, (cursor + 1) * dt, origin);
+                if (clicking()) clicks(cursor * dt, (cursor + 1) * dt, origin);
                 cursor++
             }
             // The next pass is begun before this one ends, so that its first notes are on time too.

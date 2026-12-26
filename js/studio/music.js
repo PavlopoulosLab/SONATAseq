@@ -246,7 +246,7 @@ function makePlan() {
     }
     readings = null;
     // Your own part, kept in columns of the alignment so that it follows the tempo.
-    for (const n of take) {
+    for (const n of view === 'music' ? take : []) {
         const i = Math.floor(n.at);
         if (i < A || i > B) continue;
         plan[i - A].a.push({ sound: n.sound, p: n.p, l: Math.max(.025, n.length * dt), v: n.v * .8, pan: 0, src: 'You', at: (n.at - A) * dt, i });

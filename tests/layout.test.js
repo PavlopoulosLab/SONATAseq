@@ -32,7 +32,7 @@ test('Help on the live score shows it, whatever stood in its place', () => {
     assert.equal($('notes').hidden, true);
     run("($('helpLaunch').onclick(), $('manualNav').onclick({ target: $('manualNav').querySelectorAll('button')[19] }), $('manualGo').onclick(), 1)");
     assert.equal($('notes').hidden, false);
-    assert.equal(run('view'), 'science')
+    assert.equal(run('view'), 'music', 'only the musician has the score')
 });
 
 test('range, search and what is shown are in labelled sets', () => {

@@ -24,7 +24,7 @@ const LANES = {
 const summaryLanes = () => Object.keys(LANES).filter(name => name !== 'Conservation' || kind === 'Protein').map(name => ({ name, ...LANES[name] }));
 
 function drawSummary(end) {
-    const shown = $('summary').checked;
+    const shown = look('summary');
     $('gridFoot').hidden = !shown;
     if (!shown) return;
     const signs = cell >= 12,
@@ -82,7 +82,7 @@ let picture = null;
 function drawWhole(o, w) {
     const order = viewOrder(),
         wide = Math.min(L, Math.floor(w)),
-        key = [val('palette'), val('shade'), P.bg, teal, wide, order.join()].join('|');
+        key = [look('palette'), look('shade'), P.bg, teal, wide, order.join()].join('|');
     if (picture?.cols !== cols || picture.key !== key) {
         const canvas = document.createElement('canvas');
         canvas.width = wide;

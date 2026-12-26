@@ -60,22 +60,22 @@ The bundled examples work without an internet connection. Fetching records and B
 
 The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientist**, and keeps the same frame for both:
 
-- **In the middle** is what you look at, and it stays there: the moving **Score** or the **Alignment**, and for musicians also the **Sheet music**. Musicians start on the score and scientists on the alignment
+- **In the middle** is what you look at, and it stays there: the alignment, plain for musicians and with everything known about it for scientists. Musicians also have the moving **Score**, where they start, and the **Sheet music**
 - **On the left** is one menu of five words, in the same order in both views. On a phone it is at the bottom
 - **On the right** is a panel with the sections of the word you chose, one open at a time. The arrow at its top makes it wider
 - **Everything folds.** Press the open menu word again to close the panel, or a section heading to close the section. The small arrow under the menu leaves only its icons
-- **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position, a piano that opens above it, Loop and Volume
+- **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position, for musicians a piano that opens above it, Loop and Volume
 - **Menu**, at the top, has sessions, sharing, Help and the light theme
 
 | Menu | Sections |
 | --- | --- |
-| **Sequences** | Open sequences (library, your own data, lookup by ID or microRNA name, tours, BLAST), Rows you hear, Range and search, Conserved stretches and tree, Variants ² |
-| **Sound** | Style and tempo ³, Key and harmony ¹, Rhythm and rests ¹, Mixer, Effects |
-| **Notes** | Find the best notes, Note map, Note editor ¹, From a tune to a sequence ¹, Letter groups ², Which notes sound |
-| **Analyze** | Statistics ², Repeats and melody, Compare two sequences ², Protein annotations ², Protein structures, Find regions ², Molecular properties ², Listening studies ² |
-| **Export** | Sound and video, Sheet music and MIDI ¹, Figures, Tables and sequences |
+| **Sequences** | Open sequences (library, your own data, lookup by ID or microRNA name, tours, BLAST), Rows you hear, Range and search ⁴, Conserved stretches and tree ², Variants ² |
+| **Sound** | Style and tempo ³, Key and harmony ¹, Rhythm and rests ¹, Mixer, Effects ¹ |
+| **Notes** | Find the best notes, Note map, Note editor ¹, From a tune to a sequence ¹, Letter groups ², Which notes sound ² |
+| **Analyze** | Statistics ², Repeats and melody, Compare two sequences ², Protein annotations ², Protein structures ², Find regions ², Molecular properties ², Listening studies ² |
+| **Export** | Sound and video, Sheet music and MIDI ¹, Figures ², Tables and sequences ² |
 
-¹ musician view only, ² scientist view only, ³ called Listening mode and tempo in the scientist view, which has no styles. Places saved in the Explorer appear under Sequences as Findings from the Explorer.
+¹ musician view only, ² scientist view only, ³ called Listening mode and tempo in the scientist view, which has no styles, ⁴ called Range in the musician view, which has no search. Places saved in the Explorer appear under Sequences as Findings from the Explorer.
 
 ## Features
 
@@ -120,7 +120,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - CSV and FASTA export
 
 **Everywhere**
-- The score and the alignment in both views. The alignment expands to the whole window. So does the musician's sheet music, which zooms from 50% to 300%
+- The alignment expands to the whole window. So does the musician's sheet music, which zooms from 50% to 300%
 - An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in the Menu, also on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
 - 34 examples to start from: single proteins, DNA and RNA, and alignments of several species, with links to their sources

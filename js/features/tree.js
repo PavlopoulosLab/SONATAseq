@@ -22,7 +22,7 @@ function rowTree() {
     if (treeNow) collect(treeNow);
     return treeNow
 }
-const treeShown = () => val('rowOrder') === 'Tree' && !!rowTree();
+const treeShown = () => look('rowOrder') === 'Tree' && !!rowTree();
 const treeRoomFor = width => treeShown() ? Math.round(Math.min(110, width * .16)) : 0;
 
 // Draws into the room left of the names. `line` gives the height of a row's middle.

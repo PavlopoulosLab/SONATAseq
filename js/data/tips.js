@@ -51,7 +51,7 @@ SS.TIPS = {
 
     /* the score */
     showRows: 'The letters with room for more rows, under a strip that shows the whole alignment.',
-    lookOpen: 'Shows or hides the zoom, the colors, the order of the rows and the sequence logo.',
+    lookOpen: 'Shows or hides the zoom. The scientist view adds the colors, the order of the rows and the sequence logo.',
     showMoving: 'Notes move from right to left and sound as they cross the upright line.',
     showSheet: 'Real sheet music, one staff for each part, with pages that turn by themselves.',
     score: 'The first four sequences each have a color, and further ones repeat them. Chords and bass are faint, and squares along the bottom are drum hits.',
@@ -110,11 +110,11 @@ SS.TIPS = {
     stats: 'The size of the alignment. The scientist view also shows how many columns are conserved or variable, the share of gaps and the marked variant sites.',
 
     /* the menu */
-    'group open': 'Load sequences, choose the ones you hear, select a range, and mark variants.',
-    'group shape': 'Everything that shapes the sound: listening mode, tempo, mixer and effects. The musician view adds styles, key and rhythm.',
-    'group notes': 'Which note each letter gets, and which letters sound at all. The musician view can also edit single notes.',
+    'group open': 'Load sequences, choose the ones you hear and select a range. The scientist view adds search, the tree and variants.',
+    'group shape': 'Everything that shapes the sound: listening mode, tempo and mixer. The musician view adds styles, key, rhythm and effects.',
+    'group notes': 'Which note each letter gets. The musician view can also edit single notes, and the scientist view chooses which letters sound at all.',
     'group analyze': 'Measure, compare and test the sequences.',
-    'group save': 'Save sound, video, sheet music, tables and figures.',
+    'group save': 'Save sound and video. The musician view adds sheet music, the scientist view figures and tables.',
     slim: 'Folds the menu down to its icons, or brings the names back.',
     foldPanel: 'Folds the panel away. Any word of the menu brings it back.',
     widen: 'Makes this panel wider, for the mixer and for tables. Press again to go back.',
@@ -136,7 +136,7 @@ SS.TIPS = {
     'do tab 14': 'Move, lengthen, silence or change single notes by hand.',
     'do tab 15': 'Real examples to try, your own sequences, guided tours and a search at NCBI.',
     'do tab 16': 'Choose which sequences you hear, and the one the others are compared with.',
-    'do tab 17': 'Play only a part, step to the next place of a kind, or look for a motif.',
+    'do tab 17': 'Play only a part. The scientist view can also step to the next place of a kind, or look for a motif.',
     'do tab 18': 'Stretches where the rows agree, and a tree that groups the rows by likeness.',
     'do tab 19': 'Mark single-letter DNA or RNA changes from a VCF file or a table, and hear where they are.',
     'do tab 20': 'Search for the smoothest notes, and see how smooth the music will sound.',

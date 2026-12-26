@@ -36,7 +36,7 @@ test('Help, tours and explanations use the names that are on the screen', () => 
 test('the README lists the menu as it is', () => {
     const { run } = openStudio(),
         text = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
-    const lines = run(`MENU.map(([word, , , list]) => [word, list.filter(i => i !== 29).map(i => pages[i] + (MUSIC_ONLY.includes(i) ? ' ¹' : SCIENCE_ONLY.includes(i) ? ' ²' : i === LISTEN ? ' ³' : ''))])`);
+    const lines = run(`MENU.map(([word, , , list]) => [word, list.filter(i => i !== 29).map(i => pages[i] + (MUSIC_ONLY.includes(i) ? ' ¹' : SCIENCE_ONLY.includes(i) ? ' ²' : i === LISTEN ? ' ³' : i === 17 ? ' ⁴' : ''))])`);
     for (const [word, names] of lines) {
         const row = text.split('\n').find(l => l.startsWith('| **' + word + '**'));
         assert.equal(row.split('|')[2].replace(/ \([^)]*\)/g, '').trim(), names.join(', '), word)

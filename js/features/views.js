@@ -62,6 +62,12 @@ function takeSound() {
     }
 }
 
+// The modes that take no biology to understand. One that is in use already, from a link or a session, stays on the list.
+const EASY_MODES = ['Arranged', 'Direct', 'Consensus', 'Differences'];
+function offerModes() {
+    for (const o of $('mode').options) o.hidden = o.disabled = view === 'music' && !EASY_MODES.includes(o.value) && o.value !== val('mode')
+}
+
 function setView(name, showPanel = true) {
     const changed = view !== name;
     if (changed) {
@@ -72,6 +78,8 @@ function setView(name, showPanel = true) {
     document.body.dataset.view = name;
     for (const b of document.querySelectorAll('[data-view-button]')) b.setAttribute('aria-pressed', String(b.dataset.viewButton === name));
     tabButtons[LISTEN].textContent = name === 'music' ? 'Style and tempo' : 'Listening mode and tempo';
+    tabButtons[17].textContent = name === 'music' ? 'Range' : pages[17];
+    offerModes();
     if (!showPanel) showParts();
     if (showPanel) tab(VIEW_TABS[name].includes(page) ? page : sectionUnder(menuOf(page)));
     if (cols.length) changed ? refresh() : draw()
@@ -141,6 +149,7 @@ refresh = function() {
     if (view === 'music' && bioID() < 0) musicMode = val('mode');
     refreshSound();
     modeBefore = val('mode');
+    offerModes();
     const altered = Object.keys(PLAIN).some(id => id === 'bypass' ? !$(id).checked : val(id) !== String(PLAIN[id]));
     $('soundNote').textContent = (MODE_NOTES[val('mode')] ?? explanations[bioID()]) + (altered ? ' Rest, timing, filter or echo settings are on and change what you hear.' : '')
 };

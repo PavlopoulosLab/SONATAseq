@@ -198,7 +198,7 @@ test('BLAST sends only the chosen sequence, only after a press, and never its na
 
 test('the place line follows the cursor', () => {
     const page = openStudio();
-    page.run("$('type').value = 'Protein'; load('>ref\\nMK--NGSAAN\\n>b\\nMKAANGTAAN', 'x'); refresh(); seek(4)");
+    page.run("setView('science'); $('type').value = 'Protein'; load('>ref\\nMK--NGSAAN\\n>b\\nMKAANGTAAN', 'x'); refresh(); seek(4)");
     assert.equal(page.$('place').textContent, 'Column 5 of 10, 50% of the way. ref: N, position 3.');
     page.run('seek(2)');
     assert.equal(page.$('place').textContent, 'Column 3 of 10, 30% of the way. ref: gap.');

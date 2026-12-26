@@ -32,6 +32,8 @@ function fitKey(p) {
 const columnNow = () => (ctx.currentTime - (ctx.outputLatency || 0) - start) / timing().dt;
 
 async function holdKey(p, v = .8) {
+    // The piano belongs to the musician view, and so does a MIDI keyboard.
+    if (view !== 'music') return;
     if (held.has(p)) letKey(p);
     const note = $('takeFit').checked ? fitKey(p) : p,
         entry = { note, v, from: playing && ctx ? columnNow() : null };
@@ -57,6 +59,8 @@ function letKey(p) {
 }
 
 /* the part */
+// The click and the count-in help to play along.
+const clicking = () => view === 'music' && $('click').checked;
 let fresh = [],
     // Recorded notes on their way into the piece.
     ended = [];
@@ -144,7 +148,7 @@ $('octaveDown').onclick = () => moveOctave(-1);
 $('octaveUp').onclick = () => moveOctave(1);
 window.addEventListener('keydown', e => {
     const step = { KeyZ: -1, KeyX: 1 }[e.code];
-    if (!TYPED[e.code] && !step || view !== 'music' && $('piano').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!TYPED[e.code] && !step || view !== 'music' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
     e.preventDefault();
     if (step) return moveOctave(step);

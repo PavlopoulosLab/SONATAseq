@@ -72,7 +72,7 @@ test('one press sets a room, and Direct listening starts without effects', () =>
 });
 
 test('the count-in comes before the first note, once, and not after a change of settings', async () => {
-    const { run, made, $ } = open();
+    const { run, made, $ } = open('?lib=0&mode=Direct');
     run("$('countIn').value = '1 bar'; $('tempo').value = 120; refresh(); 1");
     await run2(run, 'play()');
     assert.ok(Math.abs(run('start') - (.06 + 2)) < 1e-6, 'four beats at 120');

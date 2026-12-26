@@ -55,6 +55,7 @@ $('manualGo').onclick=()=>{
  let d=docs[current];dialog.close();
  if(d.tab>=0)tab(d.tab,true);
  if(['library','importer'].includes(d.target))openSource(d.target);
+ if(['notes','piano'].includes(d.target)&&view!=='music')setView('music',false);
  if(d.target==='notes')showStage('score');
  if(d.target==='piano')showPiano(true);
  let el=document.querySelector(d.selector);
