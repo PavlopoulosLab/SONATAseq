@@ -126,8 +126,8 @@ test('What is this? explains what is tapped and changes nothing', () => {
 test('a panel or a fold raises nothing by itself, and a piano key says nothing about letters', () => {
     const { run } = openStudio({ url: '?lib=0' });
     assert.equal(run("SS.explanationOf($('panes'))"), '');
-    assert.equal(run("SS.explanationOf($('rowsBox'))"), '');
-    assert.notEqual(run("SS.explanationOf($('rowsBox').querySelector('summary'))"), '');
+    assert.equal(run("SS.explanationOf($('alongBox'))"), '');
+    assert.notEqual(run("SS.explanationOf($('alongBox').querySelector('summary'))"), '');
     assert.equal(run("SS.explanationOf($('keys').querySelector('button'))"), '');
     assert.match(run("SS.explanationOf($('hearList').querySelector('input'))"), /^1 HBA_HUMAN.*\. Tick/)
 });

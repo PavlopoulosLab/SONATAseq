@@ -1,23 +1,13 @@
 'use strict';
 // Music and Science views share one loaded sequence and one transport.
-// A tab holds the panels that serve one purpose. The numbers are the panels, which links and saved sessions use too.
 const LISTEN = 11;
-const VIEW_GROUPS = {
-    music: [['Listen', [LISTEN]], ['Sound', [0, 1, 14, 2, 3, 5]], ['Analyze', [13, 10]], ['Export', [6]]],
-    science: [['Listen', [LISTEN]], ['Analyze', [4, 13, 9, 8]], ['Protein', [12, 10]], ['Sound', [1, 14, 3, 5]], ['Export', [6]]]
-};
-// The color of each tab in css/studio.css, and the panel that lends it an icon.
-const GROUP_LOOK = { Listen: ['play', LISTEN], Analyze: ['analyze', 4], Protein: ['protein', 10], Sound: ['shape', 1], Export: ['save', 6] };
 const VIEW_TABS = {
-    music: VIEW_GROUPS.music.flatMap(g => g[1]),
-    science: VIEW_GROUPS.science.flatMap(g => g[1])
+    music: MENU.flatMap(m => m[3]).filter(i => !SCIENCE_ONLY.includes(i)),
+    science: MENU.flatMap(m => m[3]).filter(i => !MUSIC_ONLY.includes(i))
 };
-const lastTab = {
-    music: LISTEN,
-    science: LISTEN
-};
-// The panel that was last open in each tab.
-const lastPanel = { music: {}, science: {} };
+// The section that was last open under each word of the menu, by view.
+const lastPanel = { music: {}, science: {} },
+    sectionUnder = k => lastPanel[view][k] ?? MENU[k][3].find(i => VIEW_TABS[view].includes(i));
 let view = 'music';
 
 // With these settings nothing but the listening mode decides what sounds, and when.
@@ -80,18 +70,10 @@ function setView(name, showPanel = true) {
     }
     view = name;
     document.body.dataset.view = name;
-    // Only the scientist view has the button that closes this panel.
-    if (name === 'music' && $('variantsBox').open) openSource(null);
     for (const b of document.querySelectorAll('[data-view-button]')) b.setAttribute('aria-pressed', String(b.dataset.viewButton === name));
-    $('tabs').replaceChildren(...VIEW_GROUPS[name].map(([title, list]) => {
-        const [key, icon] = GROUP_LOOK[title],
-            b = document.createElement('button');
-        b.dataset.group = key;
-        b.innerHTML = panelIcon(icon) + title;
-        b.onclick = () => ACTIONS.tab(lastPanel[view][title] ?? list[0]);
-        return b
-    }));
-    if (showPanel) tab(VIEW_TABS[name].includes(page) ? page : lastTab[name]);
+    tabButtons[LISTEN].textContent = name === 'music' ? 'Style and tempo' : 'Listening mode and tempo';
+    if (!showPanel) showParts();
+    if (showPanel) tab(VIEW_TABS[name].includes(page) ? page : sectionUnder(menuOf(page)));
     if (cols.length) changed ? refresh() : draw()
 }
 
@@ -99,7 +81,6 @@ function setView(name, showPanel = true) {
 const showTab = tab;
 tab = function(i, scroll) {
     if (!VIEW_TABS[view].includes(i)) setView(VIEW_TABS.music.includes(i) ? 'music' : 'science', false);
-    lastTab[view] = i;
     showTab(i, scroll)
 };
 
@@ -109,9 +90,7 @@ document.addEventListener('themechange', () => {
     paint();
     if (!cols.length) return;
     draw();
-    if (page === 3) {
-        spectrum()
-    }
+    if (page === 3) spectrum();
     if (page === 4) analysis();
     if (page === 8) lab()
 });
@@ -147,13 +126,13 @@ load = function(src, title) {
 };
 
 const MODE_NOTES = {
-    Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it. Choose Direct to hear every letter, or press Preview in 8 seconds under the alignment for a first impression.',
+    Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it. Choose Direct to hear every letter, or press Preview for a first impression.',
     Direct: 'Direct: all sequences sound together, each on the instrument you choose. Every letter plays its note from the Note map, in its own column. No band is added.',
     Consensus: 'Consensus: one note per column, for its most common letter.',
     Differences: 'Differences: only letters that differ from the reference row sound.',
     Entropy: 'Entropy: one note per column. The more mixed the letters, the higher the pitch. The overview and the Explorer do the opposite: there, high means that the rows agree.',
     'Imported SNVs': 'Imported SNVs: only the alternate bases you mapped sound.',
-    Codons: 'Codons: each codon plays its amino acid, higher when it has more affinity for water, so silent mutations sound the same. Standard genetic code. A stop codon clicks. Choose the reading frame under Note map.',
+    Codons: 'Codons: each codon plays its amino acid, higher when it has more affinity for water, so silent mutations sound the same. Standard genetic code. A stop codon clicks. Choose the reading frame below the listening mode.',
     'Helix stability': 'Helix stability: each pair of neighbouring bases plays how strongly it holds the double helix together. Higher is stronger.'
 };
 $('desc').insertAdjacentHTML('afterend', '<p id="soundNote"></p>');

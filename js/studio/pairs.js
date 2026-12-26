@@ -1,14 +1,13 @@
 'use strict';
 // Related gene pairs, and two quick ways to compare for the scientist view.
-$('remote').insertAdjacentHTML('afterend', '<hr><h2>Play a pair of related genes</h2><p>Ensembl orthologs · aligned pairs from different species. Try a stored human and mouse comparison or look up a human gene symbol. Select one returned pair if a gene has several matches. Coding DNA is cDNA, not genomic coordinates.</p><div id="pairshelf" class="row"></div><div class="fields"><label>Human gene symbol<input id="symbol" value="ACTB"></label><label>Compare with<select id="target">' + opts(['Mouse', 'Rat', 'Chicken', 'Cow', 'Zebrafish']) + '</select></label><label>Aligned molecule<select id="molecule">' + opts(['Protein', 'Coding DNA', 'Coding RNA']) + '</select></label></div><div class="row compact"><button class="primary" id="homolog">Find orthologs</button><select hidden id="listPair" aria-label="Ortholog matches"></select><button hidden id="loadPair">Play this pair</button></div><p id="pairInfo"></p>');
+$('remote').insertAdjacentHTML('afterend', '<hr><h4>Play a pair of related genes</h4><p>Ensembl orthologs · aligned pairs from different species. Try a stored human and mouse comparison or look up a human gene symbol. Select one returned pair if a gene has several matches. Coding DNA is cDNA, not genomic coordinates.</p><div id="pairshelf" class="row"></div><div class="fields"><label>Human gene symbol<input id="symbol" value="ACTB"></label><label>Compare with<select id="target">' + opts(['Mouse', 'Rat', 'Chicken', 'Cow', 'Zebrafish']) + '</select></label><label>Aligned molecule<select id="molecule">' + opts(['Protein', 'Coding DNA', 'Coding RNA']) + '</select></label></div><div class="row compact"><button class="primary" id="homolog">Find orthologs</button><select hidden id="listPair" aria-label="Ortholog matches"></select><button hidden id="loadPair">Play this pair</button></div><p id="pairInfo"></p>');
 
 function openPair(h, mode, title) {
     let src = [h.source, h.target].map(x => '>' + x.species + ' ' + x.id + ' ' + x.protein_id + '\n' + (mode === 2 ? x.align_seq.replaceAll('T', 'U') : x.align_seq)).join('\n');
     if (!h.source.align_seq || h.source.align_seq.length !== h.target.align_seq.length) throw Error('Missing aligned pair');
     $('type').value = ['Protein', 'DNA', 'RNA'][mode];
     load(src, title + ' · Ensembl');
-    preset(mode ? 3 : 2);
-    leaveLibrary()
+    preset(mode ? 3 : 2)
 }
 Object.keys(ensCache).forEach(k => {
     let b = document.createElement('button');

@@ -1,5 +1,5 @@
 'use strict';
-// Written music: shows and saves what plays as a real score, and folds the live score and the piano away.
+// Written music: shows and saves what plays as a real score.
 const BAND = ['Harmony', 'Bass', 'Kit', 'Marker', 'Reference', 'You'];
 const scorePart = e => /^Row /.test(e.src) || BAND.includes(e.src) ? e.src : e.sound;
 
@@ -41,11 +41,6 @@ function saveScore() {
     tell('Score saved. Open it in MuseScore, Sibelius, Finale or Dorico.')
 }
 $('musicxml').onclick = saveScore;
-// The live score leads to the buttons in Export.
-$('scoreSave').onclick = () => {
-    tab(6, true);
-    $('pdfScore').focus({ preventScroll: true })
-};
 
 /* the engraved pages */
 let engraved = null,
@@ -128,21 +123,6 @@ $('pageOn').onclick = () => {
     followSheet()
 };
 
-const SCORE_VIEW = 'ss-score';
-function showSheet(on) {
-    sheetShown = on;
-    $('showMoving').setAttribute('aria-pressed', !on);
-    $('showSheet').setAttribute('aria-pressed', on);
-    $('score').hidden = on;
-    $('sheetView').hidden = !on;
-    $('scoreNote').textContent = on ? 'This is the full score of what you hear, with one staff for each sequence and band part. The line follows the music.' : 'These are the notes you hear, on a treble staff. The line after each note shows how long it lasts. Notes far above or below are drawn in a nearer octave. The Sheet music tab shows the full score, with bars, rests and true octaves.';
-    drawScore()
-}
-for (const [id, on] of [['showMoving', false], ['showSheet', true]]) $(id).onclick = () => {
-    storage('localStorage', s => s.setItem(SCORE_VIEW, on ? 'sheet' : 'moving'));
-    showSheet(on)
-};
-showSheet(stored('localStorage', SCORE_VIEW) === 'sheet');
 askFirst(stored('localStorage', ASK_FIRST) !== 'no');
 
 /* the PDF, one page at a time so the progress shows and the page stays usable */
@@ -173,18 +153,3 @@ async function savePdf() {
 }
 $('engravingStop').onclick = () => engraving = false;
 $('pdfScore').onclick = savePdf;
-
-// Lists the folds that are not as they are at first: these four start open, the others closed.
-const FOLDED = 'ss-folded';
-for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'foundBox', 'moreBox', 'glideBox', 'treeBox', 'toolsBox', 'freqBox', 'columnsBox']) {
-    const folded = () => (stored('localStorage', FOLDED) ?? '').split(' ').filter(Boolean);
-    const atFirst = ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'foundBox'].includes(id);
-    $(id).open = folded().includes(id) !== atFirst;
-    $(id).ontoggle = () => {
-        const rest = folded().filter(x => x !== id);
-        storage('localStorage', s => s.setItem(FOLDED, ($(id).open === atFirst ? rest : [...rest, id]).join(' ')));
-        if (!$(id).open) return;
-        if (id === 'scoreBox') drawScore();
-        if (id === 'pianoBox') $('keysBox').scrollLeft = $('keysBox').scrollWidth / 3
-    }
-}

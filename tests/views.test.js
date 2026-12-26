@@ -140,9 +140,9 @@ test('every panel card with a help topic has its Help button', () => {
         assert.ok(labels.includes('Help for ' + title), title)
 });
 
-test('each Research lab card opens the help topic written for it', () => {
+test('each section and card opens the help topic written for it', () => {
     const { run } = openStudio(),
-        cards = run("document.querySelectorAll('#p8 section h2').map(h => h.textContent.replace('?', '') + ' > ' + h.querySelector('.helpTopic')?.getAttribute('aria-label'))");
-    assert.deepEqual(cards, ['Listen to molecular properties > Help for Research mappings I to V', 'Letter groups > Help for Research mappings I to V', 'Find regions to audition > Help for Find and replay regions', 'Listening experiment > Help for Listening experiment', 'User study kit > Help for User study kit']);
-    for (const t of ['Find and replay regions', 'Listening experiment', 'User study kit']) assert.match(run("(t => document.querySelector(t.selector + ' h2').textContent)(SS_DOCS.find(t => t.title === '" + t + "'))"), /Find regions|Listening experiment|User study kit/)
+        help = expr => run(`Array.from(${expr}.querySelectorAll('.helpTopic')).map(b => b.getAttribute('aria-label').slice(9))`);
+    for (const [i, topic] of [[8, 'Research mappings I to V'], [22, 'Research mappings I to V'], [24, 'Find and replay regions'], [26, 'Exports and reproducibility'], [16, 'Overview, rows you hear and the tree']]) assert.deepEqual(help(`partOf(${i})`), [topic], topic);
+    assert.deepEqual(help("$('p25')"), ['Listening experiment', 'User study kit'])
 });

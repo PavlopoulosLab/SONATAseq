@@ -19,32 +19,63 @@
 <header class="topbar">
   <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span><h1>Nucleotune</h1></a>
   <div class="views" role="group" aria-label="Studio view">
-    <button data-view-button="music" aria-pressed="true">I am a musician</button>
-    <button data-view-button="science" aria-pressed="false">I am a BioMedical Scientist</button>
+    <button data-view-button="music" aria-pressed="true"><span class="long">I am a </span>musician</button>
+    <button data-view-button="science" aria-pressed="false"><span class="long">I am a BioMedical </span>Scientist</button>
   </div>
   <a id="explorerLink" href="explore.html?from=studio">Explorer</a>
   <div class="tools">
     <button id="undo" class="icon" aria-label="Undo" aria-keyshortcuts="Meta+Z Control+Z" title="Undo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h8.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
     <button id="redo" class="icon" aria-label="Redo" aria-keyshortcuts="Meta+Shift+Z Control+Y" title="Redo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 4 4 4-4 4m4-4H8.5a4.5 4.5 0 0 0 0 9H12"/></svg></button>
+    <button id="menuOpen" aria-expanded="false" aria-controls="menu">Menu</button>
     <div id="menu">
+      <a class="narrow" href="explore.html?from=studio">Explorer</a>
       <label class="file">Load session<input class="vh" type="file" id="restore" accept=".json,application/json"></label>
       <button id="project">Save session</button>
       <button id="share">Share settings</button>
+      <div id="keepRow"><label><input type="checkbox" id="keepWork"> Keep my work in this browser</label><p id="autosaveNote"></p></div>
       <button id="helpLaunch" aria-haspopup="dialog" aria-keyshortcuts="?">Help</button>
       <button id="explain">What is this?</button>
+      <div class="row"><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme"></button><span>Dark or light</span></div>
+      <p class="hint">Audio and analysis run in your browser. <a href="help.html#privacy">Privacy</a> <a href="index.html#licence">MIT License</a></p>
     </div>
-    <button class="theme-toggle" data-theme-toggle aria-label="Switch color theme"></button>
-    <button id="menuOpen" aria-expanded="false" aria-controls="menu">Menu</button>
   </div>
 </header>
 <noscript><p style="padding:20px">The studio needs JavaScript to play and analyse sequences.</p></noscript>
 <main>
-<section id="hero">
-  <div class="row compact"><div><h2 id="dataLabel"></h2><div class="stats" id="stats"></div></div><div class="push row" role="group" aria-label="Choose a sequence"><button id="tourOpen">Take a tour</button><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="variantsOpen" class="science-only" aria-expanded="false" aria-controls="variantsBox">Variants</button></div></div>
+<nav id="tabs" aria-label="Menu"></nav>
+<section id="screen" aria-label="Score and alignment">
+  <div class="row compact" id="screenTop"><div><h2 id="dataLabel"></h2><div class="row compact"><span id="alphabet" class="badge"></span><div class="stats" id="stats"></div></div></div>
+    <div class="row push"><div class="views" role="group" aria-label="What to show"><button id="showMoving" aria-pressed="true">Score</button><button id="showSheet" aria-pressed="false">Sheet music</button><button id="showRows" aria-pressed="false">Alignment</button></div>
+    <button id="lookOpen" class="icon" aria-label="Zoom and colors" aria-expanded="false" aria-controls="lookBox"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z"/><circle cx="10" cy="10" r="2.5"/></svg></button></div></div>
+  <div id="lookBox" class="row compact" role="group" aria-label="Zoom and colors" hidden><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><label>Colors <select id="palette"></select></label><label>Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label><input id="logo" type="checkbox"> Sequence logo</label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
+  <div id="notes" role="group" aria-label="Score">
+  <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
+  <div id="sheetView" hidden>
+    <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button><span class="push"></span><label>Paper <select id="sheetColor"><option>Same as the app</option><option value="Light page">Light</option><option value="Dark page">Dark</option></select></label></div>
+    <div id="sheetScroll" tabindex="0" role="group" aria-label="Sheet music"><div id="sheetPaper"><img id="sheetPage" alt=""><div id="sheetCursor" hidden></div></div></div>
+  </div>
+  <p id="scoreNote" class="hint"></p>
+  </div>
+  <div id="aligncard" role="group" aria-label="Alignment">
+  <canvas id="overview" height="53"></canvas>
+  <p id="trackKey"><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy <span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV</p>
+  <p id="place"></p>
+  <div id="gridBox"><canvas id="gridHead"></canvas><canvas id="knownLanes" role="img" aria-label="Known biology of the letters shown" hidden></canvas><canvas id="grid"></canvas></div>
+  <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
+  <p id="knownNow" hidden></p>
+  <p id="paletteKey"></p>
+  <p class="hint">An underlined letter differs from the reference. <span class="mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="touch-only">Tap to seek. Swipe to move along.</span></p>
+  </div>
+</section>
+<section id="panel" aria-labelledby="paneTitle">
+<header id="paneHead"><h2 id="paneTitle"></h2><button id="widen" class="icon push" aria-pressed="false" aria-label="Wider panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 2.5 10 7 15M2.5 10H17M17 4v12"/></svg></button></header>
+<div id="panes">
+<div id="p15">
+  <div class="row"><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="tourOpen">Take a tour</button><button id="blast">BLAST at NCBI</button></div>
   <details id="library" name="source">
     <summary>Browse library</summary>
     <hr>
-    <h2>Test patterns</h2>
+    <h4>Test patterns</h4>
     <p>Made-up sequences with a known pattern, for checking what each mode does.</p>
     <div class="row compact"><select id="example" aria-label="Synthetic example"></select><button id="demo">Load example</button></div>
   </details>
@@ -55,114 +86,91 @@
   <textarea id="input" rows="5" aria-label="Alignment text"></textarea>
   <div id="msg" role="status"></div>
   </details>
-  <details id="variantsBox" name="source">
-    <summary>Variants</summary>
-    <h2>Reference and SNVs</h2>
-  <p>Choose the forward reference sequence beside Rows you hear, and give its first 1-based position here. Coordinates skip gaps. Accepts plain VCF or a CSV / TSV with POS, REF, ALT and optional CHROM and ID. Supply one contig or enter its exact name. Only single nucleotide substitutions are marked. Genotypes and FILTER are not evaluated.</p>
-  <div class="fields"><label>First position<input id="origin" type="number" min="1" value="1"></label><label>Contig filter<input id="contig" placeholder="Auto for one contig"></label></div>
-  <textarea id="variants" rows="3" placeholder="POS,REF,ALT&#10;4,T,C" aria-label="Variant text"></textarea>
-  <div class="row"><label class="file">Choose VCF or table<input class="vh" type="file" id="vcf"></label><button id="apply" class="primary">Map variants</button><button id="remove">Remove variants</button></div>
-  <p id="report"></p>
-  <div id="variantTable" class="scroll"></div>
-  </details>
-</section>
-<div id="notes" role="group" aria-label="Live score">
-  <details id="scoreBox" open><summary><h2>Live score</h2></summary>
-  <div class="row compact"><div class="views" role="group" aria-label="How to show the score"><button id="showMoving" aria-pressed="true">Moving notes</button><button id="showSheet" aria-pressed="false">Sheet music</button></div><button id="scoreSave">Save the score</button></div>
-  <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
-  <div id="sheetView" hidden>
-    <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button><span class="push"></span><label>Paper <select id="sheetColor"><option>Same as the app</option><option value="Light page">Light</option><option value="Dark page">Dark</option></select></label></div>
-    <div id="sheetScroll" tabindex="0" role="group" aria-label="Sheet music"><div id="sheetPaper"><img id="sheetPage" alt=""><div id="sheetCursor" hidden></div></div></div>
-  </div>
-  <p id="scoreNote"></p>
-  </details>
 </div>
-<section id="aligncard" class="card">
-  <div class="row compact"><h2>Alignment</h2><span id="alphabet" class="badge"></span><span class="push"></span><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
-  <canvas id="overview" height="53"></canvas>
-  <div class="row" id="where"><p id="place"></p><p id="trackKey"><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy <span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV</p></div>
-  <div id="gridBox"><canvas id="gridHead"></canvas><canvas id="knownLanes" role="img" aria-label="Known biology of the letters shown" hidden></canvas><canvas id="grid"></canvas></div>
-  <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
-  <p id="knownNow" hidden></p>
-  <p id="paletteKey"></p>
-  <details id="rowsBox" class="fold" open><summary>Rows you hear <span id="hearNow"></span></summary>
-  <div id="hearList" role="group" aria-label="Rows you hear"></div>
-  <div class="row compact" id="hearTools"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><button data-do="open 1">Band mixer</button><label>Reference row <select id="ref"></select></label></div>
-  </details>
-  <div class="row compact" id="hearRow"><button id="glide" aria-describedby="glideNote">▶︎ Preview in 8 seconds</button><span class="hint" id="glideNote"><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. To hear the music, press Play at the bottom.</span></div>
-  <details id="foundBox" class="fold" hidden><summary>Findings from the Explorer</summary>
-  <p class="hint">What you saved in the Explorer for this alignment. Each button plays that place here.</p>
+<div id="p29">
+  <p>What you saved in the Explorer for this alignment. Each button plays that place here.</p>
   <div id="foundList"></div>
   <div class="row compact"><a href="explore.html?from=studio">Back to the Explorer</a></div>
-  </details>
-  <details id="moreBox" class="fold"><summary>More: conserved stretches, tree, tools</summary>
-  <details id="glideBox" class="fold"><summary>Conserved stretches</summary>
-  <div id="glideList"></div>
-  </details>
-  <details id="treeBox" class="fold"><summary>Tree of the rows</summary>
+</div>
+<div id="p16">
+  <p id="oneRow">This is a single sequence. Load an alignment to choose between rows.</p>
+  <div id="rowsBox">
+  <p><span id="hearNow"></span> rows sound. Tick the ones you want to hear, or click a name beside the letters.</p>
+  <div class="row compact" id="hearTools"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><button data-do="open 1">Mixer</button></div>
+  <div id="hearList" role="group" aria-label="Rows you hear"></div>
+  </div>
+  <div class="row compact"><label>Reference row <select id="ref"></select></label></div>
+</div>
+<div id="p17">
+  <div class="toolset" role="group" aria-label="Range"><h4>Range</h4><div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button></div></div>
+  <div class="toolset" role="group" aria-label="Jump"><h4>Jump</h4><div class="row compact"><label>To the next <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button></div></div>
+  <div class="toolset" role="group" aria-label="Find"><h4>Find a motif</h4><div class="row compact"><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button><span id="motifInfo" class="hint" role="status"></span></div></div>
+  <div class="toolset" role="group" aria-label="Show"><h4>Show</h4><div class="row compact"><label>Letters <select id="letters"><option>All letters</option><option>Only differences</option></select></label></div></div>
+</div>
+<div id="p18">
+  <div id="glideBox"><h4>Conserved stretches</h4><div id="glideList"></div></div>
+  <div id="treeBox"><h4>Tree of the rows</h4>
   <p id="treeNote"></p>
   <div id="treeWorks">
   <div class="row compact"><button id="treeShow">Show beside the alignment</button><button id="treeHear">Hear the tree</button><button id="newick">Save tree (Newick)</button></div>
   <div class="row compact"><label>Branch <select id="branch"></select></label><button id="branchOnly">Hear only this branch</button><button id="branchRest">Hear the others</button><button id="branchSides">Branch left, others right</button><button id="branchBack">Restore mix</button></div>
   <p class="hint">Hear the tree plays the tree itself: every branch is a note, read outwards from the root, which lasts as long as the branch and rises in pitch the further it lies from the root. It is a sketch of the shape, not a measurement. Click a branching point in the tree to hear the rows below it. Built by neighbor joining from the share of different letters, and rooted in the middle. It has no support values, so use a phylogenetics program for conclusions about evolution.</p>
   </div>
-  </details>
-  <details id="toolsBox" class="fold"><summary>Alignment tools: find, colors, range, BLAST</summary>
-  <div id="viewerTools">
-    <div class="toolset" role="group" aria-label="Find"><h3>Find</h3><div class="row compact"><label>Jump to <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button><span class="pair"><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button></span><span id="motifInfo" class="hint" role="status"></span></div></div>
-    <div class="toolset" role="group" aria-label="Look"><h3>Look</h3><div class="row compact"><label>Colors <select id="palette"></select></label><label>Show <select id="letters"><option>All letters</option><option>Only differences</option></select></label><label>Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label><input id="logo" type="checkbox"> Sequence logo</label></div></div>
-    <div class="toolset" role="group" aria-label="Range"><h3>Range</h3><div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button></div></div>
-    <div class="toolset" role="group" aria-label="Send to"><h3>Send to</h3><div class="row compact"><a id="toExplorer" href="explore.html?from=studio">Explorer</a><button id="blast">BLAST at NCBI</button></div></div>
   </div>
-  <p class="hint">An underlined letter differs from the reference. <span class="mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="touch-only">Tap to seek. Swipe to move along. Type From and To for a range.</span></p>
-  </details>
-  </details>
-</section>
-<nav id="tabs" aria-label="Studio panels"></nav>
-<header id="paneHead"><span id="paneIcon"></span><h2 id="paneTitle"></h2><nav id="sections" hidden></nav><p id="paneAbout"></p></header>
-<div id="panes"></div>
-<div id="listen">
+  <p id="fewRows">A tree needs three sequences or more.</p>
+</div>
+<div id="p19">
+    <p>Choose the forward reference sequence under Rows you hear, and give its first 1-based position here. Coordinates skip gaps. Accepts plain VCF or a CSV / TSV with POS, REF, ALT and optional CHROM and ID. Supply one contig or enter its exact name. Only single nucleotide substitutions are marked. Genotypes and FILTER are not evaluated.</p>
+  <div class="fields"><label>First position<input id="origin" type="number" min="1" value="1"></label><label>Contig filter<input id="contig" placeholder="Auto for one contig"></label></div>
+  <textarea id="variants" rows="3" placeholder="POS,REF,ALT&#10;4,T,C" aria-label="Variant text"></textarea>
+  <div class="row"><label class="file">Choose VCF or table<input class="vh" type="file" id="vcf"></label><button id="apply" class="primary">Map variants</button><button id="remove">Remove variants</button></div>
+  <p id="report"></p>
+  <div id="variantTable" class="scroll"></div>
+</div>
+<div id="p11">
 <section class="card" id="listenSetup">
-  <div class="row compact"><span class="pair music-only"><label>Style <select id="style"></select></label><button id="recommend">Suggest a style</button></span><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><span class="pair"><label>Tempo <input type="number" id="tempo" min="40" max="320" step="1" value="80" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select></span><button id="instruments">Choose instruments</button><span class="push hint" id="length"></span></div>
+  <div class="row compact"><span class="pair music-only"><label>Style <select id="style"></select></label><button id="recommend">Suggest a style</button></span><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><span class="pair"><label>Tempo <input type="number" id="tempo" min="40" max="320" step="1" value="80" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select></span><span class="push hint" id="length"></span></div>
   <p id="desc"></p>
+</section>
+</div>
+<div id="p20">
 <div class="row compact" id="findRow"><button id="findNotes" class="primary" aria-describedby="findHint">Find the best notes</button><span class="hint" id="findHint"></span></div>
   <div id="schemes"></div>
   <details id="paletteBox" class="fold"><summary>Compare palettes and letter orders yourself</summary>
   <div id="paletteTable"></div>
   </details>
 <details id="forecastBox">
-  <summary><h3>Sound forecast</h3> <span id="forecastLine"></span></summary>
+  <summary><h4>Sound forecast</h4> <span id="forecastLine"></span></summary>
   <p>Calculated from the notes, before you press Play. 0 is what random notes score, 100 is as smooth as it gets.</p>
   <div id="forecast" class="forecast"></div>
   <ul id="forecastFacts"></ul>
   <div class="row compact"><label><input type="checkbox" id="askFirst2" checked> Show the scores before playing</label></div>
   <details><summary>How the forecast is calculated</summary><p>In key is the share of the sound that fits one major key or its relative minor. The key that fits best is found first. No note is out of tune: these are notes that do not belong to the key.</p><p>Harmony rates every pair of notes that overlap with a published index of tonal consonance (Huron, 1994). Fifths and thirds rate high, semitones lowest. A level of 100 is as consonant as a major chord.</p><p>Melody rewards small moves from note to note. Moves up to a major third count in full, moves of an octave or more count as nothing.</p><p>Each one is counted up from what random notes would get, and the score is their average. Equal weights are our choice.</p><p>The forecast measures how smooth the sound is by the habits of Western tonal music. It does not measure beauty: blues, whole tone and chromatic palettes score lower on purpose, and tension can be what you want. It also says nothing about how well the sound carries the data. For that, see the fit score in Note map.</p></details>
 </details>
-</section>
-<div id="stage" role="group" aria-label="Keyboard">
-  <details id="alongBox" open><summary><h3>Play along</h3></summary>
-  <p>Play over the music with the piano below, your computer keys or a MIDI keyboard, and keep what you play as a part of the piece.</p>
-  <div class="row compact"><button id="takeRecord" aria-pressed="false">● Record what I play</button><button id="takeClear" disabled>Delete my part</button><button id="midiIn">Connect a MIDI keyboard</button><button id="midiConnect">Play on a MIDI instrument</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
-  <div class="row compact"><label>Your instrument <select id="takeSound"></select></label><label><input type="checkbox" id="takeFit" checked> Keep me in key</label><label>Notes <select id="takeGrid"><option>As played</option><option>On the beat grid</option></select></label><label>Count-in <select id="countIn"><option>Off</option><option>1 bar</option><option>2 bars</option></select></label><label><input type="checkbox" id="click"> Click track</label></div>
-  <p id="takeStatus" role="status"></p>
-  <p id="midiStatus" role="status"></p>
-  </details>
-  <details id="tuneBox" class="fold"><summary><h3>From a tune to a sequence</h3></summary>
+</div>
+<div id="p21">
   <p>Write note names or use what you played, and every note becomes the letter whose note is nearest in the map, whatever the octave. It is a way to turn a melody into a sequence you can look at and hear again, not a prediction of anything in nature.</p>
   <div class="row compact"><label>Notes <input id="tuneNotes" type="text" maxlength="4000" placeholder="C4 E4 G4 C5" autocomplete="off" spellcheck="false"></label><button id="tuneMake">Make a sequence</button><button id="tuneTake" disabled>Use what I played</button></div>
   <pre id="tuneOut" class="scroll" aria-live="polite"></pre>
   <div class="row compact"><button id="tuneLoad" disabled>Load it as a sequence</button><button id="tuneCopy">Save FASTA</button></div>
-  </details>
-  <details id="pianoBox" open><summary><h3>Piano</h3></summary>
-  <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>
-  <div class="mouse-only" id="octaveBox"><div class="row" role="group" aria-label="Octave of the letter keys"><button id="octaveDown">Octave down</button><button id="octaveUp">Octave up</button><span>Letter keys play <span id="typedRange" role="status">C4 to C5</span></span></div></div>
-  <p><span class="mouse-only">Click the keys or type A W S E D F T G Y H U J K. Z and X move these letters an octave down or up.</span><span class="touch-only">Tap the keys. Swipe them sideways for lower and higher notes.</span> Keys light up as the sequence plays.</p>
-  </details>
 </div>
 </div>
-<footer>Audio and analysis run in your browser. <a href="help.html">Help</a> · <a href="help.html#privacy">Privacy</a> · <a href="index.html#licence">MIT License</a></footer>
+</section>
 </main>
-<div id="bar"><details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
+<div id="bar">
+<div id="piano" role="group" aria-label="Piano" hidden>
+  <div class="row compact"><button id="takeRecord" aria-pressed="false">● Record what I play</button><button id="takeClear" disabled>Delete my part</button><span class="mouse-only row" id="octaveBox" role="group" aria-label="Octave of the letter keys"><button id="octaveDown">Octave down</button><button id="octaveUp">Octave up</button><span class="hint">Letter keys play <span id="typedRange" role="status">C4 to C5</span></span></span><span id="takeStatus" role="status"></span></div>
+  <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>
+  <details id="alongBox" class="fold"><summary>Instrument, MIDI and timing</summary>
+  <div class="row compact"><button id="midiIn">Connect a MIDI keyboard</button><button id="midiConnect">Play on a MIDI instrument</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
+  <div class="row compact"><label>Your instrument <select id="takeSound"></select></label><label><input type="checkbox" id="takeFit" checked> Keep me in key</label><label>Notes <select id="takeGrid"><option>As played</option><option>On the beat grid</option></select></label><label>Count-in <select id="countIn"><option>Off</option><option>1 bar</option><option>2 bars</option></select></label><label><input type="checkbox" id="click"> Click track</label></div>
+    <p id="midiStatus" role="status"></p>
+  <p class="hint">What you play over the music becomes a part of the piece. <span class="mouse-only">Click the keys or type A W S E D F T G Y H U J K. Z and X move these letters an octave down or up.</span><span class="touch-only">Tap the keys. Swipe them sideways for lower and higher notes.</span> Keys light up as the sequence plays.</p>
+  </details>
+</div>
+<p id="glideNote" role="status" hidden><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. For the music, press Play.</p>
+<details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details>
+<div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><button id="glide" aria-describedby="glideNote">Preview (8 s)</button><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><button id="pianoOpen" aria-expanded="false" aria-controls="piano">Piano</button><label><input id="loop" type="checkbox"> Loop</label><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="engraving" role="group" aria-label="Saving the score" hidden><label for="engravingBar" id="engravingText"></label><progress id="engravingBar" value="0" max="1"></progress><button id="engravingStop">Cancel</button></div>
 <div id="videoBar" role="group" aria-label="Recording a video" hidden><label for="videoTime">Recording the video. Keep this tab in view.</label><progress id="videoTime" value="0" max="1"></progress><button id="videoStop">Stop and save</button></div>
 <section id="tour" aria-labelledby="tourTitle" hidden><div class="row compact"><h2 id="tourTitle" tabindex="-1"></h2><span class="push" id="tourCount"></span><button id="tourClose">Close</button></div><p id="tourText" role="status"></p><div class="row compact"><button id="tourBack">Back</button><button id="tourAgain">▶︎ Play</button><button class="primary" id="tourNext">Next</button></div></section>
@@ -246,6 +254,7 @@
 <script src="js/features/study.js"></script>
 <script src="js/studio/manual.js"></script>
 <script src="js/features/sheet.js"></script>
+<script src="js/features/stage.js"></script>
 <script src="js/features/viewer.js"></script>
 <script src="js/features/perform.js"></script>
 <script src="js/features/video.js"></script>

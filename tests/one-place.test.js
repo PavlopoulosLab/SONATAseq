@@ -6,23 +6,13 @@ import { openStudio } from './helpers/studio.js';
 const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e.parentElement) if (e.id === '${box}') return true; return false })()`),
     ids = run => run("document.querySelectorAll('[id]').map(e => e.id)");
 
-test('Rows you hear is right under the letters, open, and outside the More fold', () => {
-    const { run, $ } = openStudio({ url: '?lib=0' }),
-        all = ids(run);
-    assert.equal($('rowsBox').open, true);
-    assert.ok(inside(run, 'aligncard', 'rowsBox') && !inside(run, 'moreBox', 'rowsBox'));
-    assert.ok(all.indexOf('gridBox') < all.indexOf('rowsBox') && all.indexOf('rowsBox') < all.indexOf('glide'));
-    assert.doesNotMatch(run("$('moreBox').querySelector('summary').textContent"), /rows you hear/i)
-});
-
-test('its heading counts the rows, also when it is folded away, and the fold is remembered', () => {
-    const page = openStudio({ url: '?lib=0' }), { run, $ } = page;
+test('Rows you hear says how many sound, and a single sequence needs no such choice', () => {
+    const { run, $ } = openStudio({ url: '?lib=0' });
     run('(toggleRow(0), 1)');
     assert.equal($('hearNow').textContent, '2 of 3');
-    assert.equal(run("$('rowsBox').querySelector('summary').textContent"), 'Rows you hear 2 of 3');
-    $('rowsBox').open = false;
-    $('rowsBox').ontoggle();
-    assert.equal(openStudio({ localStorage: page.localStorage }).$('rowsBox').open, false)
+    assert.deepEqual([$('rowsBox').hidden, $('oneRow').hidden, $('fewRows').hidden], [false, true, true]);
+    run("(load('>one\\nMKTAYIAKQR', 'one'), 1)");
+    assert.deepEqual([$('rowsBox').hidden, $('oneRow').hidden, $('fewRows').hidden], [true, false, false])
 });
 
 test('the style is chosen in one menu, which says what each one is', () => {
@@ -41,13 +31,13 @@ test('the style is chosen in one menu, which says what each one is', () => {
     assert.equal(run("val('beat')"), 'House')
 });
 
-test('the first panel under Sound is about key and harmony', () => {
+test('the old number of key and harmony opens it', () => {
     const { run } = openStudio({ url: '?tab=0' });
-    assert.equal(run('pages[page]'), 'Key & harmony');
+    assert.equal(run('pages[page]'), 'Key and harmony');
     for (const id of ['key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed']) assert.ok(inside(run, 'p0', id), id)
 });
 
-test('the tempo has one control, in Listen, for both views', () => {
+test('the tempo has one control, beside the listening mode, for both views', () => {
     const { run, $ } = openStudio({ url: '?lib=0&view=science' });
     assert.ok(inside(run, 'listenSetup', 'tempo') && inside(run, 'listenSetup', 'pace'));
     assert.equal(ids(run).includes('bpm'), false);
@@ -55,14 +45,11 @@ test('the tempo has one control, in Listen, for both views', () => {
     assert.equal($('tempo').type, 'number')
 });
 
-test('scores are saved in Export, and the live score leads there', () => {
-    const { run, $ } = openStudio({ url: '?lib=0' }),
+test('scores are saved in one place, under Export', () => {
+    const { run } = openStudio({ url: '?lib=0' }),
         all = ids(run);
-    for (const id of ['sheetPdf', 'sheet', 'scoreMore', 'save']) assert.ok(!all.includes(id), id);
-    assert.ok(inside(run, 'scoreBox', 'scoreSave'));
-    $('scoreSave').click();
-    assert.equal(run('pages[page]'), 'Export');
-    for (const id of ['pdfScore', 'musicxml']) assert.ok(inside(run, 'p6', id), id)
+    for (const id of ['scoreSave', 'sheetPdf', 'sheet', 'scoreMore', 'save']) assert.ok(!all.includes(id), id);
+    for (const id of ['pdfScore', 'musicxml']) assert.ok(inside(run, 'p26', id), id)
 });
 
 test('MIDI in and MIDI out are side by side', () => {
@@ -86,7 +73,7 @@ test('palettes and orders are compared in a fold under Find the best notes, up t
     assert.equal(inUse(), 'Whole tone')
 });
 
-test('Help has one door: the button at the top, with a small ? beside each part', () => {
+test('Help has one door: the button in the Menu, with a small ? beside each part', () => {
     const { run } = openStudio();
     for (const view of ['music', 'science']) assert.ok(!run(`(setView('${view}'), Array.from($('tabs').children).map(b => b.textContent))`).includes('Guide'));
     const marks = run("document.querySelectorAll('.helpTopic').map(b => [b.textContent, b.getAttribute('aria-label')])");
@@ -103,7 +90,7 @@ test('what the Guide said is a help topic, and an old link to it opens Help', ()
     for (const word of ['Want a song?', 'Want a faithful comparison?', 'Looking for variation?', '500,000 aligned cells']) assert.ok(topic.html.includes(word), word);
     assert.equal($('manual').open ?? false, false);
     const old = openStudio({ url: '?tab=7' });
-    assert.equal(old.run('pages[page]'), 'Listen');
+    assert.equal(old.run('pages[page]'), 'Style and tempo');
     assert.equal(old.$('manual').open, true)
 });
 
@@ -121,6 +108,6 @@ test('the folded map is gone, and work saved while it was there still opens', ()
     Object.assign(old.settings, { mapColor: 'Gaps', folds: '3', tempo: '97' });
     run('openSession(' + JSON.stringify(JSON.stringify(old)) + '); 1');
     assert.equal($('tempo').value, '97');
-    page.localStorage.setItem('ss-folded', 'mapBox moreBox');
-    assert.equal(openStudio({ localStorage: page.localStorage }).$('moreBox').open, true)
+    page.localStorage.setItem('ss-folded', 'mapBox moreBox alongBox');
+    assert.equal(openStudio({ localStorage: page.localStorage }).$('alongBox').open, true)
 });

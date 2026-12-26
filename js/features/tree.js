@@ -59,6 +59,7 @@ const shortNames = list => list.slice(0, 4).map(j => rows[j].name.slice(0, 24)).
 function fillBranches() {
     const tree = rowTree();
     $('treeBox').hidden = rows.length < 3;
+    $('fewRows').hidden = rows.length > 2;
     $('treeNote').textContent = tree ? '' : 'This alignment is too large to compare every pair of rows here.';
     $('treeWorks').hidden = !tree;
     $('treeHear').disabled = !tree;

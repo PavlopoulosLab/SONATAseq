@@ -50,7 +50,7 @@ const TOURS = [
             seek(6);
             tab(12)
         } },
-        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there, and once in between, at 83, where a small molecule holds on that helps the blood let go of oxygen. Everything you used is in the Protein tab, under Annotations, and it works with other proteins too.', play: true, set: () => {
+        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there, and once in between, at 83, where a small molecule holds on that helps the blood let go of oxygen. Everything you used is under Analyze, in Protein annotations, and it works with other proteins too.', play: true, set: () => {
             globinPair();
             chooseRows([0]);
             hearKnown({ markAt: MARK_KINDS[1] });
@@ -61,21 +61,21 @@ const TOURS = [
         { at: 'notes', text: 'Human insulin is 110 letters long. The Studio turns them into a tune and adds a band. The letters choose the notes, and the band is made up around them.', play: true, set: () => {
             setView('music');
             pick(shelf.findIndex(x => x[2] === 'P01308'));
-            tab(LISTEN)
+            tab(LISTEN);
+            showStage('score')
         } },
-        { at: 'paneHead', text: 'The same letters in another style. Only the band, the key and the speed changed. There are fifteen styles in the Sound tab.', play: true, set: () => {
+        { at: 'paneTitle', text: 'The same letters in another style. Only the band, the key and the speed changed. There are fifteen styles, under Sound, in Style and tempo.', play: true, set: () => {
             preset(6);
             tab(0)
         } },
-        { at: 'paneHead', text: 'Add a room. Concert hall puts reverb around the music, and Effects & filters has echo, chorus, warmth, bass, treble and fades too.', play: true, set: () => {
+        { at: 'paneTitle', text: 'Add a room. Concert hall puts reverb around the music, and Effects has echo, chorus, warmth, bass, treble and fades too.', play: true, set: () => {
             ACTIONS.fx(1);
             tab(3)
         } },
-        { at: 'pianoBox', text: 'Your turn. Type A S D F G or press the keys of the piano while it plays. Keep me in key is on, so nothing you play is wrong. Press Record what I play to add your part to the piece.', play: true, set: () => {
-            tab(LISTEN);
-            $('alongBox').open = $('pianoBox').open = true
+        { at: 'piano', text: 'Your turn. Type A S D F G or press the keys of the piano while it plays. Keep me in key is on, so nothing you play is wrong. Press Record what I play to add your part to the piece.', play: true, set: () => {
+            showPiano(true)
         } },
-        { at: 'paneHead', text: 'When you like it, save it here before you finish: sound, separate tracks, sheet music, MIDI or a video to share. Save session keeps all of it for later. After the tour your earlier work comes back.', play: false, set: () => tab(6) }
+        { at: 'paneTitle', text: 'When you like it, save it here before you finish: sound, separate tracks, sheet music, MIDI or a video to share. Save session keeps all of it for later. After the tour your earlier work comes back.', play: false, set: () => tab(6) }
     ]]
 ];
 let touring = null;
@@ -150,8 +150,7 @@ function showStep(sounds = true) {
     $('tourCount').textContent = touring.at + 1 + ' of ' + touring.steps.length;
     $('tourBack').disabled = !touring.at;
     $('tourAgain').hidden = !step.play;
-    // What the step is about stands under the header, clear of the tour itself.
-    $(step.at ?? 'aligncard').scrollIntoView({ block: 'start' });
+    $(step.at ?? 'aligncard').scrollIntoView({ block: 'nearest' });
     $('tourNext').textContent = touring.at === touring.steps.length - 1 ? 'Finish' : 'Next';
     if (step.play && sounds) playStep()
 }

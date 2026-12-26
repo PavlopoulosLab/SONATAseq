@@ -8,8 +8,6 @@
         MARKS = ['tip', 'do', 'edit', 'step', 'hear', 'view-button', 'group', 'jump', 'part'],
         WAIT = 500, // a pointer on its way elsewhere should not raise anything
         LINGER = 150; // time to move the pointer onto the explanation
-    // The panels say what they are for in one place.
-    if (typeof PANELS !== 'undefined') PANELS.forEach((p, i) => TIPS['do tab ' + i] = p[1]);
 
     // The names an element may go by in the list, the most exact first.
     SS.tipKey = e => {
@@ -31,7 +29,6 @@
         if (e.tagName === 'SELECT' && e.getAttribute('data-note') !== null) keys.push('data note');
         if (e.tagName === 'SUMMARY') keys.push(e.parentElement.id, 'fold ' + words);
         if (e.tagName === 'TH') keys.push('column ' + words);
-        if (e.classList.contains('figureLink')) keys.push('class figureLink');
         return keys.find(k => k && Object.hasOwn(TIPS, k)) ?? null
     };
 

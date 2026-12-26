@@ -7,9 +7,10 @@ let scoreFrame = 0,
     sheetShown = false;
 
 function drawScore() {
-    if (view !== 'music' || !plan.length || !$('scoreBox').open) return;
+    if (!plan.length || $('notes').hidden) return;
     if (sheetShown) return followSheet();
-    const H = innerWidth < 760 ? 180 : 230,
+    // Two fifths of what is in sight, so that the letters below it stay in sight too.
+    const H = clamp(Math.round(Math.min(innerHeight, $('screen').clientHeight || innerHeight) * .4), 104, 360),
         [g, w] = surface('score', H),
         now = playing ? ctx.currentTime - start : plan[pos - A]?.t ?? 0,
         head = w * .2,

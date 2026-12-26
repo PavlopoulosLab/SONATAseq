@@ -1,7 +1,7 @@
 'use strict';
 // Library, record fetching, import handlers and keyboard shortcuts.
 const shelfChoices = wanted => '<div class="choices">' + shelf.map((x, i) => wanted(x) ? '<button ' + act('pick', i) + '>' + x[0] + '<small>' + x[4] + '</small></button>' : '').join('') + '</div>';
-$('library').querySelector('summary').insertAdjacentHTML('afterend', '<h2>Real sequences</h2><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Messenger RNA uses U in place of T.</p><h3>One sequence</h3><div id="singles">' + ['Protein', 'DNA', 'RNA'].map(type => '<h4>' + type + '</h4>' + shelfChoices(x => x[1] === type && !families[x[2]])).join('') + '</div><h3>Alignments: the same protein in several species</h3><div id="alignments">' + shelfChoices(x => families[x[2]]) + '</div>' + '<p>Protein records from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA2; the histone and cytochrome groups have equal lengths and need no gaps. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h2>Look up a public record</h2><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. AlphaFold DB gives a protein together with its predicted structure. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'RNAcentral · RNA', 'AlphaFold DB · protein and model']) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p>');
+$('library').querySelector('summary').insertAdjacentHTML('afterend', '<h4>Real sequences</h4><p>Choose a record to load a recommended arrangement, then press Play. These public examples are stored offline. Messenger RNA uses U in place of T.</p><h5>One sequence</h5><div id="singles">' + ['Protein', 'DNA', 'RNA'].map(type => '<h6>' + type + '</h6>' + shelfChoices(x => x[1] === type && !families[x[2]])).join('') + '</div><h5>Alignments: the same protein in several species</h5><div id="alignments">' + shelfChoices(x => families[x[2]]) + '</div>' + '<p>Protein records from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>. Globin examples aligned offline with FAMSA2; the histone and cytochrome groups have equal lengths and need no gaps. DNA and mRNA from NCBI Nucleotide. Short RNA from RNAcentral. Accession IDs are retained in the FASTA headers.</p><hr><h4>Look up a public record</h4><p>Only the requested public identifier is sent to the database. A connection is required. Each request loads a single record, replacing the current alignment. AlphaFold DB gives a protein together with its predicted structure. Use aligned FASTA for your own homolog groups.</p><div class="row compact"><select id="db" aria-label="Database">' + opts(['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'RNAcentral · RNA', 'AlphaFold DB · protein and model']) + '</select><input id="accession" placeholder="P69905" aria-label="Accession"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="remote"></p>');
 
 function pick(i) {
     let [t, k, ids, j] = shelf[i];
@@ -9,8 +9,7 @@ function pick(i) {
     let src = families[ids] ?? cached[ids];
     if (k === 'RNA') src = src.split('\n').map(l => l.startsWith('>') ? l : l.replaceAll('T', 'U')).join('\n');
     load(src, t + ' · ' + ids);
-    preset(j);
-    leaveLibrary()
+    preset(j)
 }
 $('db').onchange = () => {
     $('accession').placeholder = ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'URS00002C9E9D', 'P69905'][$('db').selectedIndex]
@@ -68,20 +67,14 @@ $('fetchBtn').onclick = async function() {
         this.disabled = false
     }
 };
-// Three ways to change what is loaded, one open at a time.
-const sources = { browse: 'library', open: 'importer', variantsOpen: 'variantsBox' };
+// Two ways to change what is loaded, one open at a time. They stay open, so that the next choice is a press away.
+const sources = { browse: 'library', open: 'importer' };
 
 function openSource(name) {
     for (const [button, box] of Object.entries(sources)) {
         $(box).open = box === name;
         $(button).setAttribute('aria-expanded', String(box === name))
     }
-}
-// After a choice in the library the page goes back up to the sequence. A choice made elsewhere leaves it where it is.
-function leaveLibrary() {
-    const chosenThere = $('library').open;
-    openSource(null);
-    if (chosenThere) window.scrollTo(0, 0)
 }
 for (const [button, box] of Object.entries(sources)) $(button).onclick = () => openSource($(box).open ? null : box);
 $('load').onclick = () => {
@@ -135,11 +128,7 @@ for (let id of ['ref', 'origin', 'contig']) $(id).onchange = () => {
     variants();
     refresh()
 };
-$('demo').onclick = () => {
-    demo($('example').selectedIndex);
-    openSource(null)
-};
-$('instruments').onclick = () => tab(1, true);
+$('demo').onclick = () => demo($('example').selectedIndex);
 $('style').onchange = () => preset($('style').selectedIndex);
 $('recommend').onclick = () => {
     let index = hits.length ? 14 : cols.filter(c => c.low).length > L * .15 ? 3 : L > 300 ? 6 : rows.length > 7 ? 1 : kind === 'RNA' ? 8 : kind === 'DNA' ? 0 : 2;

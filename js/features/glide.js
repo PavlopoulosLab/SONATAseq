@@ -97,13 +97,14 @@ function stopGlide() {
     showGlide()
 }
 function showGlide() {
-    $('glide').textContent = gliding ? '■ Stop the preview' : '▶︎ Preview in 8 seconds';
+    $('glide').textContent = gliding ? '■ Stop preview' : 'Preview (8 s)';
+    $('glideNote').hidden = !gliding;
     $('glide').disabled = heardRows().length < 2;
     $('glide').title = $('glide').disabled ? 'Choose two or more rows to compare' : ''
 }
 let glideFor = null;
 function showRuns() {
-    $('hearRow').hidden = $('glideBox').hidden = rows.length < 2;
+    $('glideBox').hidden = rows.length < 2;
     if (glideFor === cols) return;
     glideFor = cols;
     stopGlide();

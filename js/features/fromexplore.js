@@ -1,6 +1,7 @@
 'use strict';
 // What the Explorer sent: the same alignment, the column it stood on, and the findings written there.
-const SENT_BY_EXPLORER = 'ss-from-explore';
+const SENT_BY_EXPLORER = 'ss-from-explore',
+    FOUND = 29;
 function sentFromExplorer() {
     try {
         const sent = JSON.parse(sessionStorage.getItem(SENT_BY_EXPLORER));
@@ -13,7 +14,9 @@ function sentFromExplorer() {
 function showFound() {
     const sent = sentFromExplorer(),
         list = sent && sent.text === raw && Array.isArray(sent.findings) ? sent.findings : [];
-    $('foundBox').hidden = !list.length;
+    // Its section is there only while it has something to show.
+    partOf(FOUND).classList.toggle('none', !list.length);
+    if (page === FOUND && !list.length) tab(15);
     if (!list.length) return $('foundList').replaceChildren();
     $('foundList').replaceChildren(...list.slice(0, 200).map(f => {
         const from = clamp(Math.floor(f.from) || 0, 0, L - 1),
@@ -61,6 +64,7 @@ function takeFromExplorer() {
     if (sent.mark) storage('sessionStorage', s => s.setItem('ss-agreed', JSON.stringify(sent.mark)));
     refresh();
     if (sent.pos >= 0 && sent.pos < L) seek(clamp(sent.pos, A, B));
+    if (sent.findings?.length) tab(FOUND);
     tell('Opened from the Explorer' + (sent.findings?.length ? ', with ' + sent.findings.length + (sent.findings.length === 1 ? ' finding' : ' findings') : '') + '.' + (replaced && cameBack ? ' Undo brings your earlier work back.' : ''));
     return true
 }

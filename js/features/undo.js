@@ -29,9 +29,9 @@ function changed(a, b) {
     if (differs('view')) return 'View';
     if (ids.includes('style')) return 'Style';
     if (ids.includes('mode')) return 'Listening mode';
-    if (ids.some(id => id.startsWith('band'))) return 'Band mixer';
+    if (ids.some(id => id.startsWith('band'))) return 'Mixer';
     if (ids.length) return PARAMETERS.find(p => p.id === ids[0])?.label ?? 'Settings';
-    return differs('A') || differs('B') ? 'Range' : differs('rows') ? 'Band mixer' : differs('map') ? 'Note map' : differs('take') ? 'Your part' : differs('edits') ? 'Edited notes' : differs('marks') ? 'Bookmarks' : 'Settings'
+    return differs('A') || differs('B') ? 'Range' : differs('rows') ? 'Mixer' : differs('map') ? 'Note map' : differs('take') ? 'Your part' : differs('edits') ? 'Edited notes' : differs('marks') ? 'Bookmarks' : 'Settings'
 }
 
 function showUndo() {

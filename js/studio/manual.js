@@ -53,20 +53,24 @@ $('manualNext').onclick=()=>select(filtered[filtered.indexOf(current)+1]);
 $('manualMenu').onclick=()=>dialog.classList.toggle('showList');
 $('manualGo').onclick=()=>{
  let d=docs[current];dialog.close();
- if(d.target==='notes')setView('music');
- if(d.target==='variantsBox')setView('science');
- if(d.tab>=0)tab(d.tab);
- if(['library','importer','variantsBox'].includes(d.target))openSource(d.target);
+ if(d.tab>=0)tab(d.tab,true);
+ if(['library','importer'].includes(d.target))openSource(d.target);
+ if(d.target==='notes')showStage('score');
+ if(d.target==='piano')showPiano(true);
  let el=document.querySelector(d.selector);
  for(let up=el;up;up=up.parentElement)if(up.tagName==='DETAILS')up.open=true;
- if(el)el.scrollIntoView({block:'start'})
+ if(el)el.scrollIntoView({block:d.tab<0?'nearest':'start'})
 };
 dialog.onkeydown=e=>e.stopPropagation();
 window.addEventListener('keydown',e=>{if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!dialog.open&&!$('studyBox').open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();open()}});
 $('helpLaunch').onclick=()=>open();
-const links=[['#hero .sub',0],['#library h2',2],['#variantsBox h2',4],['#p0 h2',7],['#p1 h2',8],['#p2 h2',9],['#p3 section:nth-child(1) h2',30],['#p3 section:nth-child(2) h2',10],['#p12 h2',33],['#p13 h2',35],['#p4 h2',12],['#p4 section:nth-child(2) h2',11],['#p5 h2',6],['#p6 h2',16],['#p8 h2',13],['#p8 section:nth-child(2) h2',13],['#p8 section:nth-child(3) h2',14],['#p8 section:nth-child(4) h2',15],['#p8 section:nth-child(5) h2',28],['#notes h2',19],['#p9 h2',20],['#p6 section:nth-child(3) h2',21],['#p5 section:nth-child(2) h2',22]];
+// The ? of a section stands beside its heading. A section with several cards has one at each card that has a topic of its own.
+const heads=[[0,7],[1,8],[2,9],[4,12],[5,6],[6,32],[8,13],[9,20],[10,29],[11,37],[12,33],[13,35],[14,39],[15,2],[16,34],[17,25],[18,34],[19,4],[20,27],[21,38],[22,13],[23,10],[24,14],[26,16],[27,21],[28,16],[29,24]],
+ cards=[['#importer summary',3],['#p3 section:nth-child(1) h4',30],['#p3 section:nth-child(2) h4',10],['#p4 section:nth-child(2) h4',11],['#p5 section:nth-child(2) h4',22],['#p25 section:nth-child(1) h4',15],['#p25 section:nth-child(2) h4',28]];
 function helpButton(i){let btn=document.createElement('button');btn.className='helpTopic';btn.textContent='?';btn.title='Help: '+docs[i].title;btn.setAttribute('aria-label','Help for '+docs[i].title);btn.onclick=()=>open(i);return btn}
-for(let [selector,i] of links){let el=document.querySelector(selector);if(el&&!selector.includes('hero'))el.prepend(helpButton(i))}
-$('clear').after(helpButton(3));$('overview').parentElement.querySelector('h2').after(helpButton(5));
-$('instruments').after(helpButton(1));
+for(let [i,topic] of heads)tabButtons[i].after(helpButton(topic));
+for(let [selector,topic] of cards)document.querySelector(selector).prepend(helpButton(topic));
+$('lookOpen').after(helpButton(19));
+$('enlarge').after(helpButton(25));
+$('takeClear').after(helpButton(31));
 })();

@@ -2,12 +2,6 @@
 // The Note editor: a piano roll for one part at a time, and buttons and keys that do the same.
 // It works in the musician view. In the scientist view the notes always follow the data.
 const EDITOR = 14;
-pages.push('Note editor');
-$('tabs').insertAdjacentHTML('beforeend', '<button data-do="tab 14">Note editor</button>');
-tabButtons.push(Array.from($('tabs').children).at(-1));
-$('panes').insertAdjacentHTML('beforeend', '<div id="p14" hidden></div>');
-PANELS.push(['M3 4h14v12H3ZM5 7h4M8 10h5M11 13h4', 'See every note, and change the ones you want by hand.']);
-tabButtons[EDITOR].insertAdjacentHTML('afterbegin', panelIcon(EDITOR));
 
 const EDIT_STEPS = [
     [['prev', 'Previous note'], ['next', 'Next note'], ['hear', 'Hear it']],
@@ -16,11 +10,11 @@ const EDIT_STEPS = [
     [['louder', 'Louder'], ['softer', 'Softer']],
     [['add', 'Add a note'], ['remove', 'Remove'], ['reset', 'Back to the sequence']]
 ];
-$('p14').innerHTML = card('Note editor', '<p class="science-only">In this view the notes always follow the data, so they cannot be edited. Edits made as a musician are kept, and sound only there.</p><div class="music-only"><p>Click a note to choose it. Drag it up or down to change its pitch, sideways to move it, or drag its right end to make it longer. Double-click an empty place to add a note. Your sequence never changes, and every edit can be taken back.</p>' +
+$('p14').innerHTML = card('', '<p>Click a note to choose it. Drag it up or down to change its pitch, sideways to move it, or drag its right end to make it longer. Double-click an empty place to add a note. Your sequence never changes, and every edit can be taken back.</p>' +
         '<div class="row compact"><label>Part <select id="editPart"></select></label><label><input type="checkbox" id="editFit" checked> Keep to the key</label><button id="editBack" aria-label="Earlier columns">◀</button><span id="editWhere"></span><button id="editOn" aria-label="Later columns">▶</button></div>' +
         '<canvas id="editor" tabindex="0" height="320" role="application" aria-label="Piano roll. Left and right choose a note, up and down change its pitch, with Shift by an octave. Shift with left and right moves it. Plus and minus change its length, Delete removes it, Enter plays it." aria-describedby="editSaid"></canvas>' +
         '<p id="editSaid" role="status"></p><div id="editTools">' + EDIT_STEPS.map(g => '<div class="row">' + g.map(([k, t]) => '<button data-step="' + k + '">' + t + '</button>').join('') + '</div>').join('') + '<div class="row">' + button('editReset', 'Restore all notes') + '</div></div>' +
-        '<p class="hint">Edits go into WAV, MIDI, sheet music and saved sessions. A share link does not carry them. They belong to the listening mode you made them in.</p></div>') +
+        '<p class="hint">Edits go into WAV, MIDI, sheet music and saved sessions. A share link does not carry them. They belong to the listening mode you made them in. The scientist view plays the data as it is, without them.</p>') +
     card('All notes', '<p>The whole range at a glance. Pitch rises upward. Green marks sequence notes and violet marks accompaniment. Click to go there.</p><canvas id="roll" height="140"></canvas>');
 
 let chosen = null,
@@ -190,7 +184,7 @@ function addNote(i, p) {
     const src = editPart(),
         voice = canEdit() && partVoice(src);
     if (!voice) {
-        if (canEdit() && src === 'You') tell('Record more notes under Play along in the Listen tab, or add them to another part.');
+        if (canEdit() && src === 'You') tell('Record more notes with Piano, in the play bar, or add them to another part.');
         return false
     }
     if (edits.added.length >= 5000) return false;

@@ -3,7 +3,6 @@
 // Only if the visitor ticks the box is a copy left in the browser for later.
 const WORK = 'ss-work',
     KEEP = 'ss-keep-work';
-$('p6').children[1].insertAdjacentHTML('beforeend', '<label><input type="checkbox" id="keepWork"> Keep my work in this browser after I close the tab</label><p id="autosaveNote"></p>');
 
 // Browsers may block storage outright, so every use goes through here.
 function storage(kind, action) {

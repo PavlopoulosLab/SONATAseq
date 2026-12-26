@@ -5,9 +5,9 @@ function showMenu(open) {
     $('menuOpen').setAttribute('aria-expanded', String(open))
 }
 $('menuOpen').onclick = () => showMenu(!$('menu').classList.contains('open'));
-// Any click outside the menu button closes it, also a click on something in the menu.
+// Any click outside the menu button closes it, also a click on something in the menu. The tick box stays in sight with its note.
 document.addEventListener('click', e => {
-    if (!e.target.closest?.('#menuOpen')) showMenu(false)
+    if (!e.target.closest?.('#menuOpen') && !e.target.closest?.('#keepRow')) showMenu(false)
 });
 window.addEventListener('keydown', e => {
     if (e.key === 'Escape') showMenu(false)

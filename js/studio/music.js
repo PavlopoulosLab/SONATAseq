@@ -261,7 +261,7 @@ function makePlan() {
     $('musicHelp').textContent = mode === 'Arranged' ? 'Chord order · ' + [...prog].map(z => {
         let y = +z - 1;
         return names[degree(y) % 12] + (degree(y + 2) - degree(y) === 3 ? 'm' : '')
-    }).join('  →  ') + '. Click beat buttons under Rhythm & stops to insert rests.' : 'The band is off in this mode. Row notes follow the mapping rules in Help.';
+    }).join('  →  ') + '. Click beat buttons under Rhythm and rests to insert rests.' : 'The band is off in this mode. Row notes follow the mapping rules in Help.';
 }
 
 // Notes changed or added in the Note editor (js/core/noteedits.js), and what puts them into a new plan. Replaced, never changed.

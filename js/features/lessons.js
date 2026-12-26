@@ -9,7 +9,7 @@ const LESSONS = (() => {
         ['Hear one changed base', 'The same sequence with a single letter swapped: a short blip', put(same, 80, 1, 'C')]
     ]
 })();
-$('singles').insertAdjacentHTML('afterend', '<h4>Listening lessons</h4><p>Made up for listening, not from a genome. Three instruments read the three frames of the same DNA.</p><div class="choices">' + LESSONS.map(([name, about], i) => '<button ' + act('lesson', i) + '>' + name + '<small>' + about + '</small></button>').join('') + '</div>');
+$('singles').insertAdjacentHTML('afterend', '<h6>Listening lessons</h6><p>Made up for listening, not from a genome. Three instruments read the three frames of the same DNA.</p><div class="choices">' + LESSONS.map(([name, about], i) => '<button ' + act('lesson', i) + '>' + name + '<small>' + about + '</small></button>').join('') + '</div>');
 ACTIONS.lesson = i => {
     const [name, , seq] = LESSONS[i];
     $('type').value = 'DNA';
@@ -17,6 +17,5 @@ ACTIONS.lesson = i => {
     setView('science');
     putSound({ ...PLAIN, mode: 'Codons' });
     for (const [id, value] of Object.entries({ frame: 'All three', frameStop: 'Keep playing', frameVoices: 'Piano, guitar and organ', step: 'Sixteenth note', tempo: 90, swing: 0, human: 0 })) $(id).value = value;
-    leaveLibrary();
     hearIt()
 };

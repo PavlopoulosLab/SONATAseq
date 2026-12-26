@@ -78,8 +78,9 @@ test('the help and the hints call the preview by the name on its button', () => 
         manual = readFileSync(new URL('../js/data/manual.js', import.meta.url), 'utf8');
     for (const text of [manual, $('soundNote').textContent]) {
         assert.doesNotMatch(text, /hear it all in 8|open overview and/i);
-        assert.match(text, /preview in 8 seconds/i)
+        assert.match(text, /press Preview|Preview plays/i)
     }
+    assert.match($('glide').textContent, /^Preview/)
 });
 
 test('conserved stretches are listed, longest first, and each can be heard', () => {

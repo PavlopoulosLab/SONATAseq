@@ -15,7 +15,7 @@ const TONE = { high: [-12, 12], low: [-12, 12], echo: [0, 100], reverb: [0, 100]
 const signed = n => (n > 0 ? '+' : '') + n,
     stripText = (k, v) => k === 'pan' ? v ? (v < 0 ? 'L ' : 'R ') + Math.abs(v) : 'center' : k in TONE ? TONE[k][0] < 0 ? signed(v) + ' dB' : v + '%' : String(v);
 
-function stripHtml(title, plain, keys, at, value, choices = {}) {
+function stripHtml(channel, title, plain, keys, at, value, choices = {}) {
     const name = k => ' aria-label="' + esc(STRIP_NAMES[k] + ', ' + plain) + '"',
         has = k => keys.includes(k),
         select = k => '<label class="pick"><span>' + STRIP_NAMES[k] + '</span><select' + name(k) + at(k) + '>' + choices[k].map(x => '<option' + (String(x) === String(value(k)) ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>',
@@ -23,23 +23,38 @@ function stripHtml(title, plain, keys, at, value, choices = {}) {
         said = k => '<span class="said">' + stripText(k, value(k)) + '</span>',
         knob = (k, [min, max]) => '<label class="knob"><span>' + STRIP_NAMES[k] + said(k) + '</span>' + slide(k, min, max) + '</label>',
         push = k => '<label class="push-key ' + k + '"><input type="checkbox"' + (value(k) ? ' checked' : '') + name(k) + at(k) + '><span>' + STRIP_NAMES[k] + '</span></label>';
-    // What is used most comes first, so that the strips line up and need no scrolling.
-    return '<h3>' + title + '</h3>' + select('sound') +
+    // What is used most is always there. A narrow panel folds the rest behind More.
+    return '<h5>' + title + '</h5>' + select('sound') +
         '<div class="fader"><label><span>Level' + said('level') + '</span>' + slide('level', 0, 100) + '</label><div class="vu" aria-hidden="true"><i></i></div></div><div class="pushes">' + push('mute') + push('solo') + '</div>' +
-        knob('pan', [-100, 100]) + Object.keys(TONE).map(k => knob(k, TONE[k])).join('') + ['role', 'octave'].filter(has).map(select).join('')
+        '<button class="more" ' + act('more', channel) + ' aria-expanded="false" aria-label="' + esc('Tone and place, ' + plain) + '">More</button><div class="extra">' + knob('pan', [-100, 100]) + Object.keys(TONE).map(k => knob(k, TONE[k])).join('') + ['role', 'octave'].filter(has).map(select).join('') + '</div>'
 }
 const strip = (channel, name, inner) => '<div class="strip" role="group" aria-label="' + esc(name) + '" data-strip="' + channel + '">' + inner + '</div>';
 
-$('p1').innerHTML = card('Mixing desk', '<p>Each part has a strip of its own. Solo a part to hear it alone. High and Low shape its tone, Echo and Reverb send some of it into a shared space. MIDI and sheet music do not carry tone or effects.</p><div class="row">' + button('unmute', 'Reset mute & solo') + button('flat', 'Clear tone & effects') + button('same', 'All piano') + button('combo', 'Restore ensemble') + '<button ' + act('rows') + '>Rows you hear</button></div>' +
+$('p1').innerHTML = card('', '<p>Each part has a strip of its own. Solo a part to hear it alone. High and Low shape its tone, Echo and Reverb send some of it into a shared space. MIDI and sheet music do not carry tone or effects.</p><div class="row">' + button('unmute', 'Reset mute & solo') + button('flat', 'Clear tone & effects') + button('same', 'All piano') + button('combo', 'Restore ensemble') + '<button ' + act('rows') + '>Rows you hear</button></div>' +
     '<p class="hint" id="deskNote" role="status"></p><div class="desk"><section aria-label="Sequences"><div class="strips" id="mixer" tabindex="0" role="group" aria-label="Strips of the sequences"></div></section><section aria-label="Band and master"><div class="strips"><div id="bandStrips">' +
-    PLAYERS.map((t, i) => strip('band' + i, ['Chords', 'Bass', 'Drums'][i], stripHtml(['Chords', 'Bass', 'Drums'][i], ['chords', 'bass', 'drums'][i], ['sound'], k => ' id="' + bandId(k, i) + '"', k => k === 'level' ? 55 : BAND_REST[bandId(k, i)], { sound: i === 2 ? KITS : instruments.slice(0, -1) }))).join('') + '</div><div id="masterStrip">' +
-    strip('master', 'Master', '<h3>Master</h3><p class="hint">Volume is in the play bar.</p><div class="fader"><div class="vu" aria-hidden="true"><i></i></div></div>' + [['fxTreble', 'Treble', -12, 12], ['fxBass', 'Bass', -12, 12], ['fxDrive', 'Warmth', 0, 100]].map(([id, name, min, max]) => '<label class="knob"><span>' + name + '<span class="said" data-of="' + id + '"></span></span><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" value="0" aria-label="' + name + ', whole mix"></label>').join('') +
+    PLAYERS.map((t, i) => strip('band' + i, ['Chords', 'Bass', 'Drums'][i], stripHtml('band' + i, ['Chords', 'Bass', 'Drums'][i], ['chords', 'bass', 'drums'][i], ['sound'], k => ' id="' + bandId(k, i) + '"', k => k === 'level' ? 55 : BAND_REST[bandId(k, i)], { sound: i === 2 ? KITS : instruments.slice(0, -1) }))).join('') + '</div><div id="masterStrip">' +
+    strip('master', 'Master', '<h5>Master</h5><p class="hint">Volume is in the play bar.</p><div class="fader"><div class="vu" aria-hidden="true"><i></i></div></div>' + [['fxTreble', 'Treble', -12, 12], ['fxBass', 'Bass', -12, 12], ['fxDrive', 'Warmth', 0, 100]].map(([id, name, min, max]) => '<label class="knob"><span>' + name + '<span class="said" data-of="' + id + '"></span></span><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" value="0" aria-label="' + name + ', whole mix"></label>').join('') +
         '<button ' + act('open', 3) + '>More effects</button>') +
     '</div></div></section></div>' + fields(field('accent', 'SNV bell level', [0, 100], 0, 'An extra marker, separate from the row notes.')));
 
 function mixer() {
-    $('mixer').innerHTML = rows.map((r, i) => strip(i, 'Sequence ' + (i + 1) + ', ' + r.name, stripHtml(SS.sourceHtml(r.name), 'sequence ' + (i + 1), ['sound', 'role', 'octave'], k => ' data-edit="' + i + ' ' + k + '"', k => r[k], { sound: instruments, role: roles, octave: [-3, -2, -1, 0, 1, 2, 3] }))).join('')
+    $('mixer').innerHTML = rows.map((r, i) => strip(i, 'Sequence ' + (i + 1) + ', ' + r.name, stripHtml(i, SS.sourceHtml(r.name), 'sequence ' + (i + 1), ['sound', 'role', 'octave'], k => ' data-edit="' + i + ' ' + k + '"', k => r[k], { sound: instruments, role: roles, octave: [-3, -2, -1, 0, 1, 2, 3] }))).join('');
+    showMore()
 }
+// The strips whose lesser controls are unfolded. The strips are written anew after every change, so it is kept here.
+const unfolded = new Set();
+function showMore() {
+    for (const s of $('p1').querySelectorAll('[data-strip]')) {
+        const on = unfolded.has(s.dataset.strip);
+        s.classList.toggle('open', on);
+        s.querySelector('.more')?.setAttribute('aria-expanded', String(on))
+    }
+}
+ACTIONS.more = ch => {
+    const at = String(ch);
+    unfolded.has(at) ? unfolded.delete(at) : unfolded.add(at);
+    showMore()
+};
 
 /* settings */
 const channelOf = i => 'band' + i,
@@ -202,7 +217,7 @@ function setMeter(ch, now) {
     const at = Math.max(now, (meterAt.get(ch) ?? 0) - .035),
         bar = $('p1').querySelector('[data-strip="' + ch + '"] .vu i');
     meterAt.set(ch, at);
-    if (bar) bar.style.transform = 'scaleY(' + at.toFixed(3) + ')'
+    if (bar) bar.style.transform = 'scaleX(' + at.toFixed(3) + ')'
 }
 function showMeters() {
     const read = an => {

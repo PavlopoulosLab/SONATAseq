@@ -1,6 +1,6 @@
 'use strict';
 // Saves the spectrogram of the selected range. It is calculated from the finished sound, not from the live picture.
-$('gram').insertAdjacentHTML('afterend', '<p class="hint">The picture above fills while you play. A saved spectrogram covers the whole selected range, with frequency, time and level scales. You do not have to play it first.</p><div class="row compact" id="gramTools"><label>Format <select id="gramFormat">' + opts(['PNG', 'JPG', 'TIFF', 'SVG', 'PDF', 'CSV']) + '</select></label><label>Resolution <select id="gramDpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="1200">1200 dpi</option></select></label><label>Colors <select id="gramColors">' + opts(SS.spectrogramColors) + '</select></label><button class="primary" id="gramSave">Save spectrogram</button><span class="hint" id="gramInfo" role="status"></span></div>');
+$('p27').insertAdjacentHTML('beforeend', card('Save a spectrogram', '<p>The whole selected range, with frequency, time and level scales. You do not have to play it first. Under Sound, Effects shows one while you play.</p><div class="row compact" id="gramTools"><label>Format <select id="gramFormat">' + opts(['PNG', 'JPG', 'TIFF', 'SVG', 'PDF', 'CSV']) + '</select></label><label>Resolution <select id="gramDpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="1200">1200 dpi</option></select></label><label>Colors <select id="gramColors">' + opts(SS.spectrogramColors) + '</select></label><button class="primary" id="gramSave">Save spectrogram</button><span class="hint" id="gramInfo" role="status"></span></div>'));
 
 async function analyseRange() {
     $('gramInfo').textContent = 'Listening to the range…';
@@ -34,8 +34,4 @@ $('gramSave').onclick = async () => {
     } finally {
         $('gramSave').disabled = false
     }
-};
-$('toGram').onclick = () => {
-    tab(3);
-    $('gram').scrollIntoView({ block: 'center' })
 };

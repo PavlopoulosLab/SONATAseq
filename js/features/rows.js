@@ -23,14 +23,12 @@ $('hearInvert').onclick = () => {
     chooseRows(rows.map((_, j) => j).filter(j => !now.includes(j)))
 };
 
-ACTIONS.rows = () => {
-    $('rowsBox').open = true;
-    $('rowsBox').scrollIntoView({ block: 'center' })
-};
+ACTIONS.rows = () => tab(16, true);
 
 let hearFor = null;
 function showHeard() {
     $('rowsBox').hidden = rows.length < 2;
+    $('oneRow').hidden = rows.length > 1;
     if (hearFor !== rows) {
         hearFor = rows;
         $('hearList').replaceChildren(...rows.map((r, j) => {

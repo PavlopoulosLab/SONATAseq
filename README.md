@@ -13,7 +13,7 @@
 
 <p align="center">A source of ideas for musicians. A working tool for biomedical scientists, including those with low vision or hearing loss.</p>
 
-Nucleotune is a web app that runs entirely in the browser. Each row of an alignment is a player and each column is a moment in time. Musicians get styles, a band mixer and a playable keyboard. Scientists get conservation, variants, periodicity and published property mappings beside the sound.
+Nucleotune is a web app that runs entirely in the browser. Each row of an alignment is a player and each column is a moment in time. Musicians get styles, a mixer, a note editor and a playable keyboard. Scientists get conservation, variants, periodicity and published property mappings beside the sound.
 
 ## Run it on your computer
 
@@ -56,12 +56,32 @@ If something goes wrong:
 
 The bundled examples work without an internet connection. Fetching records and BLAST need one.
 
+## Find your way in the Studio
+
+The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientist**, and keeps the same frame for both:
+
+- **In the middle** is what you look at, and it stays there: the moving **Score**, the **Sheet music** or the **Alignment**. Musicians start on the score and scientists on the alignment
+- **On the left** is one menu of five words, in the same order in both views. On a phone it is at the bottom
+- **On the right** is a panel with the sections of the word you chose, one open at a time. The arrow at its top makes it wider
+- **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position, a piano that opens above it, Loop and Volume
+- **Menu**, at the top, has sessions, sharing, Help and the light theme
+
+| Menu | Sections |
+| --- | --- |
+| **Sequences** | Open sequences (library, your own data, tours, BLAST), Rows you hear, Range and search, Conserved stretches and tree, Variants ² |
+| **Sound** | Style and tempo ³, Key and harmony ¹, Rhythm and rests ¹, Mixer, Effects |
+| **Notes** | Find the best notes, Note map, Note editor ¹, From a tune to a sequence ¹, Letter groups ², Which notes sound |
+| **Analyze** | Statistics ², Repeats and melody, Compare two sequences ², Protein annotations ², Protein structures, Find regions ², Molecular properties ², Listening studies ² |
+| **Export** | Sound and video, Sheet music and MIDI, Figures, Tables and sequences |
+
+¹ musician view only, ² scientist view only, ³ called Listening mode and tempo in the scientist view, which has no styles. Places saved in the Explorer appear under Sequences as Findings from the Explorer.
+
 ## Features
 
 **I am a musician**
 - Fifteen styles, a rhythm and pattern editor, and frequency filters
 - Live score on a wavy five-line staff, and a three-octave keyboard that lights up
-- A mixing desk: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
+- A mixer: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
 - A note editor: change, move, add or remove single notes on a piano roll. The sequence never changes, and the scientist view always plays the data without edits
 - Studio effects for the whole mix: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
 - Play along on the piano, the computer keys or a MIDI keyboard, kept in key if you like, and record it as a part of the piece. Count-in and click track
@@ -75,7 +95,7 @@ The bundled examples work without an internet connection. Fetching records and B
 **I am a BioMedical Scientist**
 - Opens arranged, like the musician view. In the Direct listening mode, all sequences sound together, every letter plays its own note, in its own column, with no band or effects
 - A preview of the whole alignment in 8 seconds, as one tone for the rows you hear, then its conserved stretches one by one
-- Choice of the rows you hear, right under the letters, and a neighbor joining tree beside the alignment to hear one branch against another
+- Choice of the rows you hear, and a neighbor joining tree beside the alignment to hear one branch against another
 - Domains, sites, folds and disease variants from UniProt and AlphaMissense predictions, seen and heard, with any listed variant played beside the normal protein
 - Repeats by self-similarity, local rhythm by wavelets, rows compared as melodies, and three-base word signatures
 - Consensus share, Shannon entropy, low complexity, sequence periodicity
@@ -99,6 +119,7 @@ The bundled examples work without an internet connection. Fetching records and B
 - CSV and FASTA export
 
 **Everywhere**
+- The score, the sheet music and the alignment in both views
 - An explanation for every control: rest the pointer on it, reach it with the Tab key, or press What is this? on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
 - 34 examples to start from: single proteins, DNA and RNA, and alignments of several species, with links to their sources

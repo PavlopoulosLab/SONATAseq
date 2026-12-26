@@ -70,16 +70,6 @@ test('the Studio writes every sounding pitch into the score, one part per row an
     }
 });
 
-test('the live score and the piano fold away on their own, and stay that way', () => {
-    const first = openStudio();
-    for (const id of ['scoreBox', 'pianoBox']) assert.equal(first.$(id).open, true);
-    first.$('pianoBox').open = false;
-    first.$('pianoBox').ontoggle();
-    const again = openStudio({ localStorage: first.localStorage });
-    assert.equal(again.$('pianoBox').open, false);
-    assert.equal(again.$('scoreBox').open, true)
-});
-
 const planOf = (notes, more = {}) => SS.scorePlan({ title: 'T', tempo: 90, beats: 4, unit: 4, columns: 8, perBar: 8, parts: [{ name: 'P', drums: false, notes }], ...more }),
     scale = n => Array.from({ length: n }, (_, i) => ({ at: i, length: 1, p: 60 + i % 13 }));
 

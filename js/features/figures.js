@@ -1,6 +1,6 @@
 'use strict';
 // Publication figures of the selected range: preview, then save as a drawing or an image.
-$('p6').insertAdjacentHTML('beforeend', card('Save a figure', '<p>Figures cover the selected range and are 180 mm wide on white, ready for print. SVG and PDF are drawings that stay sharp at any size. PNG, JPG and TIFF are images at the resolution you choose.</p><div class="fields"><label>Figure<select id="figKind"><option value="alignment">Alignment</option><option value="profile">Column profile</option><option value="spectrum">Periodicity</option><option value="notes">Notes over time</option></select></label><label>Format<select id="figFormat">' + opts(['SVG', 'PDF', 'PNG', 'JPG', 'TIFF']) + '</select></label><label>Resolution<select id="figDpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="1200">1200 dpi</option></select></label></div><div class="row"><button class="primary" id="figSave">Save figure</button><button id="toGram">Save a spectrogram</button><span class="hint" id="figInfo" role="status"></span></div><div id="figBox"><img id="figPreview" alt=""></div>'));
+$('p27').innerHTML = card('', '<p>Figures cover the selected range and are 180 mm wide on white, ready for print. SVG and PDF are drawings that stay sharp at any size. PNG, JPG and TIFF are images at the resolution you choose.</p><div class="fields"><label>Figure<select id="figKind"><option value="alignment">Alignment</option><option value="profile">Column profile</option><option value="spectrum">Periodicity</option><option value="notes">Notes over time</option></select></label><label>Format<select id="figFormat">' + opts(['SVG', 'PDF', 'PNG', 'JPG', 'TIFF']) + '</select></label><label>Resolution<select id="figDpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="1200">1200 dpi</option></select></label></div><div class="row"><button class="primary" id="figSave">Save figure</button><span class="hint" id="figInfo" role="status"></span></div><div id="figBox"><img id="figPreview" alt=""></div>');
 
 const FIGURE_NAMES = {
         alignment: 'alignment',
@@ -118,28 +118,14 @@ async function saveFigure(button, name, format, dpi, make) {
 }
 $('figSave').onclick = () => saveFigure($('figSave'), FIGURE_NAMES[val('figKind')], val('figFormat'), num('figDpi'), () => figure(val('figKind')));
 
-// Buttons beside the plots lead straight to their figure.
-function openFigure(kind) {
-    $('figKind').value = kind;
-    tab(6);
-    $('figKind').closest('.card').scrollIntoView({ block: 'start' })
-}
-for (const [place, kind] of [['#aligncard h2', 'alignment'], ['#p4 section:nth-child(1) h2', 'spectrum'], ['#p4 section:nth-child(5) h2', 'profile']]) {
-    const b = document.createElement('button');
-    b.textContent = 'Save as figure';
-    b.className = 'figureLink';
-    b.onclick = () => openFigure(kind);
-    document.querySelector(place).after(b)
-}
-
 const refreshPanels = refresh;
 refresh = function() {
     refreshPanels();
-    if (page === 6) showFigure()
+    if (page === 27) showFigure()
 };
 const showPanelOrFigure = tab;
 tab = function(i, scroll) {
     showPanelOrFigure(i, scroll);
-    if (i === 6 && cols.length) showFigure()
+    if (i === 27 && cols.length) showFigure()
 };
 for (const id of ['figKind', 'figFormat', 'figDpi']) $(id).onchange = showFigure;

@@ -1,11 +1,5 @@
 'use strict';
 // The Repeats & melody panel: what music analysis can say about a sequence.
-pages.push('Repeats & melody');
-$('tabs').insertAdjacentHTML('beforeend', '<button data-do="tab 13">Repeats & melody</button>');
-tabButtons.push(Array.from($('tabs').children).at(-1));
-$('panes').insertAdjacentHTML('beforeend', '<div id="p13" hidden></div>');
-PANELS.push(['M3 3h14v14H3ZM3 3l14 14M9 3l8 8M3 9l8 8', 'Find repeats and local rhythms, and compare the rows as melodies.']);
-tabButtons[13].insertAdjacentHTML('afterbegin', panelIcon(13));
 const SIMILAR_MOST = 3000,
     WARP_MOST = 1500,
     SHUFFLES = 20;

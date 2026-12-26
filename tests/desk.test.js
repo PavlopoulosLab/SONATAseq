@@ -190,7 +190,7 @@ test('undo takes a strip back', () => {
     run('(startUndo(), 1)');
     setStrip(page, 0, 'reverb', 60);
     run('(remember(), 1)');
-    assert.match($('undo').title, /Band mixer/);
+    assert.match($('undo').title, /Mixer/);
     $('undo').onclick();
     assert.equal(run('rows[0].reverb'), 0)
 });

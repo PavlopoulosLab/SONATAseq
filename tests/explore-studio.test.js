@@ -66,7 +66,8 @@ test('the Studio opens what was sent and stands at the same column', () => {
 
 test('the findings are listed in the Studio, each with a button that hears it', () => {
     const { run, $ } = sendAndOpen();
-    assert.equal($('foundBox').hidden, false);
+    assert.equal(run("partOf(29).classList.contains('none')"), false);
+    assert.equal(run('page'), 29);
     assert.match($('foundList').textContent, /the heme site/);
     assert.match($('foundList').textContent, /column 4/i);
     // Playing itself needs sound, which the page cannot have here, so only the start is counted.
@@ -78,8 +79,8 @@ test('the findings are listed in the Studio, each with a button that hears it', 
 });
 
 test('with nothing sent, the Studio shows no such list', () => {
-    const { $ } = openStudio({ sessionStorage: new Storage() });
-    assert.equal($('foundBox').hidden, true)
+    const { run } = openStudio({ sessionStorage: new Storage() });
+    assert.equal(run("partOf(29).classList.contains('none')"), true)
 });
 
 test('findings made on another alignment are not shown beside this one', () => {
@@ -88,7 +89,7 @@ test('findings made on another alignment are not shown beside this one', () => {
     explorer.$('toStudio').click();
     const page = openStudio({ sessionStorage: explorer.sessionStorage, url: '?from=explore' });
     page.run("load('>only\\nACGTACGT'); refresh(); 1");
-    assert.equal(page.$('foundBox').hidden, true)
+    assert.equal(page.run("partOf(29).classList.contains('none')"), true)
 });
 
 // The Explorer with this text, and the Studio opened from it in the same tab.

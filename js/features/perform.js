@@ -144,7 +144,7 @@ $('octaveDown').onclick = () => moveOctave(-1);
 $('octaveUp').onclick = () => moveOctave(1);
 window.addEventListener('keydown', e => {
     const step = { KeyZ: -1, KeyX: 1 }[e.code];
-    if (!TYPED[e.code] && !step || view !== 'music' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!TYPED[e.code] && !step || view !== 'music' && $('piano').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
     e.preventDefault();
     if (step) return moveOctave(step);
