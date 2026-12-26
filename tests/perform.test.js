@@ -390,3 +390,66 @@ test('lifting a finger leaves the keys of the computer keyboard alone', async ()
     assert.deepEqual(down(page), []);
     await page.settle()
 });
+
+const typing = page => {
+    const key = code => ({ code, key: code.slice(3).toLowerCase(), target: { tagName: 'BODY' }, preventDefault() {} });
+    page.run("setView('music'); $('takeFit').checked = false; 1");
+    return { press: (code, more) => page.fire('keydown', { ...key(code), ...more }), lift: code => page.fire('keyup', key(code)) }
+};
+
+test('the octave buttons move the letter keys, and stop at both ends', async () => {
+    const page = open(), { $ } = page, { press, lift } = typing(page);
+    const plays = () => { press('KeyA'); const p = down(page); lift('KeyA'); return p };
+    assert.deepEqual(plays(), [60]);
+    assert.equal($('typedRange').textContent, 'C4 to C5');
+    $('octaveUp').click();
+    assert.deepEqual(plays(), [72]);
+    assert.equal($('typedRange').textContent, 'C5 to C6');
+    $('octaveUp').click();
+    assert.deepEqual(plays(), [84]);
+    assert.equal($('octaveUp').disabled, true);
+    for (let k = 0; k < 4; k++) $('octaveDown').click();
+    assert.deepEqual(plays(), [36]);
+    assert.equal($('typedRange').textContent, 'C2 to C3');
+    assert.equal($('octaveDown').disabled, true);
+    assert.equal($('octaveUp').disabled, false);
+    await page.settle()
+});
+
+test('Z and X change the octave of the letter keys, but not while typing or together with Command', async () => {
+    const page = open(), { $ } = page, { press } = typing(page), said = () => $('typedRange').textContent;
+    press('KeyX');
+    assert.equal(said(), 'C5 to C6');
+    press('KeyZ');
+    press('KeyZ');
+    assert.equal(said(), 'C3 to C4');
+    press('KeyZ', { metaKey: true });
+    press('KeyX', { target: { tagName: 'INPUT' } });
+    press('KeyX', { repeat: true });
+    assert.equal(said(), 'C3 to C4');
+    page.run("setView('science'); 1");
+    press('KeyX');
+    assert.equal(said(), 'C3 to C4')
+});
+
+test('a letter key that is down while the octave changes lets go of its own note', async () => {
+    const page = open(), { press, lift } = typing(page);
+    press('KeyA');
+    press('KeyX');
+    press('KeyS');
+    assert.deepEqual(down(page), [60, 74]);
+    lift('KeyA');
+    assert.deepEqual(down(page), [74]);
+    lift('KeyS');
+    assert.deepEqual(down(page), []);
+    // K of the lower octave is the A of this one. The note stays until both are up.
+    press('KeyA');
+    press('KeyZ');
+    press('KeyK');
+    assert.deepEqual(down(page), [72]);
+    lift('KeyA');
+    assert.deepEqual(down(page), [72]);
+    lift('KeyK');
+    assert.deepEqual(down(page), []);
+    await page.settle()
+});

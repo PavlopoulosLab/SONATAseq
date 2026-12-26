@@ -133,6 +133,8 @@ class Node {
     top() { return this.parentElement ? this.parentElement.top() : this }
     getContext() { return blank() }
     getBoundingClientRect() { return { left: 0, top: 0, width: 800, height: 100 } }
+    contains(n) { return n === this || !!n && this.contains(n.parentElement) }
+    getClientRects() { return [this.getBoundingClientRect()] }
     showModal() { this.open = true }
     close() { this.open = false; this.onclose?.() }
     closest(selector) { return matches(this, [selector], null) ? this : this.parentElement?.closest(selector) ?? null }

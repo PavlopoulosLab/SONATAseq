@@ -13,6 +13,7 @@ function openPair(h, mode, title) {
 Object.keys(ensCache).forEach(k => {
     let b = document.createElement('button');
     b.textContent = k;
+    b.dataset.tip = 'pair';
     b.onclick = () => openPair(ensCache[k], k.includes('DNA') ? 1 : k.includes('RNA') ? 2 : 0, k);
     $('pairshelf').append(b)
 });

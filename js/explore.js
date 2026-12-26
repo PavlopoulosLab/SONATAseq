@@ -327,8 +327,8 @@ function listFindings() {
             li = el('li'),
             label = el('label', 'Note for finding ' + n + ', ' + place[0].toLowerCase() + place.slice(1) + '. Enter returns to the alignment.', { for: 'note' + n, class: 'vh' }),
             note = el('input', '', { id: 'note' + n, type: 'text', maxlength: '500', placeholder: 'Your note', autocomplete: 'off' }),
-            go = el('button', 'Go to finding ' + n),
-            remove = el('button', 'Remove finding ' + n),
+            go = el('button', 'Go to finding ' + n, { 'data-tip': 'goFinding' }),
+            remove = el('button', 'Remove finding ' + n, { 'data-tip': 'removeFinding' }),
             buttons = el('p', '', { class: 'buttons' });
         note.value = f.note;
         note.addEventListener('input', () => {
@@ -440,7 +440,7 @@ function renew() {
     body.append(...regions.slice(0, 200).map((r, i) => {
         const row = el('tr'),
             cell = el('td'),
-            go = el('button', 'Go to ' + SS.spanText(r.from, r.to));
+            go = el('button', 'Go to ' + SS.spanText(r.from, r.to), { 'data-tip': 'goRegion' });
         go.onclick = () => {
             goTo('conserved', r, i, regions.length);
             $('position').focus()

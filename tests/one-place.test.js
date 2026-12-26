@@ -113,17 +113,14 @@ test('every help topic leads to a place that exists', () => {
     assert.deepEqual(run("SS_DOCS.filter(t => t.tab === 7).map(t => t.title)"), [])
 });
 
-test('the folded map is one click away: its own fold in both views, with a button beside the live score', () => {
-    const page = openStudio({ url: '?lib=0' }), { run, $ } = page,
-        all = ids(run);
-    assert.ok(inside(run, 'aligncard', 'mapBox') && !inside(run, 'moreBox', 'mapBox'));
-    assert.ok(all.indexOf('gridBox') < all.indexOf('mapBox') && all.indexOf('mapBox') < all.indexOf('moreBox'));
-    assert.doesNotMatch(run("$('moreBox').querySelector('summary').textContent"), /folded map/i);
-    assert.equal($('mapBox').open, false);
-    assert.ok(inside(run, 'scoreBox', 'mapShow'));
-    $('mapShow').onclick();
-    assert.equal($('mapBox').open, true);
-    assert.match($('mapView').textContent, /columns 1 to/, 'drawn at once, so that the page knows where to stop');
-    $('mapBox').ontoggle();
-    assert.equal(openStudio({ localStorage: page.localStorage }).$('mapBox').open, true, 'the Studio remembers it')
+test('the folded map is gone, and work saved while it was there still opens', () => {
+    const page = openStudio({ url: '?lib=0' }), { run, $ } = page;
+    for (const id of ['mapBox', 'map2', 'mapShow', 'mapColor', 'folds']) assert.ok(!$(id), id);
+    assert.doesNotMatch(run("document.body.textContent + JSON.stringify(SS_DOCS)"), /hilbert|folded map/i);
+    const old = JSON.parse(run('sessionText()'));
+    Object.assign(old.settings, { mapColor: 'Gaps', folds: '3', tempo: '97' });
+    run('openSession(' + JSON.stringify(JSON.stringify(old)) + '); 1');
+    assert.equal($('tempo').value, '97');
+    page.localStorage.setItem('ss-folded', 'mapBox moreBox');
+    assert.equal(openStudio({ localStorage: page.localStorage }).$('moreBox').open, true)
 });

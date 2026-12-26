@@ -130,17 +130,38 @@ load = function(src, title) {
 };
 
 /* typed keys: held as long as the key is down */
+const OCTAVES = 2, // how far the letters move from middle C, down and up
+    typedDown = new Map(); // the note each letter started, because the octave may change before it is up
+let typedOctave = 0;
+function moveOctave(by) {
+    typedOctave = Math.max(-OCTAVES, Math.min(OCTAVES, typedOctave + by));
+    const low = TYPED.KeyA + 12 * typedOctave;
+    $('typedRange').textContent = pitch(low) + ' to ' + pitch(low + 12);
+    $('octaveDown').disabled = typedOctave === -OCTAVES;
+    $('octaveUp').disabled = typedOctave === OCTAVES
+}
+$('octaveDown').onclick = () => moveOctave(-1);
+$('octaveUp').onclick = () => moveOctave(1);
 window.addEventListener('keydown', e => {
-    const note = TYPED[e.code];
-    if (!note || view !== 'music' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const step = { KeyZ: -1, KeyX: 1 }[e.code];
+    if (!TYPED[e.code] && !step || view !== 'music' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
     e.preventDefault();
+    if (step) return moveOctave(step);
+    const note = TYPED[e.code] + 12 * typedOctave;
+    typedDown.set(e.code, note);
     holdKey(note)
 });
 window.addEventListener('keyup', e => {
-    if (TYPED[e.code]) letKey(TYPED[e.code])
+    const note = typedDown.get(e.code);
+    typedDown.delete(e.code);
+    // Two letters can hold one note, when the octave changed between them.
+    if (note && ![...typedDown.values()].includes(note)) letKey(note)
 });
-window.addEventListener('blur', () => [...held.keys()].forEach(letKey));
+window.addEventListener('blur', () => {
+    typedDown.clear();
+    [...held.keys()].forEach(letKey)
+});
 // Clicking or tapping a key holds it too. A screen reader sends only the click.
 // Every finger holds a key of its own.
 const pressed = new Map();

@@ -102,7 +102,7 @@ test('the alignment tools are in labelled sets', () => {
 test('extra tools are folded away at first, and stay open for those who use them', () => {
     const page = openStudio(),
         { $, run } = page;
-    for (const id of ['toolsBox', 'paletteBox', 'forecastBox', 'mapBox']) assert.equal($(id).open, false, id);
+    for (const id of ['toolsBox', 'paletteBox', 'forecastBox']) assert.equal($(id).open, false, id);
     for (const id of ['motif', 'palette', 'from', 'blast']) assert.ok(inside(run, 'toolsBox', id), id);
     for (const id of ['zoom', 'enlarge', 'grid']) assert.ok(!inside(run, 'toolsBox', id), id);
     $('toolsBox').open = true;

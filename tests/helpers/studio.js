@@ -26,7 +26,8 @@ export function openStudio({ file = 'studio.html', confirm = () => true, url = '
         URL: { createObjectURL: blob => (downloads.push(blob), 'blob:test'), revokeObjectURL() {} },
         getComputedStyle: () => ({ getPropertyValue: () => '#123456' }),
         matchMedia: () => ({ matches: false, addEventListener() {} }),
-        addEventListener: (type, f) => (listeners[type] ??= []).push(f),
+        // Those that listen in the capture phase come first, as in a browser.
+        addEventListener: (type, f, how) => (listeners[type] ??= [])[how === true || how?.capture ? 'unshift' : 'push'](f),
         setTimeout: () => 0,
         clearTimeout() {},
         setInterval: () => 0,
@@ -53,7 +54,12 @@ export function openStudio({ file = 'studio.html', confirm = () => true, url = '
         // Puts something the browser would have into the page.
         give: (name, value) => page[name] = value,
         // Runs what an onclick or onchange attribute would.
-        fire: (type, event = {}) => (listeners[type] ?? []).forEach(f => f(event)),
+        fire: (type, event = {}) => {
+            for (const f of listeners[type] ?? []) {
+                f(event);
+                if (event.stopped) break
+            }
+        },
         $: id => document.getElementById(id),
         downloads,
         sessionStorage,

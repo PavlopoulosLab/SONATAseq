@@ -87,7 +87,6 @@ The bundled examples work without an internet connection. Fetching records and B
 - Codon listening in one or all three reading frames, with an instrument for each frame, start and stop cues and frames that fall silent after a stop codon (after Temple 2017), and nearest-neighbor helix stability
 - Two-sequence comparison: identity, difference list, one sequence per ear
 - An alignment viewer with nine protein and five nucleotide palettes (Clustal X, Zappo, Taylor, hydrophobicity, BLOSUM62, identity, color-blind safe), sequence logo, row sorting, motif search in PROSITE style and a full-window view
-- A folded map of the whole alignment along a Hilbert curve, with more folds for longer sequences, and with the start, the end, the visible part and the current column marked
 - One press to open NCBI BLAST with a chosen sequence filled in
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
 - Letter groups of your own for the group mappings, or the published ones of Dayhoff and Murphy
@@ -100,6 +99,7 @@ The bundled examples work without an internet connection. Fetching records and B
 - CSV and FASTA export
 
 **Everywhere**
+- An explanation for every control: rest the pointer on it, reach it with the Tab key, or press What is this? on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
 - 34 examples to start from: single proteins, DNA and RNA, and alignments of several species, with links to their sources
 - Guided tours: hear the sickle cell change, or make a song from insulin. Two listening lessons on mutations

@@ -26,15 +26,15 @@ function forecastFacts(f) {
 
 function forecastHtml(f, change) {
     const meters = [['In key', f.levels.inKey], ['Harmony', f.levels.harmony], ['Melody', f.levels.melody]].filter(x => x[1] !== null);
-    return '<div class="forecastScore"><strong>' + f.score + '</strong><span>' + forecastWord(f.score) + '<small>' + (change ? (change > 0 ? 'up ' : 'down ') + Math.abs(change) + ' from before' : 'out of 100') + '</small></span></div>' +
-        '<div class="forecastMeters">' + meters.map(([name, x]) => '<div><span>' + name + '</span><div class="meter"><div style="width:' + Math.round(x * 100) + '%"></div></div><b>' + Math.round(x * 100) + '</b></div>').join('') + '</div>'
+    return '<div class="forecastScore" data-part="score"><strong>' + f.score + '</strong><span>' + forecastWord(f.score) + '<small>' + (change ? (change > 0 ? 'up ' : 'down ') + Math.abs(change) + ' from before' : 'out of 100') + '</small></span></div>' +
+        '<div class="forecastMeters">' + meters.map(([name, x]) => '<div data-part="' + name + '"><span>' + name + '</span><div class="meter"><div style="width:' + Math.round(x * 100) + '%"></div></div><b>' + Math.round(x * 100) + '</b></div>').join('') + '</div>'
 }
 
 // The same in one line, for the folded card.
 function forecastLine(f, change) {
     const parts = [['In key', f.levels.inKey], ['Harmony', f.levels.harmony], ['Melody', f.levels.melody]].filter(x => x[1] !== null);
     return '<strong>' + f.score + '</strong> <b>' + forecastWord(f.score) + '</b> ' + (change ? '<small>' + (change > 0 ? 'up ' : 'down ') + Math.abs(change) + '</small> ' : '') +
-        parts.map(([name, x]) => '<span>' + name + ' ' + Math.round(x * 100) + ' <i class="meter"><i style="width:' + Math.round(x * 100) + '%"></i></i></span>').join(' ')
+        parts.map(([name, x]) => '<span data-part="' + name + '">' + name + ' ' + Math.round(x * 100) + ' <i class="meter"><i style="width:' + Math.round(x * 100) + '%"></i></i></span>').join(' ')
 }
 
 // What sounds when there is no tune to judge.

@@ -118,3 +118,10 @@ test('stops the player cannot read do not travel, so the link opens without a co
     state.c.stops = 5;
     assert.match(openLink('#s=' + SS.encodeSettings(state)).$('notice').textContent, /left out: Manual stops/)
 });
+
+test('a link made while there was still a folded map opens as before', () => {
+    const page = openStudio(), old = page.run('collectState()');
+    Object.assign(old.c, { mapColor: 'Gaps', folds: '3', tempo: '97' });
+    assert.equal(page.run('applyState(' + JSON.stringify(old) + ')') !== false, true);
+    assert.equal(page.$('tempo').value, '97')
+});

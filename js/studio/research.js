@@ -84,7 +84,7 @@ function showGroups() {
         box = $('groupRows'),
         [low, high] = SS.GROUP_PITCHES;
     if (box.querySelectorAll('[data-group]').length !== groups.length) {
-        box.innerHTML = groups.map((g, i) => '<div class="row compact" data-group="' + i + '"><label>Group ' + (i + 1) + ' <input class="groupLetters" maxlength="20" spellcheck="false" autocomplete="off"></label><label>Pitch <select>' + Array.from({ length: high - low + 1 }, (_, k) => '<option value="' + (low + k) + '">' + pitch(low + k) + '</option>').join('') + '</select></label><label>Sound <select>' + opts(Object.keys(voices).filter(x => x !== 'Drums')) + '</select></label><button aria-label="Remove group ' + (i + 1) + '">×</button></div>').join('');
+        box.innerHTML = groups.map((g, i) => '<div class="row compact" data-group="' + i + '"><label>Group ' + (i + 1) + ' <input class="groupLetters" data-tip="groupLetters" maxlength="20" spellcheck="false" autocomplete="off"></label><label>Pitch <select data-tip="groupPitch">' + Array.from({ length: high - low + 1 }, (_, k) => '<option value="' + (low + k) + '">' + pitch(low + k) + '</option>').join('') + '</select></label><label>Sound <select data-tip="groupSound">' + opts(Object.keys(voices).filter(x => x !== 'Drums')) + '</select></label><button data-tip="groupRemove" aria-label="Remove group ' + (i + 1) + '">×</button></div>').join('');
         box.querySelectorAll('[data-group]').forEach((row, i) => {
             const [letters, p, sound] = row.querySelectorAll('input,select');
             letters.onchange = () => changeGroup(i, 'letters', letters.value);

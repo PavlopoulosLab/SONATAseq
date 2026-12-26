@@ -6,7 +6,6 @@ import '../js/core/properties.js';
 import '../js/core/alignment.js';
 import '../js/core/figures.js';
 import '../js/core/viewer.js';
-import '../js/core/hilbert.js';
 import { openStudio } from './helpers/studio.js';
 
 const SS = globalThis.SS,
@@ -197,120 +196,10 @@ test('BLAST sends only the chosen sequence, only after a press, and never its na
     assert.deepEqual(fields, [['PAGE_TYPE', 'BlastSearch'], ['PROGRAM', 'blastp'], ['QUERY', 'MKNGS']])
 });
 
-test('the Hilbert curve visits every cell once and only ever steps to a neighbor', () => {
-    for (const folds of [1, 2, 3, 6]) {
-        const n = 4 ** folds,
-            cells = Array.from({ length: n }, (_, d) => SS.hilbertCell(d, folds));
-        assert.equal(new Set(cells.map(String)).size, n);
-        cells.forEach(([x, y], d) => {
-            assert.ok(x >= 0 && y >= 0 && x < 2 ** folds && y < 2 ** folds);
-            assert.equal(SS.hilbertStep(x, y, folds), d);
-            if (d) assert.equal(Math.abs(x - cells[d - 1][0]) + Math.abs(y - cells[d - 1][1]), 1)
-        })
-    }
-});
-
-test('longer sequences fold more, until every column has a cell', () => {
-    assert.deepEqual([1, 4, 5, 16, 142, 1125, 20000].map(SS.hilbertFolds), [1, 1, 2, 2, 4, 6, 8]);
-    // The whole square is used, whatever the length, and each column owns at least one cell.
-    for (const length of [3, 142, 1000]) {
-        const n = 4 ** SS.hilbertFolds(length),
-            columns = Array.from({ length: n }, (_, d) => SS.hilbertColumn(d, n, length));
-        assert.equal(new Set(columns).size, length);
-        assert.equal(columns[0], 0);
-        assert.equal(columns.at(-1), length - 1);
-        for (let i = 0; i < length; i++) assert.equal(columns[SS.hilbertStart(i, n, length)], i)
-    }
-    // With fewer folds, a cell stands for several columns.
-    assert.equal(SS.hilbertColumn(1, 4, 1000), 250);
-    assert.equal(SS.hilbertStart(999, 4, 1000), 3)
-});
-
-test('the place line and the map follow the cursor', () => {
+test('the place line follows the cursor', () => {
     const page = openStudio();
     page.run("$('type').value = 'Protein'; load('>ref\\nMK--NGSAAN\\n>b\\nMKAANGTAAN', 'x'); refresh(); seek(4)");
     assert.equal(page.$('place').textContent, 'Column 5 of 10, 50% of the way. ref: N, position 3.');
     page.run('seek(2)');
     assert.equal(page.$('place').textContent, 'Column 3 of 10, 30% of the way. ref: gap.');
-    page.$('mapBox').open = true;
-    page.$('mapBox').ontoggle();
-    assert.match(page.$('mapInfo').textContent, /2 folds.*16 cells/);
-    change(page, 'folds', '1');
-    assert.match(page.$('mapInfo').textContent, /1 fold.*4 cells.*2 to 3 columns/);
-    // The top left cell of the drawing is the start.
-    page.$('map2').onclick({ clientX: 1, clientY: 1, target: page.$('map2') });
-    assert.equal(page.run('pos'), 0)
-});
-
-test('the folded map says which part is in view, and outlines exactly those cells', () => {
-    const page = openStudio({ url: '?pair=ACTB%20DNA&view=science' });
-    page.$('mapBox').open = true;
-    page.run('seek(600)');
-    const [from, to] = page.run('[first, viewEnd]');
-    assert.ok(from <= 600 && 600 < to && to - from < 200);
-    assert.equal(page.$('mapView').textContent, 'In view above: columns ' + (from + 1) + ' to ' + to + ' of 1,125, outlined on the map.');
-    const cells = SS.hilbertSpan(from, to, 4 ** 6, 1125);
-    for (let step = 0; step < 4 ** 6; step++) {
-        const column = SS.hilbertColumn(step, 4 ** 6, 1125);
-        assert.equal(step >= cells[0] && step < cells[1], column >= from && column < to)
-    }
-});
-
-test('the outline of a stretch of the curve closes on itself', () => {
-    for (const [a, b, folds] of [[0, 1, 1], [0, 16, 2], [5, 40, 3], [100, 333, 5]]) {
-        const degree = {};
-        for (const [p, q] of SS.hilbertOutline(a, b, folds)) for (const end of [p, q]) degree[end] = (degree[end] ?? 0) + 1;
-        assert.ok(Object.keys(degree).length >= 4 && Object.values(degree).every(n => n % 2 === 0))
-    }
-    assert.equal(SS.hilbertOutline(0, 16, 2).length, 16)
-});
-
-// The Studio with the folded map open, and what is painted on the map from then on: color, strength and cell.
-const openMap = (type, text) => {
-        const page = openStudio();
-        // Every color of the stand-in page is the same, so the variants get one of their own.
-        page.run("pink = 'pink'; painted = []; mapPicture.getContext = () => ({ fillRect(x, y) { painted.push([this.fillStyle, this.globalAlpha ?? 1, x, y]) }, beginPath() {}, lineTo() {}, stroke() {} }); loadText = (type, text) => { $('type').value = type; load(text, 'Local alignment') }; 1");
-        page.run('loadText(' + JSON.stringify(type) + ', ' + JSON.stringify(text) + ')');
-        page.$('mapBox').open = true;
-        page.run('drawMap()');
-        return page
-    },
-    // One cell for each of the 16 columns.
-    pinkColumns = page => page.run('(() => { const at = {}; for (const [c, , x, y] of painted) at[x + " " + y] = c; const z = mapPicture.width / 4; return cols.map((_, i) => i).filter(i => { const [x, y] = SS.hilbertCell(i, 2); return at[x * z + " " + y * z] === pink }) })()'),
-    SIXTEEN = 'ACGTACGTACGTACGT';
-
-test('the folded map follows an edit that keeps the length', () => {
-    const page = openMap('DNA', '>a\n' + SIXTEEN + '\n>b\n' + SIXTEEN);
-    change(page, 'mapColor', 'Conservation');
-    const strengths = () => page.run('painted.splice(0).slice(1).map(p => p[1])');
-    assert.ok(strengths().every(s => s === 1));
-    page.run('loadText("DNA", ' + JSON.stringify('>a\n' + SIXTEEN + '\n>b\nTTTTTTTTTTTTTTTT') + ')');
-    const after = strengths();
-    assert.equal(after.length, 16, 'the map is painted again');
-    assert.equal(after.filter(s => s < 1).length, 12)
-});
-
-test('the folded map moves its variants with the first position and the contig', () => {
-    const page = openMap('DNA', '>a\n' + SIXTEEN + '\n>b\n' + SIXTEEN),
-        set = (id, value) => {
-            page.$(id).value = value;
-            page.$(id).onchange()
-        };
-    page.$('variants').value = 'CHROM,POS,REF,ALT\none,5,A,G\ntwo,6,C,T';
-    page.$('contig').value = 'one';
-    page.$('apply').click();
-    assert.deepEqual(pinkColumns(page), [4]);
-    set('origin', '5');
-    assert.deepEqual(pinkColumns(page), [0]);
-    set('contig', 'two');
-    assert.deepEqual(pinkColumns(page), [1])
-});
-
-test('variants typed while the folded map is in use appear on it once they are applied', () => {
-    const page = openMap('DNA', '>a\n' + SIXTEEN + '\n>b\n' + SIXTEEN);
-    page.$('variants').value = 'POS,REF,ALT\n5,A,G';
-    page.run('seek(3)');
-    assert.deepEqual(pinkColumns(page), []);
-    page.$('apply').click();
-    assert.deepEqual(pinkColumns(page), [4])
 });

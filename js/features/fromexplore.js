@@ -22,6 +22,7 @@ function showFound() {
             go = document.createElement('button'),
             what = from === to ? 'Column ' + (from + 1) : 'Columns ' + (from + 1) + ' to ' + (to + 1);
         go.textContent = '▶︎ ' + what;
+        go.dataset.tip = 'finding';
         go.setAttribute('aria-label', 'Hear ' + what.toLowerCase());
         go.onclick = () => listenAt(from, to);
         // The button already says where it is, so only a kind that adds something is repeated.

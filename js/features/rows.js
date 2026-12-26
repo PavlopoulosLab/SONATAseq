@@ -38,8 +38,9 @@ function showHeard() {
                 box = document.createElement('input'),
                 name = document.createElement('span');
             box.setAttribute('type', 'checkbox');
+            box.dataset.tip = 'row';
             box.onchange = () => toggleRow(j);
-            name.textContent = name.title = j + 1 + ' ' + r.name;
+            name.textContent = box.title = j + 1 + ' ' + r.name;
             label.append(box, name);
             return label
         }))

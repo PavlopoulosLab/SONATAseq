@@ -117,8 +117,7 @@ function drawGrid(o, w) {
     drawKnown();
     const here = cols[pos],
         name = rows[reference].name.slice(0, 40);
-    $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way. ' + name + ': ' + (here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.');
-    drawMap()
+    $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way. ' + name + ': ' + (here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.')
 }
 
 function showKey() {
