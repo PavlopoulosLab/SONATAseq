@@ -66,11 +66,11 @@ test('roughness is a 70 Hz tremor in the sound, and is written in the note table
     const tremor = (code) => run(`(() => { const made = [], param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }),
         node = type => { const n = { type, gain: param(), pan: param(), frequency: param(), detune: param(), connect: x => x, setPeriodicWave() {}, start() {}, stop() {} }; made.push(n); return n },
         c = { currentTime: 0, sampleRate: 44100, createGain: () => node('gain'), createStereoPanner: () => node('pan'), createOscillator: () => node('osc'), createPeriodicWave: () => ({}) };
-        sound({ c, bus: {}, cache: new Map, waves: new Map }, ${code}, 0);
+        sound({ c, bus: {}, cache: new Map, waves: new Map, strips: new Map }, ${code}, 0);
         return made.filter(n => n.type === 'osc').map(n => n.frequency.value) })()`);
     assert.equal(tremor('plan[0].a[0]').includes(70), false);
     assert.equal(tremor('plan[1].a[0]').includes(70), true);
     $('events').onclick();
-    assert.match(downloads.at(-1).text.split('\r\n')[0], /"roughness"$/);
-    assert.match(downloads.at(-1).text.split('\r\n')[2], /"1.00"$/)
+    assert.match(downloads.at(-1).text.split('\r\n')[0], /"roughness","edited"$/);
+    assert.match(downloads.at(-1).text.split('\r\n')[2], /"1.00","[^"]*"$/)
 });

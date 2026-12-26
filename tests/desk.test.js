@@ -202,3 +202,58 @@ test('Parameters in use lists what the strips do', () => {
     assert.match(used, /high \+3 dB, reverb 20%/);
     assert.match(used, /"Chord echo":"15%"/)
 });
+
+test('the band plays on when every sequence is muted, and the desk, the editor and the exports agree', () => {
+    const page = open(), { run, $ } = page,
+        band = "events().filter(e => ['Harmony', 'Bass', 'Kit'].includes(e.src)).map(e => [e.src, e.i, e.p])",
+        dimmed = "$('bandStrips').querySelectorAll('.strip').map(e => e.classList.contains('silent'))",
+        was = run(band);
+    $('hearNone').onclick();
+    assert.deepEqual(sources(page), ['Bass', 'Harmony', 'Kit']);
+    assert.deepEqual(run(band), was, 'the same chords, bass and drums as with the sequences');
+    assert.deepEqual(run(dimmed), [false, false, false]);
+    assert.equal($('forecastLine').textContent, 'Only the band plays');
+    assert.match($('forecastPlay').textContent, /Only the band plays/);
+    assert.deepEqual(run('partList()'), ['Harmony', 'Bass', 'Kit']);
+    assert.deepEqual(run('scoreData().parts.map(p => p.name)').sort(), ['Bass', 'Harmony', 'Kit']);
+    $('bandSolo2').checked = true;
+    run('(refresh(), 1)');
+    assert.deepEqual(sources(page), ['Kit']);
+    assert.deepEqual(run(dimmed), [true, true, false]);
+    assert.deepEqual(run('partList()'), ['Kit']);
+    $('bandSolo2').checked = false;
+    run("($('mode').value = 'Direct', refresh(), 1)");
+    assert.deepEqual(sources(page), [], 'Direct has no band')
+});
+
+test('a single sequence can be muted to hear its band', () => {
+    const page = open('?lib=7');
+    setStrip(page, 0, 'mute', true);
+    assert.deepEqual(sources(page), ['Bass', 'Harmony', 'Kit'])
+});
+
+test('with the sequences and the band muted the piece is silent, without errors', async () => {
+    const page = open(), { run, $ } = page;
+    for (const i of [0, 1, 2]) $('bandMute' + i).checked = true;
+    $('hearNone').onclick();
+    assert.deepEqual(run('events()'), []);
+    assert.deepEqual(run('partList()'), []);
+    assert.match($('forecastLine').textContent, /Nothing sounds/);
+    run('void play()');
+    await new Promise(setImmediate);
+    assert.equal(run('playing'), true);
+    run('(stop(), 1)');
+    assert.equal(run('playing'), false)
+});
+
+test('without a tune to judge, the forecast says what does sound', () => {
+    const page = open(), { run, $ } = page,
+        line = () => $('forecastLine').textContent;
+    run("rows.forEach(r => r.sound = 'Drums'); refresh(); 1");
+    assert.match(line(), /^Only drums and the band play/);
+    run("$('mode').value = 'Direct'; refresh(); 1");
+    assert.match(line(), /^Only drums play/);
+    run("rows.forEach(r => r.mute = true); $('refTone').value = [...$('refTone').options].at(-1).value; refresh(); 1");
+    assert.ok(run('events().length') > 0);
+    assert.match(line(), /^Only the reference tone plays/)
+});

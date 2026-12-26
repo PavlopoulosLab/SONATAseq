@@ -4,7 +4,8 @@ const $ = id => document.getElementById(id),
     val = id => $(id).value,
     WORK = 'ss-explore',
     SETTINGS = ['share', 'min', 'detail', 'polarity', 'refTones', 'seconds', 'width', 'volume', 'stepSound'],
-    SENT = 'ss-from-explore';
+    SENT = 'ss-from-explore',
+    AGREED = 'ss-agreed';
 let al, title = '', pos = 0,
     regions = [],
     target = null, // the region, gap or variant last jumped to, until the next step
@@ -155,7 +156,7 @@ const pitchOf = x => 220 * 2 ** (2.5 * (val('polarity') === 'High' ? x : 1 - x))
     side = i => al.length > 1 ? i / (al.length - 1) * 1.6 - .8 : 0,
     loud = () => (+val('volume') / 100) ** 2 * .5;
 
-function voice(frequency, pan, at, type = 'triangle') {
+function voice(frequency, pan, at, type = 'triangle', to = ctx.destination) {
     const o = ctx.createOscillator(),
         g = ctx.createGain(),
         s = ctx.createStereoPanner();
@@ -163,13 +164,13 @@ function voice(frequency, pan, at, type = 'triangle') {
     o.frequency.value = frequency;
     s.pan.value = pan;
     g.gain.value = 0;
-    o.connect(g).connect(s).connect(ctx.destination);
+    o.connect(g).connect(s).connect(to);
     o.start(at);
     return { o, g, s }
 }
 
-function blip(frequency, pan, at, length, level, type) {
-    const { o, g } = voice(frequency, pan, at, type);
+function blip(frequency, pan, at, length, level, type, to) {
+    const { o, g } = voice(frequency, pan, at, type, to);
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(level, at + .008);
     g.gain.exponentialRampToValueAtTime(.0005, at + length);
@@ -230,23 +231,27 @@ function play() {
     const seconds = +val('seconds'),
         steps = Math.min(al.length, seconds * 25),
         start = ctx.currentTime + .08 + overviewDelay(),
-        v = voice(220, -.8, start);
+        // Everything in one overview passes through here, so that stopping it silences what is still to come.
+        out = ctx.createGain(),
+        v = voice(220, -.8, start, 'triangle', out);
+    out.connect(ctx.destination);
     for (const t of overviewTones(seconds))
-        if (t.at < seconds) blip(t.frequency, 0, start + t.at, t.at < 0 ? .22 : .07, loud() * (t.at < 0 ? .6 : .22), 'sine');
+        if (t.at < seconds) blip(t.frequency, 0, start + t.at, t.at < 0 ? .22 : .07, loud() * (t.at < 0 ? .6 : .22), 'sine', out);
     for (let k = 0; k < steps; k++) {
         const from = Math.floor(k * al.length / steps),
             part = al.columns.slice(from, Math.floor((k + 1) * al.length / steps)),
             at = start + k * seconds / steps;
         v.o.frequency.setTargetAtTime(pitchOf(part.reduce((s, c) => s + SS.conservation(al, c), 0) / part.length), at, .008);
-        if (part.some(c => c.v.length)) blip(1100, side(from), at, .05, loud() * .5, 'square')
+        if (part.some(c => c.v.length)) blip(1100, side(from), at, .05, loud() * .5, 'square', out)
     }
     v.s.pan.setValueAtTime(-.8, start);
     v.s.pan.linearRampToValueAtTime(.8, start + seconds);
     v.g.gain.setTargetAtTime(loud() * .7, start, .02);
     v.g.gain.setTargetAtTime(0, start + seconds - .05, .02);
     v.o.stop(start + seconds + .15);
-    playing = { v, start, seconds };
+    playing = { v, out, start, seconds };
     v.o.onended = () => {
+        out.disconnect();
         if (playing?.v !== v) return;
         stop();
         say('End of the overview.')
@@ -258,10 +263,9 @@ const heard = () => clamp(Math.floor((ctx.currentTime - playing.start) / playing
 
 function stop() {
     if (!playing) return;
-    const { v } = playing;
+    const { v, out } = playing;
     playing = null;
-    v.g.gain.cancelScheduledValues(ctx.currentTime);
-    v.g.gain.setTargetAtTime(0, ctx.currentTime, .015);
+    out.gain.setTargetAtTime(0, ctx.currentTime, .015);
     v.o.stop(ctx.currentTime + .1);
     $('play').textContent = 'Play overview';
     drawStrip()
@@ -360,13 +364,45 @@ async function fingerprint() {
     return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
 }
 const report = async () => SS.report(al, findings, rule(), { made: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', hash: await fingerprint() }),
-    fileName = kind => 'sonataseq-findings-' + (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'alignment') + kind;
-// The Studio reads this once, when it is opened from here.
-function sendToStudio() {
+    fileName = kind => 'nucleotune-findings-' + (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'alignment') + kind;
+// A short mark of what is open here. The one both pages last had in common is kept, by this page when it takes
+// something from the Studio and by the Studio when it takes something from here, so that a change can be told.
+function digest(list) {
+    let a = 7, b = 11;
+    for (const x of JSON.stringify(list)) {
+        a = Math.imul(a ^ x.codePointAt(0), 0x01000193);
+        b = Math.imul(b ^ x.codePointAt(0), 0x5bd1e995) ^ b >>> 13
+    }
+    return (a >>> 0) + '-' + (b >>> 0)
+}
+// The letters, the alphabet they are read in, and what is set beside them.
+const openMark = () => [digest([al.text]), al.kind, digest([al.reference, al.first, val('variants'), val('contig')])].join('/'),
+    agreed = () => String(stored(AGREED)).split('/');
+function forget(key) {
     try {
-        sessionStorage.setItem(SENT, JSON.stringify({ text: al.text, title, type: al.kind, reference: al.reference, first: al.first, variants: val('variants'), contig: val('contig'), pos, findings }))
+        sessionStorage.removeItem(key)
+    } catch {}
+}
+function agree(parts = openMark()) {
+    try {
+        sessionStorage.setItem(AGREED, JSON.stringify(parts))
+    } catch {}
+}
+// What is new here since both pages last agreed: what is set beside the letters, and the alphabet.
+function news() {
+    const [letters, kind, beside] = openMark().split('/'),
+        was = agreed();
+    return { changed: was[0] !== letters || was[2] !== beside, readAnew: was[0] !== letters || was[1] !== kind }
+}
+// The Studio reads this once, when it is opened from here.
+function sendToStudio(event) {
+    try {
+        sessionStorage.setItem(SENT, JSON.stringify({ text: al.text, title, type: al.kind, reference: al.reference, first: al.first, variants: val('variants'), contig: val('contig'), pos, findings, mark: openMark(), ...news() }))
     } catch {
-        say('This browser did not allow the alignment to be passed on. Save it as a file instead.')
+        // The Studio must not open an earlier one in its place.
+        forget(SENT);
+        event?.preventDefault?.();
+        say('This browser did not allow the alignment to be passed on. It may be too large. Open its file in the Studio instead.')
     }
 }
 $('toStudio').onclick = sendToStudio;
@@ -454,7 +490,12 @@ function open(data) {
 }
 
 function openAndSay(data) {
-    if (open(data)) say('Opened ' + title + '. ' + SS.summary(al, rule())[0] + (al.padded ? ' Rows of unequal length were filled with gaps at the end, so check that this is an alignment.' : '') + (al.note ? ' ' + al.note : ''))
+    if (!open(data)) return;
+    // Nothing but the letters was chosen, so the Studio keeps what it has beside them. Letters that both pages
+    // have had in common are another matter: opening them again starts over.
+    const [letters, kind, beside] = openMark().split('/');
+    if (!data.variants && agreed()[0] !== letters) agree([letters, data.name || data.type === 'Auto' ? kind : 'chosen', beside].join('/'));
+    say('Opened ' + title + '. ' + SS.summary(al, rule())[0] + (al.padded ? ' Rows of unequal length were filled with gaps at the end, so check that this is an alignment.' : '') + (al.note ? ' ' + al.note : ''))
 }
 
 const pairText = h => [h.source, h.target].map(x => '>' + x.species.replace('_', ' ') + '\n' + x.align_seq).join('\n'),
@@ -516,7 +557,11 @@ function keep() {
             text: al.text, title, type: al.kind, reference: al.reference, first: al.first, variants: val('variants'), contig: val('contig'), pos, findings,
             settings: Object.fromEntries(SETTINGS.map(id => [id, id === 'stepSound' ? $(id).checked : val(id)]))
         }))
-    } catch {}
+    } catch {
+        // Another alignment must not come back in place of this one. An older copy of the same one is better than none.
+        if (stored(WORK)?.text !== al.text) forget(WORK);
+        say('This browser has no room to keep your latest changes here. Save the report before you leave this page.')
+    }
 }
 addEventListener('pagehide', keep);
 document.addEventListener('visibilitychange', () => {
@@ -526,20 +571,24 @@ document.addEventListener('visibilitychange', () => {
 function begin() {
     const query = new URLSearchParams(location.search),
         mine = stored(WORK),
-        studio = query.get('from') === 'studio' && stored('ss-work')?.project;
+        work = query.get('from') === 'studio' && stored('ss-work'),
+        // During a tour the Studio shows something else than the work it keeps.
+        studio = work && (work.shown ?? work.project);
     if (innerWidth < 600) $('width').value = '20';
     for (const id in mine?.settings) {
         if (id === 'stepSound') $(id).checked = mine.settings[id];
         else if (SETTINGS.includes(id)) $(id).value = mine.settings[id]
     }
     if (location.search) history.replaceState(null, '', location.pathname);
-    if (!mine?.text || !open(mine)) open(EXAMPLES[0]);
+    // An example the visitor has set nothing on changes nothing in the Studio either.
+    if (!mine?.text || !open(mine)) open(EXAMPLES[0]) && agree();
     if (studio) {
         const s = studio.settings,
             sent = { text: studio.raw, title: studio.label, type: s.type, reference: +s.ref, first: +s.origin, variants: studio.variantText, contig: s.contig };
         // Coming back with the same alignment keeps the findings made on it.
-        open(mine?.text === sent.text ? { ...sent, findings: findings.splice(0), pos } : sent)
-    } else if (EXAMPLES[query.get('lib')]) open(EXAMPLES[query.get('lib')])
+        if (open(mine?.text === sent.text ? { ...sent, findings: findings.splice(0), pos } : sent)) agree()
+    } else if (EXAMPLES[query.get('lib')] && open(EXAMPLES[query.get('lib')])) agree();
+    else if (query.get('from') === 'studio') say('The Studio could not pass its alignment on. It may be too large. Open its file here instead.')
 }
 begin();
 addEventListener('resize', () => drawStrip());

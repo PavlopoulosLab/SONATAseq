@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import '../js/core/properties.js';
 import '../js/core/tree.js';
 import { openStudio } from './helpers/studio.js';
+import { FakeAudio } from './helpers/audio.js';
 
 const { SS } = globalThis;
 // ((a:1,b:1):2,c:4) as the app builds it: children and lengths, leaves carry a row number.
@@ -67,4 +68,28 @@ test('without a tree there is nothing to hear', () => {
     page.run("load('>a\\nACGT'); refresh(); 1");
     assert.deepEqual(page.run('treeNotes()'), []);
     assert.equal(page.$('treeHear').disabled, true)
+});
+
+test('Stop, Play and a second press end the tree that sounds', async () => {
+    const page = open(), made = [], settle = async () => { for (let i = 0; i < 8; i++) await new Promise(r => setTimeout(r, 1)) };
+    page.give('AudioContext', class extends FakeAudio { constructor() { super(); made.push(this) } });
+    // Sources that still lead to the loudspeakers.
+    const reaches = (n, seen = new Set) => n === made[0].destination || !seen.has(n) && (seen.add(n), (n?.to ?? []).some(x => reaches(x, seen))),
+        sounding = () => made[0].nodes.filter(n => ['Oscillator', 'BufferSource'].includes(n.kind) && reaches(n)).length;
+    page.$('treeHear').click();
+    await settle();
+    const one = sounding();
+    assert.ok(one > 0);
+    page.$('treeHear').click();
+    await settle();
+    assert.equal(sounding(), one, 'one tree at a time');
+    page.run('stop(); 1');
+    assert.equal(sounding(), 0);
+    page.$('treeHear').click();
+    await settle();
+    const tree = made[0].nodes.filter(n => n.kind === 'Oscillator' && reaches(n));
+    page.run('play(); 1');
+    await settle();
+    assert.equal(page.run('playing'), true);
+    assert.equal(tree.filter(n => reaches(n)).length, 0, 'only the music')
 });

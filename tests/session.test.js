@@ -23,7 +23,7 @@ test('a session file is readable JSON and brings every parameter back in a fresh
     first.$('project').click();
     const text = first.downloads.at(-1).text,
         saved = JSON.parse(text);
-    assert.equal(saved.app, 'SONATAseq');
+    assert.equal(saved.app, 'Nucleotune');
     assert.ok(text.includes('\n  "'));
     assert.equal(saved.summary.Timing.Tempo, '143 BPM');
     const second = openStudio();
@@ -151,4 +151,66 @@ test('playing shows the parameters in use, and later changes show there too', as
     for (const word of ['Alpha globins', 'Direct', 'Steel pan', 'Tempo', 'Notes']) assert.ok(text.includes(word), word);
     change(studio, 'tempo', 177);
     assert.match(studio.$('usedBody').textContent, /177 BPM/)
+});
+
+test('several undos and redos in a row each name the change they take back', () => {
+    const studio = openStudio(),
+        said = () => studio.$('notice').textContent,
+        names = ['Tempo', 'Note map', 'Annotations', 'Structures', 'Tempo'];
+    change(studio, 'tempo', 143);
+    studio.run('(map.A = 80, renderMap(), refresh(), remember(), 1)');
+    studio.run("(known = rows.map(() => null), refresh(), remember(), 1)");
+    studio.run('(shapes = rows.map(() => null), refresh(), remember(), 1)');
+    change(studio, 'tempo', 120);
+    for (let i = names.length - 1; i >= 0; i--) {
+        assert.equal(studio.$('undo').title, 'Undo: ' + names[i]);
+        studio.$('undo').click();
+        assert.equal(said(), 'Undone: ' + names[i]);
+        assert.equal(studio.$('redo').title, 'Redo: ' + names[i])
+    }
+    for (const name of names) {
+        assert.equal(studio.$('redo').title, 'Redo: ' + name);
+        studio.$('redo').click();
+        assert.equal(said(), 'Redone: ' + name)
+    }
+});
+
+test('choosing a part or Keep to the key in the Note editor is not an undo step', () => {
+    const studio = openStudio(),
+        look = (part, fit) => {
+            studio.$('editPart').value = part;
+            studio.$('editPart').onchange();
+            studio.$('editFit').checked = fit
+        };
+    studio.run("(tab(14), editNote('next'), editNote('up'), remember(), 1)");
+    const edited = studio.run('events()');
+    studio.$('undo').click();
+    look('Bass', false);
+    studio.run('(remember(), 1)');
+    assert.equal(studio.$('redo').disabled, false, 'looking at another part keeps Redo');
+    studio.$('redo').click();
+    assert.deepEqual(studio.run('events()'), edited);
+    look('Harmony', true);
+    studio.run("(editNote('next'), editNote('up'), remember(), 1)");
+    assert.equal(studio.$('undo').title, 'Undo: Edited notes')
+});
+
+test('a session saved with the menus of the Note editor in it still loads', async () => {
+    const first = openStudio();
+    first.run("(tab(14), editNote('next'), editNote('up'), 1)");
+    const old = first.run('projectState()');
+    Object.assign(old.settings, { editPart: 'Bass', editFit: false });
+    const second = openStudio();
+    await open(second, JSON.stringify(old));
+    assert.match(second.$('notice').textContent, /^Session loaded/);
+    assert.deepEqual(second.run('events()'), first.run('events()'))
+});
+
+test('a session saved while the app was called SONATAseq still opens', () => {
+    const { run, $ } = openStudio();
+    run("load('>a\\nACGTACGT', 'Old work'); refresh(); 1");
+    const old = run('JSON.stringify({ ...JSON.parse(sessionText()), app: "SONATAseq" })');
+    run('demo(0); 1');
+    run('openSession(' + JSON.stringify(old) + '); 1');
+    assert.deepEqual(run('[label, raw]'), ['Old work', '>a\nACGTACGT'])
 });

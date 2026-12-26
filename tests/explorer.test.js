@@ -131,7 +131,7 @@ test('the text report can be read on its own and names the data and the rule', (
     f.note = 'Check against the structure.';
     const hash = createHash('sha256').update('x').digest('hex'),
         text = SS.report(al, [f], { share: 1, min: 3 }, { made: '2026-12-25 14:00 UTC', hash });
-    for (const part of ['SONATAseq findings', 'Alignment: Test', 'Made: 2026-12-25 14:00 UTC', '3 protein sequences, 10 columns.', 'Reference: Human', '1. Conserved region, columns 1 to 4', 'Reference positions: 1 to 4', 'Letters in the reference: ACDE', 'Rule: My rule.', 'Note: Check against the structure.', hash, 'Gaps count against it']) assert.ok(text.includes(part), part);
+    for (const part of ['Nucleotune findings', 'Alignment: Test', 'Made: 2026-12-25 14:00 UTC', '3 protein sequences, 10 columns.', 'Reference: Human', '1. Conserved region, columns 1 to 4', 'Reference positions: 1 to 4', 'Letters in the reference: ACDE', 'Rule: My rule.', 'Note: Check against the structure.', hash, 'Gaps count against it']) assert.ok(text.includes(part), part);
     assert.ok(text.split('\n').every(l => !/[—–\t]/.test(l)), 'plain characters only');
     assert.match(SS.report(al, [], { share: 1, min: 3 }, { made: 'now' }), /No findings saved/)
 });
@@ -145,4 +145,20 @@ test('the table holds one row per finding, and a note cannot become a formula', 
     assert.equal(head.split(',').length, 14);
     assert.ok(row.startsWith('"1","Column","5","5","5","5","F","0","0.6667","1",'), row);
     assert.ok(row.endsWith(`"'=1+1, ""x"""`), row)
+});
+
+test('a share just below all is not called 100%, nor one just above none 0%', () => {
+    const a = 'ACDEFGHIKL'.repeat(100),
+        near = SS.summary(make('>ref\n' + a + '\n>other\n' + a.slice(0, 500) + 'W' + a.slice(501)), { share: 1, min: 3 }).join(' ');
+    assert.doesNotMatch(near, /100%/);
+    assert.match(near, /999 columns, over 99%, have the same letter/);
+    assert.match(near, /other is over 99% identical/);
+    const far = SS.summary(make('>ref\n' + 'A'.repeat(1000) + '\n>other\nA' + 'W'.repeat(999)), { share: 1, min: 3 }).join(' ');
+    assert.match(far, /1 column, under 1%, has/)
+});
+
+test('sequences that agree only where both have a letter are not called identical', () => {
+    const text = seqs => SS.summary(make(seqs), { share: 1, min: 3 }).join(' ');
+    assert.match(text('>ref\nACDEFGHIKL\n>other\nACD-------'), /Where both have a letter, every sequence is identical to the reference, ref\./);
+    assert.match(text('>ref\nACDEF-GHIK\n>other\nACDEF-GHIK'), /\. Every sequence is identical to the reference, ref\./)
 });

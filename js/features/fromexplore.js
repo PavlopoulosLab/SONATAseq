@@ -36,17 +36,31 @@ function showFound() {
 function takeFromExplorer() {
     const sent = sentFromExplorer();
     if (!sent || new URLSearchParams(location.search).get('from') !== 'explore') return false;
-    if (sent.text !== raw) {
-        load(sent.text, sent.title || 'From the Explorer');
-        if (sent.reference >= 0 && sent.reference < rows.length) {
-            $('ref').value = String(sent.reference);
-            $('ref').onchange?.()
-        }
-        if (sent.first > 0) $('origin').value = String(sent.first)
+    // After a refresh the work done here since then is back, and it goes first.
+    if (cameBack === 'refresh') return false;
+    const alphabet = Array.from($('type').options).some(o => o.value === sent.type) ? sent.type : 'Auto',
+        // When nothing was changed in the Explorer, or this was taken before, what was changed here since then goes first.
+        taken = !!sent.mark && stored('sessionStorage', 'ss-agreed') === JSON.stringify(sent.mark),
+        fresh = sent.changed !== false && !taken,
+        other = sent.text !== raw || sent.readAnew !== false && !taken && alphabet !== 'Auto' && alphabet !== kind;
+    const replaced = other || fresh && variantText && variantText !== (sent.variants ?? '');
+    if (other) {
+        $('type').value = alphabet;
+        load(sent.text, sent.title || 'From the Explorer')
     }
+    // An alignment that was here already keeps its sound and edits, and only these follow the Explorer.
+    if (other || fresh) {
+        if (sent.reference >= 0 && sent.reference < rows.length) $('ref').value = String(sent.reference);
+        if (sent.first > 0) $('origin').value = String(sent.first);
+        $('contig').value = sent.contig ?? '';
+        $('variants').value = sent.variants ?? '';
+        variants()
+    }
+    // The Explorer reads this to tell whether something was changed there since.
+    if (sent.mark) storage('sessionStorage', s => s.setItem('ss-agreed', JSON.stringify(sent.mark)));
     refresh();
     if (sent.pos >= 0 && sent.pos < L) seek(clamp(sent.pos, A, B));
-    tell('Opened from the Explorer' + (sent.findings?.length ? ', with ' + sent.findings.length + (sent.findings.length === 1 ? ' finding' : ' findings') : '') + '.');
+    tell('Opened from the Explorer' + (sent.findings?.length ? ', with ' + sent.findings.length + (sent.findings.length === 1 ? ' finding' : ' findings') : '') + '.' + (replaced && cameBack ? ' Undo brings your earlier work back.' : ''));
     return true
 }
 const refreshBeforeFound = refresh;

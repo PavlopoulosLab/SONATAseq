@@ -75,3 +75,20 @@ test('a model is only taken from the database itself', async () => {
     assert.match(run("$('remote').textContent"), /unexpected address/);
     assert.equal(run('shapes.filter(Boolean).length'), 0)
 });
+
+const fetchText = async text => {
+    const page = openStudio();
+    page.give('AbortSignal', { timeout: () => undefined });
+    page.give('reply', text);
+    page.run(`globalThis.fetch = async () => { let sent = false; return { ok: true, body: { getReader: () => ({ read: async () => sent ? { done: true } : (sent = true, { done: false, value: new TextEncoder().encode(reply) }) }) } } }; $('db').selectedIndex = 0; $('accession').value = 'O53508'; $('fetchBtn').click(); 1`);
+    for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 1));
+    return page
+};
+
+test('a record whose name holds an arrow is loaded, and two records are still refused', async () => {
+    const one = await fetchText('>sp|O53508|MPTA Alpha-(1->6)-mannopyranosyltransferase A\nMTTPSHAPAV\n');
+    assert.equal(one.run('rows[0].seq'), 'MTTPSHAPAV');
+    assert.match(one.$('remote').textContent, /Loaded O53508/);
+    const two = await fetchText('>a\nMTTPS\n>b\nMTTPS\n');
+    assert.match(two.$('remote').textContent, /Expected one FASTA record/)
+});

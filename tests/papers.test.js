@@ -152,3 +152,12 @@ test('the fold keeps the proportions of the published table', () => {
     assert.equal(f.Helix.level / f['Beta strand'].level, .5);
     assert.equal(f.Loop.level / f['Beta strand'].level, .25)
 });
+
+test('a click on a column during the preview ends it and stays there', async () => {
+    const { run } = await preview('?lib=0&view=science&mode=Direct');
+    run('seek(40); 1');
+    assert.equal(run('!!gliding'), false);
+    assert.equal(run('pos'), 40);
+    run('stopGlide(); 1');
+    assert.equal(run('pos'), 40)
+});

@@ -6,9 +6,11 @@ const MAP_MODES = ['Arranged', 'Direct', 'Differences', 'Consensus', 'Imported S
 function mappingShare() {
     if (!rows.length || !MAP_MODES.includes(val('mode'))) return null;
     const oct = 12 * num('oct'),
-        mine = val('mode') === 'Consensus' ? e => e.src === 'Consensus' : e => /^Row \d+$/.test(e.src),
-        letterOf = e => val('mode') === 'Consensus' ? cols[e.i].top : rows[+e.src.slice(4) - 1].seq[e.i],
-        shiftOf = e => oct + 12 * (val('mode') === 'Consensus' ? heardRows().map(j => rows[j])[0]?.octave ?? 0 : rows[+e.src.slice(4) - 1].octave);
+        all = val('mode') === 'Consensus',
+        heardNow = heardRows(),
+        mine = all ? e => e.src === 'Consensus' : e => /^Row \d+$/.test(e.src),
+        letterOf = e => all ? cols[e.i].top : rows[+e.src.slice(4) - 1].seq[e.i],
+        shiftOf = e => oct + 12 * (all ? rows[heardNow[0]]?.octave ?? 0 : rows[+e.src.slice(4) - 1].octave);
     let heard = 0,
         exact = 0,
         sameName = 0;
@@ -23,9 +25,9 @@ function mappingShare() {
     // Every letter that could have sounded, whether it did or not.
     let of = 0;
     for (let i = A; i <= B; i++)
-        if (val('mode') === 'Consensus') of += map[cols[i].top] >= 0 ? 1 : 0;
+        if (all) of += map[cols[i].top] >= 0 ? 1 : 0;
         else
-            for (const j of heardRows())
+            for (const j of heardNow)
                 if (map[rows[j].seq[i]] >= 0) of++;
     return { heard, of: Math.max(of, heard), exact, sameName }
 }

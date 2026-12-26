@@ -57,7 +57,9 @@ function letKey(p) {
 }
 
 /* the part */
-let fresh = [];
+let fresh = [],
+    // Recorded notes on their way into the piece.
+    ended = [];
 function keepNote(p, v, from, length) {
     if (val('takeGrid') === 'On the beat grid') {
         from = Math.round(from);
@@ -93,15 +95,19 @@ silenceListeners.push(() => {
     if (!recording || !playing) return;
     for (const p of [...held.keys()]) letKey(p);
     recording = false;
-    const added = fresh;
+    ended = fresh;
     fresh = [];
     showTake();
-    $('takeStatus').textContent = added.length ? 'Your part is in the piece now. It plays with it, and goes into the score, WAV, MIDI and separate tracks.' : 'Nothing was played, so nothing was kept.';
-    if (added.length) Promise.resolve().then(() => {
-        take = [...take, ...added].sort((a, b) => a.at - b.at);
-        refresh()
-    })
+    $('takeStatus').textContent = ended.length ? 'Your part is in the piece now. It plays with it, and goes into the score, WAV, MIDI and separate tracks.' : 'Nothing was played, so nothing was kept.';
+    // Later, because a refresh may be what ended the recording.
+    Promise.resolve().then(keepTake)
 });
+function keepTake() {
+    if (!ended.length) return;
+    take = [...take, ...ended].sort((a, b) => a.at - b.at);
+    ended = [];
+    refresh()
+}
 const refreshBeforeTake = refresh;
 refresh = function() {
     // A change of settings starts the music again, so it ends a recording first.
@@ -118,7 +124,9 @@ load = function(src, title) {
         take = kept;
         throw e
     }
-    $('takeStatus').textContent = ''
+    // Notes played over the old sequence do not belong in the new one.
+    $('takeStatus').textContent = ended.length ? 'Another sequence was loaded, so the recording was not kept.' : '';
+    ended = []
 };
 
 /* typed keys: held as long as the key is down */
@@ -134,17 +142,21 @@ window.addEventListener('keyup', e => {
 });
 window.addEventListener('blur', () => [...held.keys()].forEach(letKey));
 // Clicking or tapping a key holds it too. A screen reader sends only the click.
-let pressed = null;
+// Every finger holds a key of its own.
+const pressed = new Map();
+function lift({ pointerId }) {
+    if (pressed.has(pointerId)) letKey(pressed.get(pointerId));
+    pressed.delete(pointerId)
+}
 $('keys').addEventListener('pointerdown', e => {
     const n = e.target.dataset?.note;
     if (!n) return;
-    pressed = +n;
-    holdKey(pressed)
+    // The page may have missed the end of the last press, as when a menu opened over it.
+    lift(e);
+    pressed.set(e.pointerId, +n);
+    holdKey(+n)
 });
-for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => {
-    if (pressed !== null) letKey(pressed);
-    pressed = null
-});
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, lift);
 
 /* a MIDI keyboard */
 function hearMidi({ data }) {
@@ -164,7 +176,7 @@ $('midiIn').onclick = async () => {
         midiAccess ??= await navigator.requestMIDIAccess();
         midiAccess.onstatechange = () => {
             listMidiInputs();
-            if (!$('midiOut').hidden) listMidiPorts()
+            if (midiLost || !$('midiOut').hidden) listMidiPorts()
         };
         listMidiInputs()
     } catch {

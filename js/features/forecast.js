@@ -37,6 +37,12 @@ function forecastLine(f, change) {
         parts.map(([name, x]) => '<span>' + name + ' ' + Math.round(x * 100) + ' <i class="meter"><i style="width:' + Math.round(x * 100) + '%"></i></i></span>').join(' ')
 }
 
+// What sounds when there is no tune to judge.
+function soundsOnly(list) {
+    const others = { Marker: 'the bells', Reference: 'the reference tone', Harmony: 'the band', Bass: 'the band', Kit: 'the band' },
+        parts = [...new Set(list.map(e => others[e.src] ?? 'drums'))].sort();
+    return parts.length ? 'Only ' + (parts.slice(0, -1).join(', ') + (parts.length > 1 ? ' and ' : '') + parts.at(-1)) + (parts.length > 1 || /s$/.test(parts[0]) ? ' play' : ' plays') : 'Nothing sounds'
+}
 function showForecast() {
     const f = SS.forecast(forecastNotes());
     // Loading an example redraws several times. Only what was shown before the whole step counts as before.
@@ -46,9 +52,10 @@ function showForecast() {
         Promise.resolve().then(() => sameStep = false)
     }
     if (!f) {
-        $('forecast').innerHTML = $('forecastMap').innerHTML = $('forecastPlay').innerHTML = '<p>Nothing sounds with these settings, so there is nothing to forecast.</p>';
+        const what = soundsOnly(events());
+        $('forecast').innerHTML = $('forecastMap').innerHTML = $('forecastPlay').innerHTML = '<p>' + what + ' with these settings, so there is nothing to forecast.</p>';
         $('forecastFacts').innerHTML = $('playFacts').innerHTML = '';
-        $('forecastLine').textContent = 'Nothing sounds';
+        $('forecastLine').textContent = what;
         return
     }
     // A redraw that changes nothing keeps the last change on show.

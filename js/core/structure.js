@@ -41,6 +41,22 @@
         }
     };
 
+    // The methods a file says it was made with: EXPDTA in PDB files, _exptl.method in mmCIF, alone or in a loop.
+    const methods = text => {
+        if (!text.includes('_atom_site.')) return Array.from(text.matchAll(/^EXPDTA(.*)/gm), m => m[1]).join(' ').split(';');
+        const start = text.search(/^[ \t]*_exptl\./im),
+            names = [],
+            values = [];
+        if (start < 0) return [];
+        for (const m of text.slice(start).matchAll(/#.*|^;([^]*?)\n;|'((?:[^'\n]|'(?=\S))*)'(?=\s|$)|"((?:[^"\n]|"(?=\S))*)"(?=\s|$)|(\S+)/gm)) {
+            if (/^_exptl\./i.test(m[4])) names.push(m[4].toLowerCase());
+            else if (/^(_|loop_|data_)/i.test(m[4])) break;
+            else if (m[0][0] !== '#') values.push(m[1] ?? m[2] ?? m[3] ?? m[4])
+        }
+        // One value per name, or in a loop one row of values after another.
+        return values.filter((_, i) => names[i % names.length] === '_exptl.method')
+    };
+
     // The sequence that an AlphaFold database record carries beside its model, as one FASTA entry.
     SS.modelFasta = record => {
         const clean = x => String(x ?? '').replace(/[\s>]+/g, ' ').trim(),
@@ -56,9 +72,9 @@
     SS.readStructure = text => {
         const chains = new Map(),
             // AlphaFold and other predicted models write pLDDT, where a high value means a sure place. An
-            // experimental entry solved with the help of a model names it too, so the values decide: pLDDT
-            // is a percentage and never passes 100, while a B-factor often does.
-            named = /_ma_qa_metric|\bpLDDT\b|ALPHAFOLD/i.test(text);
+            // experimental entry solved with the help of a model names it too, so a stated experiment decides.
+            // Without one the values do: pLDDT is a percentage and never passes 100, while a B-factor often does.
+            named = /_ma_qa_metric|\bpLDDT\b|ALPHAFOLD/i.test(text) && !methods(text).some(m => /[a-z]/i.test(m) && !/THEORETICAL/i.test(m));
         let over = false;
         for (const a of text.includes('_atom_site.') ? cifAtoms(text) : pdbAtoms(text)) {
             const aa = LETTER[a.aa],

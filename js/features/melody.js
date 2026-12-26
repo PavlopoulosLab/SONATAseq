@@ -157,7 +157,7 @@ function showMelody() {
         $('melodyRow').value = String(num('ref'))
     }
     const seq = lettersOf(rows[num('melodyRow')]),
-        key = [raw.length, label, val('melodyRow'), val('ref'), JSON.stringify(map), document.documentElement.dataset.theme, $('p13').clientWidth].join('|');
+        key = [raw, kind, val('melodyRow'), val('ref'), JSON.stringify(map), document.documentElement.dataset.theme, $('p13').clientWidth].join('|');
     if (key === melodyFor) return;
     melodyFor = key;
     drawSelf(seq);

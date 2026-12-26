@@ -8,7 +8,7 @@
         // Length, name, dots, triplet.
         VALUES = [[96, 'whole', 0], [72, 'half', 1], [48, 'half', 0], [36, 'quarter', 1], [24, 'quarter', 0], [18, 'eighth', 1], [16, 'quarter', 0, true], [12, 'eighth', 0], [9, '16th', 1], [8, 'eighth', 0, true], [6, '16th', 0], [4, '16th', 0, true], [3, '32nd', 0], [2, '32nd', 0, true], [1, '64th', 0, true]],
         // Where each drum sits on a percussion staff, and its note head.
-        DRUMS = { 36: ['F', 4, 'Bass drum'], 37: ['C', 5, 'Side stick', 'x'], 38: ['C', 5, 'Snare'], 42: ['G', 5, 'Closed hi-hat', 'x'], 45: ['A', 4, 'Low tom'], 46: ['G', 5, 'Open hi-hat', 'x'] },
+        DRUMS = { 36: ['F', 4, 'Bass drum'], 37: ['C', 5, 'Side stick', 'x'], 38: ['C', 5, 'Snare'], 42: ['G', 5, 'Closed hi-hat', 'x'], 45: ['A', 4, 'Low tom'], 46: ['G', 5, 'Open hi-hat', 'x'], 49: ['A', 5, 'Crash cymbal', 'x'], 52: ['B', 5, 'Chinese cymbal', 'x'], 53: ['F', 5, 'Ride bell', 'x'] },
         esc = s => String(s).replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD]/g, '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
 
     // Splits a stretch of time into lengths that have a written form, showing the beats.
@@ -107,7 +107,7 @@
             return `<score-part id="P${k}"><part-name>${esc(part.name)}</part-name><score-instrument id="P${k}-I1"><instrument-name>${esc(part.instrument ?? part.name)}</instrument-name></score-instrument><midi-instrument id="P${k}-I1"><midi-channel>${ch}</midi-channel><midi-program>${(part.program ?? 0) + 1}</midi-program></midi-instrument></score-part>`
         });
         return '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="4.0">\n' +
-            `<work><work-title>${esc(title)}</work-title></work>\n<identification><encoding><software>SONATAseq</software></encoding></identification>\n<part-list>${list.join('\n')}</part-list>\n` +
+            `<work><work-title>${esc(title)}</work-title></work>\n<identification><encoding><software>Nucleotune</software></encoding></identification>\n<part-list>${list.join('\n')}</part-list>\n` +
             parts.map((p, i) => partXml(p, i + 1)).join('\n') + '\n</score-partwise>\n'
     }
 })();

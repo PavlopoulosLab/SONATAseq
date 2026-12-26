@@ -50,7 +50,7 @@ const TOURS = [
             seek(6);
             tab(12)
         } },
-        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there. Everything you used is in the Protein tab, under Annotations, and it works with other proteins too.', play: true, set: () => {
+        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there, and once in between, at 83, where a small molecule holds on that helps the blood let go of oxygen. Everything you used is in the Protein tab, under Annotations, and it works with other proteins too.', play: true, set: () => {
             globinPair();
             chooseRows([0]);
             hearKnown({ markAt: MARK_KINDS[1] });
@@ -71,11 +71,11 @@ const TOURS = [
             ACTIONS.fx(1);
             tab(3)
         } },
-        { at: 'pianoBox', text: 'Your turn. Type A S D F G or press the keys of the piano while it plays. Keep me in key is on, so nothing you play is wrong. Press Record what I play to keep your part.', play: true, set: () => {
+        { at: 'pianoBox', text: 'Your turn. Type A S D F G or press the keys of the piano while it plays. Keep me in key is on, so nothing you play is wrong. Press Record what I play to add your part to the piece.', play: true, set: () => {
             tab(LISTEN);
             $('alongBox').open = $('pianoBox').open = true
         } },
-        { at: 'paneHead', text: 'When you like it, open Export. You can save sound, separate tracks, sheet music, MIDI or a video to share.', play: false, set: () => tab(6) }
+        { at: 'paneHead', text: 'When you like it, save it here before you finish: sound, separate tracks, sheet music, MIDI or a video to share. Save session keeps all of it for later. After the tour your earlier work comes back.', play: false, set: () => tab(6) }
     ]]
 ];
 let touring = null;
@@ -90,8 +90,10 @@ $('tourNot').onclick = () => $('tourBox').close();
 function startTour(i) {
     if (touring) endTour();
     silence();
+    keepTake();
     remember();
-    touring = { steps: TOURS[i][2], at: 0, before: present, view, page, pos };
+    // The work is copied, because parts of it, such as the note map, are changed in place.
+    touring = { steps: TOURS[i][2], at: 0, before: present, work: JSON.parse(JSON.stringify(workNow())), view, page, pos, typed: { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') } };
     $('tourTitle').textContent = TOURS[i][0];
     $('tour').hidden = false;
     document.body.classList.add('touring');
@@ -99,10 +101,45 @@ function startTour(i) {
     showStep(!!navigator.userActivation?.hasBeenActive);
     $('tourTitle').focus()
 }
+// Whether a step, Undo or a first try is loading, and not the visitor.
+let staged = false;
+function onStage(f) {
+    const was = staged;
+    staged = true;
+    try {
+        return f()
+    } finally {
+        staged = was
+    }
+}
+// Whoever opens something of their own has left the tour. Their work comes back first, and the new is opened
+// over it, so that keeping, Undo and settings are as if there had been no tour. `opened` tells a success.
+// `here` is for what is opened from a panel: it stays the one in front, and the alphabet chosen for it counts.
+const leavingTour = (f, { opened = () => true, here = false } = {}) => function(...a) {
+    if (!touring || staged) return f(...a);
+    const first = onStage(() => f(...a));
+    if (!opened(first)) return first;
+    const type = val('type');
+    if (here) {
+        leaveHere();
+        $('type').value = type
+    } else leaveTour();
+    return f(...a)
+};
+load = leavingTour(load, { here: true });
+demo = leavingTour(demo);
+pick = leavingTour(pick);
+openPair = leavingTour(openPair);
+openSession = leavingTour(openSession, { opened: x => x === true });
+applyState = leavingTour(applyState, { opened: x => x === true });
+{
+    const back = bringBack;
+    bringBack = state => onStage(() => back(state))
+}
 function showStep(sounds = true) {
     const step = touring.steps[touring.at];
     silence();
-    step.set();
+    onStage(step.set);
     // What a button would say about itself is not news here.
     $('notice').textContent = '';
     $('tourText').textContent = step.text;
@@ -119,14 +156,35 @@ function playStep() {
     pos = A;
     play().catch(e => tell(e.message))
 }
-function endTour() {
-    if (!touring) return;
-    const { before, view: seen, page: open, pos: at } = touring;
+function leaveTour() {
+    const { before } = touring;
     touring = null;
     $('tour').hidden = true;
     document.body.classList.remove('touring');
     silence();
+    // Notes recorded over the tour belong to it.
+    keepTake();
     bringBack(before);
+    remember()
+}
+// The same, with the panel in front left where it is.
+function leaveHere() {
+    const [seen, open] = [view, page];
+    leaveTour();
+    setView(seen, false);
+    if (VIEW_TABS[seen].includes(open)) tab(open)
+}
+function endTour() {
+    if (!touring) return;
+    // A part played over the tour is a step of its own, so Undo can bring it back.
+    silence();
+    keepTake();
+    remember();
+    const { view: seen, page: open, pos: at, typed } = touring;
+    leaveTour();
+    // What was typed but not yet loaded.
+    for (const id in typed)
+        if (typed[id] !== null) $(id).value = typed[id];
     setView(seen);
     tab(open);
     if (at >= A && at <= B) seek(at);

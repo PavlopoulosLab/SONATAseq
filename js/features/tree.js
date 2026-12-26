@@ -102,15 +102,25 @@ function treeNotes() {
         row: n.row
     }))
 }
+// The sound of the tree while it lasts.
+let treeOut = null;
+function hushTree() {
+    treeOut?.vol.disconnect();
+    treeOut = null
+}
+silenceListeners.push(hushTree);
 async function hearTree() {
     const list = treeNotes();
     if (!list.length) return;
-    silence();
     await audio();
-    const o = routing(ctx),
+    // This also ends a tree that still sounds.
+    silence();
+    const o = treeOut = routing(ctx),
         now = ctx.currentTime + .1;
     for (const n of list) sound(o, { sound: n.row === null ? 'Pad' : liveSound(), p: n.p, l: n.l, v: (n.row === null ? .5 : .8) * num('volume') / 100, pan: n.pan }, now + n.at);
-    setTimeout(() => o.vol.disconnect(), (TREE_SECONDS + 3) * 1000)
+    setTimeout(() => {
+        if (treeOut === o) hushTree()
+    }, (TREE_SECONDS + 3) * 1000)
 }
 $('treeHear').onclick = () => hearTree().catch(e => tell(e.message));
 $('branchOnly').onclick = () => hearBranch('only');

@@ -37,7 +37,7 @@ function noScore() {
 
 function saveScore() {
     if (noScore()) return tell(noScore());
-    SS.download('sonataseq-score.musicxml', scoreText(), 'application/vnd.recordare.musicxml+xml');
+    SS.download('nucleotune-score.musicxml', scoreText(), 'application/vnd.recordare.musicxml+xml');
     tell('Score saved. Open it in MuseScore, Sibelius, Finale or Dorico.')
 }
 $('musicxml').onclick = saveScore;
@@ -164,7 +164,7 @@ async function savePdf() {
             pages.push(SS.pdfPage(score.page(pages.length)))
         }
         if (!engraving) return tell('Stopped. No file was saved.');
-        SS.download('sonataseq-score.pdf', SS.pdfFile(title, pages), 'application/pdf');
+        SS.download('nucleotune-score.pdf', SS.pdfFile(title, pages), 'application/pdf');
         tell('Score saved, ' + score.count + (score.count === 1 ? ' page.' : ' pages.'))
     } finally {
         engraving = false;

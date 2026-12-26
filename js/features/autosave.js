@@ -27,11 +27,25 @@ function keep(kind, text) {
     return problem
 }
 
+const workNow = () => ({ at: location.search + location.hash, project: projectState(), tab: page, pos: place(), source });
+
 function saveWork() {
     if (!rows.length) return;
-    const text = JSON.stringify({ at: location.search + location.hash, project: projectState(), tab: page, pos, source, studyLog }),
+    // While the page shows a tour, what is kept is the visitor's own work from before it, and what is
+    // shown goes along for the Explorer.
+    const now = workNow(),
+        own = { ...touring ? { ...touring.work, at: now.at } : now, studyLog },
+        shown = touring ? { shown: now.project } : {},
         keepLater = $('keepWork').checked = stored('localStorage', KEEP) !== null,
-        problem = keep('sessionStorage', text) || keepLater && keep('localStorage', text);
+        write = x => {
+            const text = JSON.stringify(x),
+                here = keep('sessionStorage', text);
+            // Written on its own, so that no older copy stays there. A refresh finds it when the tab has no room.
+            return keepLater ? keep('localStorage', text) : here
+        },
+        // Without room for both, the work goes first.
+        problem = write({ ...own, ...shown }) && write(own);
+    if (!keepLater) for (const key of [WORK, 'ss-kit']) storage('localStorage', s => s.removeItem(key));
     $('autosaveNote').textContent = problem ? (problem.name === 'QuotaExceededError' ? 'This work is too large to keep automatically.' : 'This browser does not allow work to be kept.') + ' Use Save session before you leave.' : keepLater ? 'A copy of your sequences and settings stays on this computer until you untick this.' : 'Your work survives a refresh and is forgotten when you close the tab.'
 }
 
@@ -56,6 +70,8 @@ function openWork(work) {
 
 // Returns whether earlier work was brought back. A link to an example or shared
 // settings goes first, unless this is a refresh of the page that link opened.
+// 'refresh' when it came back after a refresh of the same address, 'other' when it was found at another.
+let cameBack = null;
 function restoreWork() {
     const text = stored('sessionStorage', WORK) ?? stored('localStorage', WORK);
     if (text === null) return false;
@@ -66,6 +82,7 @@ function restoreWork() {
             sameVisit = ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type) && work.at === location.search + location.hash;
         if (linked && !sameVisit) return false;
         openWork(work);
+        cameBack = sameVisit ? 'refresh' : 'other';
         if (!sameVisit && query.get('view') === 'science') setView('science');
         tell('Your work is back. Load an example to start over.');
         return true

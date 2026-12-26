@@ -114,6 +114,15 @@ function showRuns() {
 ACTIONS.allColumns = () => $('entire').click();
 $('glide').onclick = () => gliding ? stopGlide() : startGlide().catch(e => tell(e.message));
 silenceListeners.push(stopGlide);
+const seekBeforeGlide = seek;
+// Whoever goes somewhere during the preview has heard enough of it, and stays there.
+seek = function(i) {
+    if (gliding) {
+        gliding.back = i;
+        stopGlide()
+    }
+    seekBeforeGlide(i)
+};
 const refreshBeforeGlide = refresh;
 refresh = function() {
     // A change of settings stops all sound. The preview then goes on from the same place, like the music does.

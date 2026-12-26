@@ -7,7 +7,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rnacentral.org https://rest.ensembl.org https://files.rcsb.org https://alphafold.ebi.ac.uk; object-src 'none'; base-uri 'none'; form-action https://blast.ncbi.nlm.nih.gov">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Play DNA, RNA and protein alignments as music, and analyse them, in your browser.">
-<title>Studio · SONATAseq</title>
+<title>Studio · Nucleotune</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/studio.css">
@@ -17,7 +17,7 @@
 <body data-view="music">
 <a class="skip" href="explore.html?from=studio">Using a screen reader? Open the Explorer, where every column is read as text</a>
 <header class="topbar">
-  <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span><h1>SONATAseq</h1></a>
+  <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span><h1>Nucleotune</h1></a>
   <div class="views" role="group" aria-label="Studio view">
     <button data-view-button="music" aria-pressed="true">I am a musician</button>
     <button data-view-button="science" aria-pressed="false">I am a BioMedical Scientist</button>
@@ -159,7 +159,7 @@
   </details>
 </div>
 </div>
-<footer>SONATAseq: Sonification Of Nucleotide and Amino acid sequences Through Alignments. Audio and analysis run in your browser. <a href="help.html">Help</a> · <a href="help.html#privacy">Privacy</a> · <a href="index.html#licence">MIT License</a></footer>
+<footer>Audio and analysis run in your browser. <a href="help.html">Help</a> · <a href="help.html#privacy">Privacy</a> · <a href="index.html#licence">MIT License</a></footer>
 </main>
 <div id="bar"><details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details><div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><label><input id="loop" type="checkbox"> Loop</label><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="engraving" role="group" aria-label="Saving the score" hidden><label for="engravingBar" id="engravingText"></label><progress id="engravingBar" value="0" max="1"></progress><button id="engravingStop">Cancel</button></div>

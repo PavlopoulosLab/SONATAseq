@@ -202,3 +202,46 @@ test('the sheet can be a dark or a light page, follows the app at first, and pri
     assert.doesNotMatch(run('sessionText()'), /sheetColor/);
     assert.deepEqual(run('engravedScore().page(0).items.map(i => i.fill).filter(Boolean)').filter(c => c === '#e6efff'), [], 'the PDF is made from the page as it was, in black ink')
 });
+
+test('every drum of the Note editor has its own place, name and head in sheet music', () => {
+    const { run, $, downloads } = openStudio({ url: '?lib=0&tab=14' }),
+        drums = run('SS.DRUM_NOTES');
+    $('editPart').value = 'Kit';
+    $('editPart').onchange();
+    for (const i of [0, 1, 2]) $('bandMute' + i).checked = i < 2;
+    run("($('hearNone').onclick(), $('editPart').value = 'Kit', 1)");
+    const midi = () => run("[...midiBytes()].join()"),
+        cues = [49, 52, 53];
+    run('(' + JSON.stringify(cues) + '.forEach((p, i) => addNote(i + 1, p)), 1)');
+    assert.deepEqual(run('events().filter(e => e.hand).map(e => e.p)'), cues);
+    for (const p of cues) assert.ok(midi().includes('153,' + p + ','), 'MIDI drum ' + p);
+    $('musicxml').click();
+    const xml = downloads.at(-1).text,
+        ids = [...xml.matchAll(/<score-instrument id="([^"]+)"><instrument-name>([^<]+)/g)].map(m => [m[1], m[2]]),
+        notes = all(xml, 'note').filter(n => n.includes('<unpitched>')),
+        of = p => notes.find(n => n.includes('-I' + p + '"/>'));
+    for (const n of notes) assert.ok(ids.some(([id]) => id === /<instrument id="([^"]+)"/.exec(n)[1]), 'an instrument that is listed');
+    assert.deepEqual(cues.map(p => ids.find(([id]) => id.endsWith('-I' + p))?.[1]), ['Crash cymbal', 'Chinese cymbal', 'Ride bell']);
+    assert.deepEqual(cues.map(p => [one(of(p), 'display-step') + one(of(p), 'display-octave'), one(of(p), 'notehead')]), [['A5', 'x'], ['B5', 'x'], ['F5', 'x']]);
+    for (const p of cues) assert.ok(xml.includes(`-I${p}"><midi-channel>10</midi-channel><midi-unpitched>${p + 1}<`));
+    // No two drums share a place and a head, so that they can be told apart.
+    const plan = SS.scorePlan({ title: 'T', tempo: 90, beats: 4, unit: 4, columns: drums.length, perBar: 16, parts: [{ name: 'Kit', drums: true, notes: drums.map(([p], at) => ({ at, length: 1, p })) }] }),
+        places = plan.parts[0].measures.flat().filter(m => m.chord).map(m => m.chord[0]);
+    assert.deepEqual(places.map(n => n.p), drums.map(d => d[0]));
+    assert.equal(new Set(places.filter(n => ![42, 46].includes(n.p)).map(n => n.drum[0] + n.drum[1] + n.drum[3])).size, drums.length - 2)
+});
+
+test('the drawn sheet shows a crash above the staff with a cross, not a snare', () => {
+    const drawn = p => {
+            const { items } = SS.engrave(SS.scorePlan({ title: 'T', tempo: 90, beats: 4, unit: 4, columns: 4, perBar: 4, parts: [{ name: 'Kit', drums: true, notes: [{ at: 0, length: 1, p }] }] })).page(0),
+                // The two strokes of a cross are the only slanting lines.
+                cross = items.filter(i => i.points?.length === 2 && i.points[0][0] !== i.points[1][0] && i.points[0][1] !== i.points[1][1]),
+                staff = Math.min(...items.filter(i => i.points && i.points[0][1] === i.points[1][1] && i.points[1][0] - i.points[0][0] > 300).map(i => i.points[0][1]));
+            return { strokes: cross.length, above: cross.length ? staff - (cross[0].points[0][1] + cross[0].points[1][1]) / 2 : null }
+        },
+        [snare, crash, china, bell] = [38, 49, 52, 53].map(drawn);
+    assert.equal(snare.strokes, 0);
+    assert.deepEqual([crash.strokes, china.strokes, bell.strokes], [2, 2, 2]);
+    assert.ok(china.above > crash.above && crash.above > 0);
+    assert.ok(Math.abs(bell.above) < 1e-9, 'on the top line')
+});

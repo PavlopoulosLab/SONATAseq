@@ -88,7 +88,7 @@
     }
 
     // What is known about a row, or null when it is another protein. `from`, `to` and `at` count the letters of the
-    // row from 0. `start` is the position in the full protein, for people to read.
+    // row from 0. `numbers` holds the position of each letter in the full protein, for people to read.
     SS.fitKnown = (entry, effects, row) => {
         const letters = Array.from(row).filter(x => !SS.isGap(x)).join(''),
             at = places(entry.seq, letters);

@@ -12,6 +12,8 @@ globalThis.SS ??= {};
     // The drums the kit can play, from low to high.
     SS.DRUM_NOTES = [[36, 'Kick'], [37, 'Rim'], [38, 'Snare'], [42, 'Closed hat'], [45, 'Tom'], [46, 'Open hat'], [49, 'Crash'], [52, 'Cymbal'], [53, 'Bell']];
 
+    // The drum nearest to a pitch. Between two, the one further the way it was moved.
+    const nearestDrum = (p, up) => SS.DRUM_NOTES.map(d => d[0]).reduce((a, b) => Math.abs(b - p) < Math.abs(a - p) || up > 0 && b - p === p - a ? b : a);
     const keyOf = c => c.src + '|' + c.i + '|' + c.n;
     SS.sameNote = (a, b) => a?.kind === b?.kind && a.index === b.index && a.src === b.src && a.i === b.i && a.n === b.n;
 
@@ -40,7 +42,11 @@ globalThis.SS ??= {};
                     stay.push(e);
                     continue
                 }
+                // Where it stood before, from which the next step is counted.
+                e.from = e.p;
                 e.p = bound(e.p + (c.up ?? 0), LOW, HIGH);
+                // The same step from another drum, after a change of style, may end where the kit has none.
+                if (c.up && e.sound === 'Drums') e.p = nearestDrum(e.p, c.up);
                 e.l = Math.max(SHORTEST, e.l + (c.long ?? 0) * dt);
                 e.v = bound(e.v * (c.loud ?? 1), .01, 1.5);
                 e.hand = true;

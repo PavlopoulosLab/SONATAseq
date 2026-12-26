@@ -76,3 +76,45 @@ test('the parameters panel starts folded and pushes the page up instead of cover
     assert.equal(page.$('used').open, false);
     assert.doesNotMatch(/#used \{[^}]*\}/.exec(read('css/studio.css'))[0], /absolute|fixed/)
 });
+
+test('a custom pattern with spaces and a long list of stops arrive as they were', () => {
+    const first = openStudio({ url: '?lib=0' });
+    first.run("$('mask').value = 'Custom pattern'; $('custom').value = 'x..x x..x'; $('stops').value = Array.from({ length: 70 }, (_, i) => i * 2 + 1).join(','); refresh(); 1");
+    const rests = page => page.run('plan.map(p => p.rest)');
+    assert.ok(first.$('stops').value.length > 200);
+    const second = openLink(link(first));
+    assert.deepEqual(rests(second), rests(first));
+    assert.equal(second.$('notice').textContent.includes('left out'), false)
+});
+
+test('the page says when a link holds a setting it cannot use', () => {
+    const first = openStudio({ url: '?lib=0' });
+    const state = first.run('shrink(collectState())');
+    state.c.stops = 'every third';
+    const second = openLink('#s=' + SS.encodeSettings(state));
+    assert.equal(second.$('stops').value, '');
+    assert.match(second.$('notice').textContent, /left out: Manual stops/)
+});
+
+test('the fields for the pattern and the stops take no more than a link can carry', () => {
+    const { run } = openStudio();
+    assert.deepEqual(run("['custom', 'stops'].map(id => +$(id).getAttribute('maxlength') > 0)"), [true, true]);
+    assert.equal(run("PATTERNS.custom.test('x'.repeat(+$('custom').getAttribute('maxlength')))"), true);
+    assert.equal(run("PATTERNS.stops.test('1'.repeat(+$('stops').getAttribute('maxlength')))"), true)
+});
+
+test('stops the player cannot read do not travel, so the link opens without a complaint', () => {
+    const first = openStudio({ url: '?lib=0' });
+    first.run("$('stops').value = '4, 1; 5, 7-9'; refresh(); 1");
+    const second = openLink(link(first));
+    assert.deepEqual(second.run('plan.map(p => p.rest)'), first.run('plan.map(p => p.rest)'));
+    assert.doesNotMatch(second.$('notice').textContent, /left out/);
+    for (const typed of ['3.5-7, 9', '5-0.5', '0.5-3, x']) {
+        first.$('stops').value = typed;
+        first.run('refresh(); 1');
+        assert.deepEqual(openLink(link(first)).run('plan.map(p => p.rest)'), first.run('plan.map(p => p.rest)'), typed)
+    }
+    const state = first.run('shrink(collectState())');
+    state.c.stops = 5;
+    assert.match(openLink('#s=' + SS.encodeSettings(state)).$('notice').textContent, /left out: Manual stops/)
+});

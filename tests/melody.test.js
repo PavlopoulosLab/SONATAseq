@@ -73,3 +73,20 @@ test('the panel lists repeats and compares every row with the reference', () => 
     assert.match(pair.$('melodyTable').textContent, /P01942/);
     assert.match(pair.$('melodyTable').textContent, /20 of 20/, 'globins are closer than shuffled copies')
 });
+
+const loaded = (type, a, b) => "$('type').value = '" + type + "'; load('>a\\n" + a + "\\n>b\\n" + b + "', 'Local alignment'); refresh(); 1";
+
+test('the panel follows an edit that keeps the length', () => {
+    const page = openStudio({ url: '?view=science' }),
+        turned = Array.from(MOTIF).reverse().join('');
+    page.run(loaded('Protein', MOTIF + FILL + MOTIF, MOTIF + FILL + MOTIF));
+    page.run('tab(13); 1');
+    assert.equal(page.run('foundRepeats.length'), 1);
+    assert.match(page.$('melodyTable').textContent, /b100/);
+    page.run(loaded('Protein', MOTIF + FILL + turned, MOTIF + FILL + MOTIF));
+    assert.deepEqual(page.run('foundRepeats'), page.run('SS.repeats(rows[0].seq, 12, .6)'));
+    assert.equal(page.run('foundRepeats.length'), 0);
+    const [, other] = page.run('compareMelodies()');
+    assert.ok(other.identity < 1);
+    assert.ok(page.$('melodyTable').textContent.includes(page.run('pct(' + other.identity + ')')), page.$('melodyTable').textContent)
+});

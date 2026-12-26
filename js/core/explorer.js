@@ -3,7 +3,8 @@
 // Everything here is plain text made for listening and for braille, so no symbols stand in for words.
 (() => {
     const SS = globalThis.SS ||= {};
-    const pct = x => Math.round(x * 100) + '%',
+    // Rounding must not turn nearly all into all, or a few into none.
+    const pct = x => x < 1 && x >= .995 ? 'over 99%' : x > 0 && x < .005 ? 'under 1%' : Math.round(x * 100) + '%',
         count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many),
         span = (from, to) => from === to ? 'column ' + (from + 1) : 'columns ' + (from + 1) + ' to ' + (to + 1),
         capital = s => s[0].toUpperCase() + s.slice(1),
@@ -74,9 +75,9 @@
                 if (low.mean < 1) lines.push('The least conserved 10 columns in a row are ' + (low.from + 1) + ' to ' + (low.to + 1) + '.')
             }
             const reference = al.rows[al.reference],
-                others = al.rows.map((r, i) => ({ name: r.name, i, identity: SS.comparePair(reference.seq, r.seq).identity }))
+                others = al.rows.map((r, i) => ({ name: r.name, i, same: r.seq === reference.seq, identity: SS.comparePair(reference.seq, r.seq).identity }))
                 .filter(r => r.i !== al.reference && r.identity !== null).sort((a, b) => a.identity - b.identity);
-            if (others.length) lines.push(others[0].identity === 1 ? 'Every sequence is identical to the reference, ' + reference.name + '.' :
+            if (others.length) lines.push(others[0].identity === 1 ? (others.length === n - 1 && others.every(r => r.same) ? 'Every' : 'Where both have a letter, every') + ' sequence is identical to the reference, ' + reference.name + '.' :
                 (n === 2 ? others[0].name + ' is ' + pct(others[0].identity) + ' identical to the reference, ' + reference.name + '.' :
                     'Least like the reference, ' + reference.name + ': ' + others[0].name + ', ' + pct(others[0].identity) + ' identical.'))
         }
@@ -145,7 +146,7 @@
     SS.placeText = f => f.what === 'Column' ? capital(span(f.from, f.to)) : f.what + ', ' + span(f.from, f.to);
 
     SS.report = (al, findings, rule, { made, hash }) => {
-        const lines = ['SONATAseq findings', '', 'Alignment: ' + al.title, 'Made: ' + made, 'Reference: ' + al.rows[al.reference].name + ', first position ' + al.first];
+        const lines = ['Nucleotune findings', '', 'Alignment: ' + al.title, 'Made: ' + made, 'Reference: ' + al.rows[al.reference].name + ', first position ' + al.first];
         if (hash) lines.push('SHA-256 of the sequences: ' + hash);
         lines.push('', 'Summary', ...SS.summary(al, rule), 'Conserved region: ' + SS.ruleText(al, rule), '', 'Findings');
         if (!findings.length) lines.push('No findings saved.');

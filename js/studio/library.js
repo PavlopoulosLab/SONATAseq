@@ -54,7 +54,7 @@ $('fetchBtn').onclick = async function() {
                 }
             }
         }
-        if (!src.startsWith('>') || src.slice(1).includes('>')) throw Error('Expected one FASTA record');
+        if (!src.startsWith('>') || /\n\s*>/.test(src)) throw Error('Expected one FASTA record');
         if (rows !== previous) throw Error('Another example is active');
         if (j >= 3) src = src.split('\n').map(l => l.startsWith('>') ? l : l.replaceAll('T', 'U')).join('\n');
         $('type').value = ['Protein', 'DNA', 'DNA', 'RNA', 'RNA'][j];
@@ -276,9 +276,14 @@ window.onkeydown = e => {
     if (e.key === 'ArrowRight') seek(Math.min(B, pos + 1));
     if (e.key === 'ArrowLeft') seek(Math.max(A, pos - 1))
 };
+let resized;
 window.onresize = () => {
     draw();
-    if (page === 8) lab();
-    if (page === 4) analysis();
-    if (page === 3) spectrum()
+    // These take longer, so they wait until the size stays.
+    clearTimeout(resized);
+    resized = setTimeout(() => {
+        if (page === 8) lab();
+        if (page === 4) analysis();
+        if (page === 3) spectrum()
+    }, 150)
 };

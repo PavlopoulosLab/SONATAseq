@@ -45,17 +45,17 @@ const projectState = () => ({
 
 // Everything needed to come back to this point. `summary` repeats the parameters in use for people to read.
 const sessionText = () => JSON.stringify({
-    app: 'SONATAseq',
+    app: 'Nucleotune',
     about: 'Open this file with Load session. The summary is for reading only. Loading uses the parts below it.',
     saved: new Date().toISOString(),
     summary: usedParameters(),
     ...projectState(),
     source,
-    pos
+    pos: place()
 }, null, 2);
 $('project').onclick = () => {
     const name = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-    download('sonataseq-session' + (name ? '-' + name : '') + '.json', sessionText(), 'application/json');
+    download('nucleotune-session' + (name ? '-' + name : '') + '.json', sessionText(), 'application/json');
     tell('Session saved. The file contains your sequences.')
 };
 
@@ -94,22 +94,26 @@ function openProject(x) {
     range();
     setView(home)
 }
-// Loads a session, or leaves everything as it was.
+// Loads a session and returns true, or leaves everything as it was.
 function openSession(text) {
-    remember();
-    const before = present;
     let data;
     try {
         data = JSON.parse(text)
     } catch {
         return tell('That is not a session file. Choose a JSON file made with Save session.')
     }
+    // A recording ends here, and what was played belongs to the work before.
+    if (recording) silence();
+    keepTake();
+    remember();
+    const before = present;
     try {
         openProject(data);
         source = safeSource(data.source);
         if (within(data.pos, cols)) seek(clamp(data.pos, A, B));
         remember();
-        tell('Session loaded: ' + label)
+        tell('Session loaded: ' + label);
+        return true
     } catch {
         if (!same(snapshot(), before)) bringBack(before);
         clearTimeout(undoTimer);
@@ -186,7 +190,7 @@ function midiBytes() {
 }
 $('midi').onclick = () => {
     try {
-        download('sonataseq.mid', midiBytes(), 'audio/midi')
+        download('nucleotune.mid', midiBytes(), 'audio/midi')
     } catch (e) {
         tell(e.message)
     }
@@ -238,7 +242,7 @@ $('wav').onclick = async function() {
     silence();
     $('progress').textContent = 'Rendering locally…';
     try {
-        download('sonataseq.wav', wavBytes(await renderRange(soundTail())), 'audio/wav');
+        download('nucleotune.wav', wavBytes(await renderRange(soundTail())), 'audio/wav');
         $('progress').textContent = 'Stereo WAV ready · 44.1 kHz · 16 bit'
     } catch (e) {
         $('progress').textContent = e.message
@@ -268,7 +272,7 @@ $('stems').onclick = async function() {
             files.push({ name: name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim().slice(0, 80) + '.wav', data: new Uint8Array(wavBytes(await renderRange(soundTail(), list))) })
         }
         if (!files.length) throw Error('Nothing sounds in this range.');
-        download('sonataseq-tracks.zip', new Blob(SS.zip(files), { type: 'application/zip' }), 'application/zip');
+        download('nucleotune-tracks.zip', new Blob(SS.zip(files), { type: 'application/zip' }), 'application/zip');
         $('progress').textContent = files.length + ' tracks saved in one ZIP file. They all start together.'
     } catch (e) {
         $('progress').textContent = e.message

@@ -171,3 +171,139 @@ test('a tour link works for someone who has earlier work open, but not after a r
     const refreshed = openStudio({ url: '?tour=1', sessionStorage: first.sessionStorage, navigation: 'reload' });
     assert.equal(refreshed.$('tour').hidden, true)
 });
+
+// Starts a recording and plays one note into it, from column 2 to 4. The music goes on.
+const recordOne = async page => {
+    page.run("$('takeFit').checked = false; 1");
+    page.$('takeRecord').click();
+    await page.settle();
+    const t0 = page.run('start'), dt = page.run('timing().dt');
+    page.clock(t0 + 2 * dt);
+    page.run('holdKey(61); 1');
+    await page.settle();
+    page.clock(t0 + 4 * dt);
+    page.run('letKey(61); 1')
+};
+const myNotes = page => page.run("[take.map(n => n.p), events().filter(e => e.src === 'You').length]");
+
+test('loading another sequence while recording leaves the played notes out of it', async () => {
+    for (const next of ["load('>new\\nACGTACGTACGT', 'New one')", 'pick(1)', 'pick(0)']) {
+        const page = open();
+        await recordOne(page);
+        page.run('(' + next + ', 1)');
+        await page.settle();
+        assert.deepEqual(myNotes(page), [[], 0], next);
+        assert.equal(page.run('recording'), false);
+        assert.match(page.$('takeStatus').textContent, /not kept/)
+    }
+});
+
+test('a file that cannot be read does not end a recording', async () => {
+    const page = open();
+    await recordOne(page);
+    assert.equal(page.run("(() => { try { load('>a\\n1234', 'Bad') } catch { return 'refused' } })()"), 'refused');
+    assert.equal(page.run('recording && playing'), true);
+    page.run('stop(); 1');
+    await page.settle();
+    assert.deepEqual(myNotes(page), [[61], 1])
+});
+
+test('a session that cannot be loaded while recording leaves the played notes in the piece', async () => {
+    const page = open();
+    await recordOne(page);
+    const bad = page.run("({ ...projectState(), raw: '>a\\nACGT' })");
+    page.run('(openSession(' + JSON.stringify(JSON.stringify(bad)) + '), 1)');
+    await page.settle();
+    assert.match(page.$('notice').textContent, /could not be loaded/);
+    assert.deepEqual(myNotes(page), [[61], 1])
+});
+
+test('Undo while recording takes back what was played, and Redo returns it', async () => {
+    const page = open(), { $ } = page;
+    page.run('(pick(1), remember(), 1)');
+    const label = page.run('label');
+    await recordOne(page);
+    $('undo').click();
+    await page.settle();
+    assert.match($('notice').textContent, /Undone: Your part/);
+    assert.deepEqual([page.run('label'), page.run('recording'), myNotes(page)], [label, false, [[], 0]]);
+    $('redo').click();
+    await page.settle();
+    assert.deepEqual(myNotes(page), [[61], 1]);
+    $('undo').click();
+    $('undo').click();
+    await page.settle();
+    assert.notEqual(page.run('label'), label);
+    assert.deepEqual(myNotes(page), [[], 0])
+});
+
+test('a tour started while recording gives the played notes back at the end', async () => {
+    const page = open();
+    await recordOne(page);
+    page.run('startTour(0); 1');
+    await page.settle();
+    assert.deepEqual(myNotes(page), [[], 0]);
+    page.$('tourClose').click();
+    await page.settle();
+    assert.deepEqual(myNotes(page), [[61], 1])
+});
+
+const finger = (page, type, pointerId, note) => {
+    const event = { type, pointerId, target: note ? page.$('keys').children.find(k => k.dataset.note === String(note)) : page.document };
+    type === 'pointerdown' ? page.$('keys').dispatchEvent(event) : page.fire(type, event)
+};
+const down = page => page.run('[...held.keys()]');
+
+test('each finger on the piano releases its own key', async () => {
+    const page = open();
+    finger(page, 'pointerdown', 1, 60);
+    finger(page, 'pointerdown', 2, 64);
+    assert.deepEqual(down(page), [60, 64]);
+    finger(page, 'pointerup', 1);
+    assert.deepEqual(down(page), [64]);
+    finger(page, 'pointerup', 2);
+    assert.deepEqual(down(page), []);
+    // Scrolling the piano cancels the touch. A finger that slid to another key still lifts the one it pressed.
+    finger(page, 'pointerdown', 3, 60);
+    finger(page, 'pointerdown', 4, 64);
+    finger(page, 'pointercancel', 4);
+    assert.deepEqual(down(page), [60]);
+    finger(page, 'pointerup', 3, 67);
+    assert.deepEqual(down(page), []);
+    // A release the page never heard of, as after a menu, does not leave the key down.
+    finger(page, 'pointerdown', 5, 60);
+    finger(page, 'pointerdown', 5, 64);
+    finger(page, 'pointerup', 5);
+    assert.deepEqual(down(page), []);
+    await page.settle()
+});
+
+test('two fingers record two notes of the length they were held', async () => {
+    const page = open();
+    page.run("$('takeFit').checked = false; $('takeGrid').value = 'On the beat grid'; 1");
+    page.$('takeRecord').click();
+    await page.settle();
+    const t0 = page.run('start'), dt = page.run('timing().dt');
+    page.clock(t0 + 2 * dt);
+    finger(page, 'pointerdown', 1, 60);
+    finger(page, 'pointerdown', 2, 64);
+    page.clock(t0 + 5 * dt);
+    finger(page, 'pointerup', 2);
+    finger(page, 'pointerup', 1);
+    page.clock(t0 + 12 * dt);
+    page.run('stop(); 1');
+    await page.settle();
+    assert.deepEqual(page.run('take.map(n => [n.p, n.length]).sort()'), [[60, 3], [64, 3]])
+});
+
+test('lifting a finger leaves the keys of the computer keyboard alone', async () => {
+    const page = open(), key = { code: 'KeyA', target: { tagName: 'BODY' }, preventDefault() {} };
+    page.run("setView('music'); 1");
+    finger(page, 'pointerdown', 1, 64);
+    page.fire('keydown', { ...key, key: 'a' });
+    finger(page, 'pointerup', 1);
+    assert.deepEqual(down(page), [60]);
+    page.fire('keyup', key);
+    assert.deepEqual(down(page), []);
+    await page.settle()
+});

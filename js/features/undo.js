@@ -2,7 +2,7 @@
 // Undo and redo for everything that shapes the sound or the analysis.
 const UNDO_LIMIT = 100,
     // Where the visitor is looking or listening, rather than what they made.
-    NOT_UNDONE = ['volume', 'loop', 'click', 'countIn', 'takeSound', 'takeFit', 'takeGrid', 'zoom', 'jump', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'shapeColor', 'shapeCamera', 'folds', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'trialSeed', 'bioRef'];
+    NOT_UNDONE = ['volume', 'loop', 'click', 'countIn', 'takeSound', 'takeFit', 'takeGrid', 'zoom', 'jump', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'shapeColor', 'shapeCamera', 'folds', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'trialSeed', 'bioRef', 'editPart', 'editFit'];
 let past = [],
     future = [],
     present = null,
@@ -69,12 +69,13 @@ function rememberSoon() {
 }
 
 function bringBack(state) {
-    const wasPlaying = playing,
-        at = pos,
+    const wasPlaying = playing && !ringing,
+        at = place(),
         draft = val('input') === raw ? null : val('input'),
         table = val('variants') === variantText ? null : val('variants');
     openProject({ ...JSON.parse(state.text), raw: state.raw, variantText: state.variantText, shapes: state.shapes, known: state.known });
-    source = state.source;
+    // Steps are told apart by these very lists, and opening a project makes new ones.
+    ({ shapes, known, source } = state);
     if (draft !== null) $('input').value = draft;
     if (table !== null) $('variants').value = table;
     seek(clamp(at, A, B));
@@ -82,6 +83,9 @@ function bringBack(state) {
 }
 
 function step(from, to, word) {
+    // A recording ends first, so that what was played is a step of its own.
+    if (recording) silence();
+    keepTake();
     remember();
     if (!from().length || document.querySelector('dialog[open]')) return;
     const state = from().pop(),

@@ -164,6 +164,11 @@ function sound(o, e, at) {
     return g
 }
 
+// Set while the last notes ring out. The piece is then over, although the player still runs.
+let ringing = false;
+// Where the player stands. Once the piece is over and only rings, that is its first column again.
+const place = () => ringing ? A : pos;
+
 function silence() {
     if (chain) {
         chain.vol.disconnect();
@@ -171,9 +176,19 @@ function silence() {
     }
     restMeters();
     clearInterval(timer);
-    silenceListeners.forEach(f => f());
+    // One that fails must not keep the others, or the player, from stopping.
+    for (const f of silenceListeners) try {
+        f()
+    } catch (e) {
+        console.error(e)
+    }
     playing = false;
-    $('play').textContent = '▶︎ Play'
+    $('play').textContent = '▶︎ Play';
+    if (ringing) {
+        ringing = false;
+        pos = A;
+        if (cols.length) draw()
+    }
 }
 
 function stop() {
@@ -205,7 +220,8 @@ let resuming = false;
 function clicks(from, to, at) {
     const { dt, ticks, n } = timing(),
         beat = dt * ticks / n;
-    for (let b = Math.ceil(from / beat - 1e-6); b * beat < to - 1e-6; b++) sound(chain, { sound: 'Drums', p: 37, l: .1, v: (b % n + n) % n ? .5 : .95, pan: 0 }, Math.max(ctx.currentTime, at + b * beat))
+    for (let b = Math.ceil(from / beat - 1e-6); b * beat < to - 1e-6; b++)
+        if (at + b * beat >= ctx.currentTime - .05) sound(chain, { sound: 'Drums', p: 37, l: .1, v: (b % n + n) % n ? .5 : .95, pan: 0 }, Math.max(ctx.currentTime, at + b * beat))
 }
 async function play() {
     const count = resuming ? 0 : ['Off', '1 bar', '2 bars'].indexOf(val('countIn'));
@@ -220,7 +236,9 @@ async function play() {
     start = ctx.currentTime + .06 - plan[cursor].t;
     const { dt, ticks } = timing(),
         duration = plan.length * dt,
-        wait = count * ticks * dt;
+        wait = count * ticks * dt,
+        // After a fade nothing is left to ring out.
+        faded = !$('loop').checked && num('fadeOut') > 0;
     if (wait) {
         // The clicks end where the music begins, so they start on the same beat of the bar.
         const beat = Math.floor(cursor * dt / wait) * wait;
@@ -228,26 +246,43 @@ async function play() {
         clicks(beat - wait, beat, start + cursor * dt - beat)
     }
     fade(chain, cursor * dt, start + cursor * dt, duration, !$('loop').checked);
+    // When the pass began whose notes are being set. With Loop on it runs ahead of `start`, the pass that is heard.
+    let origin = start;
 
     function tick() {
         if (!playing) return;
         let t = ctx.currentTime - start;
+        while (t >= duration && start < origin) {
+            start += duration;
+            pos = A;
+            t = ctx.currentTime - start
+        }
         if (t >= duration) {
             if ($('loop').checked) {
-                start += duration;
+                // Loop may be switched on while the end rings. The music then starts from its first note.
+                start += ringing ? t : duration;
+                origin = start;
+                ringing = false;
                 cursor = 0;
                 pos = A;
-                t -= duration
-            } else if (t > duration + 1) {
+                t = ctx.currentTime - start
+            } else if (t > duration + (faded ? 1 : soundTail() - 1)) {
+                // soundTail counts two seconds without effects. Here one is enough.
                 stop();
                 return
-            }
+            } else ringing = true
         }
-        while (cursor < plan.length && plan[cursor].t < t + .13) {
-            for (let e of plan[cursor].a)
-                if (start + e.at >= ctx.currentTime - .05) playNote(e, Math.max(ctx.currentTime, start + e.at));
-            if ($('click').checked) clicks(cursor * dt, (cursor + 1) * dt, start);
-            cursor++
+        for (const soon = ctx.currentTime + .13;;) {
+            while (cursor < plan.length && origin + plan[cursor].t < soon) {
+                for (let e of plan[cursor].a)
+                    if (origin + e.at >= ctx.currentTime - .05) playNote(e, Math.max(ctx.currentTime, origin + e.at));
+                if ($('click').checked) clicks(cursor * dt, (cursor + 1) * dt, origin);
+                cursor++
+            }
+            // The next pass is begun before this one ends, so that its first notes are on time too.
+            if (cursor < plan.length || ringing || !$('loop').checked || origin + duration >= soon) break;
+            origin += duration;
+            cursor = 0
         }
         let k = pos;
         while (pos < B && plan[pos - A + 1].t <= t) pos++;
@@ -277,6 +312,7 @@ function seek(i) {
         $('to').value = L;
         prepare()
     }
+    ringing = false;
     pos = clamp(i, A, B);
     if (playing) {
         resuming = true;
@@ -286,7 +322,7 @@ function seek(i) {
 }
 
 function refresh() {
-    let restart = playing;
+    let restart = playing && !ringing;
     silence();
     document.querySelectorAll('output').forEach(o => o.value = val(o.id.slice(0, -3)));
     try {

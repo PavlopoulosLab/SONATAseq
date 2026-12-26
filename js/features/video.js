@@ -94,7 +94,7 @@ function drawFrame(g, w, h) {
     const share = clamp(now / (plan.length * dt), 0, 1);
     rect(g, P.grid, edge, h * .945, w - 2 * edge, 4 * unit);
     rect(g, teal, edge, h * .945, (w - 2 * edge) * share, 4 * unit);
-    line(edge, h * .982, 20, 'SONATAseq', P.label);
+    line(edge, h * .982, 20, 'Nucleotune', P.label);
     const where = 'Column ' + Math.min(B + 1, Math.floor(spot) + 1) + ' of ' + L;
     g.font = 20 * unit + 'px Arial, Helvetica, sans-serif';
     line(w - edge - g.measureText(where).width, h * .982, 20, where, P.label)
@@ -135,7 +135,7 @@ async function recordVideo(from) {
             return recordVideo(VIDEO_TYPES.indexOf(kindOf) + 1)
         }
         const type = kindOf.split(';')[0];
-        SS.download('sonataseq.' + type.split('/')[1], new Blob(pieces, { type }), type);
+        SS.download('nucleotune.' + type.split('/')[1], new Blob(pieces, { type }), type);
         tell('Video saved.')
     };
     drawFrame(g, w, h);

@@ -1,7 +1,7 @@
 'use strict';
 // The folded map: the whole alignment along a Hilbert curve, with a ring at the current column.
 const mapPicture = document.createElement('canvas');
-let mapDrawn = '';
+let mapDrawn = null;
 
 const mapFolds = () => val('folds') === 'Automatic' ? SS.hilbertFolds(L) : num('folds');
 
@@ -52,10 +52,11 @@ function drawMap() {
         cells = 4 ** folds,
         z = size / 2 ** folds,
         sharp = Math.min(devicePixelRatio, 2),
-        key = [size, folds, sharp, val('mapColor'), val('palette'), val('ref'), val('variants'), A, B, raw.length, label, P.bg].join('|');
-    if (mapDrawn !== key) {
+        key = [size, folds, sharp, val('mapColor'), val('palette'), A, B, P.bg].join('|');
+    // Every load and every change of reference, first position, contig or variants makes a new list of hits.
+    if (mapDrawn?.hits !== hits || mapDrawn.key !== key) {
         drawMapPicture(Math.round(size * sharp), folds);
-        mapDrawn = key;
+        mapDrawn = { hits, key };
         const each = [Math.floor(L / cells), Math.ceil(L / cells)],
             most = Math.ceil(cells / L),
             least = Math.floor(cells / L),

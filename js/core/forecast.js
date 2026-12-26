@@ -23,7 +23,9 @@
 
     // Notes: { at, l, p, v, part, band, letter }. `band` marks accompaniment, which is not judged on its own.
     SS.forecast = (notes, limit = 4000) => {
-        const list = notes.slice(0, limit).sort((a, b) => a.at - b.at),
+        // From the first note of the tune on, when an opening of the band alone would take up all the room.
+        const lead = notes.findIndex(n => !n.band),
+            list = notes.slice(lead < limit ? 0 : lead).slice(0, limit).sort((a, b) => a.at - b.at),
             own = list.filter(n => !n.band);
         if (!own.length) return null;
         const weight = n => n.l * n.v,

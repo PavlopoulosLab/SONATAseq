@@ -58,7 +58,17 @@ function baseUnits(seq, mode) {
 // A rare codon is held up to three times as long as the commonest codon of the same amino acid.
 const hold = (use, codon) => use && codon ? 1 + 2 * (1 - (use[codon.replace(/U/g, 'T')] ?? 1)) : 1;
 
+// Outside Arranged every row sounds at once, so each is played softer the more of them are heard. Set with every new plan.
+let crowd = 1;
+
 function prepare() {
+    try {
+        makePlan()
+    } finally {
+        readings = null
+    }
+}
+function makePlan() {
     bioCompute();
     if (kind === 'Protein' && BASE_MODES.includes(val('mode'))) $('mode').value = 'Direct';
     for (const o of $('mode').options)
@@ -80,9 +90,12 @@ function prepare() {
     const inShare = x => (counts[x] || 0) * 100 / Math.max(1, total) >= rare && (counts[x] || 0) * 100 / Math.max(1, total) <= common,
         allowed = x => !gap(x) && map[x] >= 0 && inShare(x);
     let selected = rows.map((r, j) => [r, j]).filter(([r]) => !r.mute && (!solo || r.solo) && r.level);
+    crowd = arr ? 1 : Math.sqrt(Math.max(1, selected.length / 2));
     const baseMode = BASE_MODES.includes(mode),
         units = baseMode && selected.map(([r]) => baseUnits(r.seq, mode)),
         residueNotes = mode === 'Codons' && notesFor(SS.NOTE_ORDERS.Protein['Water affinity']);
+    // No control changes until the notes are made.
+    readings = new Map;
     for (let i = A; i <= B; i++) {
         let j = i - A,
             c = cols[i],
@@ -140,7 +153,7 @@ function prepare() {
             selected.forEach(([r, k], j) => {
                 lane = k;
                 const u = units[j].get(i),
-                    v = r.level / 100 / Math.sqrt(Math.max(1, selected.length / 2)),
+                    v = r.level / 100 / crowd,
                     shift = oct + 12 * r.octave,
                     pan = u?.pan ?? r.pan / 100;
                 if (!u || !Array.from(u.codon ?? u.step).every(x => inShare(kind === 'RNA' && x === 'T' ? 'U' : x))) return;
@@ -202,11 +215,11 @@ function prepare() {
                 l *= fold.length;
                 v *= fold.level
             }
-            if (!arr) v /= Math.sqrt(Math.max(1, selected.length / 2));
+            v /= crowd;
             const shaped = arr ? null : shapePitch(k, i);
             add(r.sound, r.sound === 'Drums' ? drumFor(x) : shaped ?? p + oct + 12 * r.octave, l, (kind === 'Protein' ? v * accent(x) : v) * shapeLoudness(k, i) * knownLoudness(i) * agreement(c), r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' ? brightness(x) : undefined, effect === null ? shapeRoughness(k, i) : effect)
         }
-        if (!arr || form === 'Rows only' || solo && !alone || !c.n || !selected.length) continue;
+        if (!arr || form === 'Rows only' || solo && !alone || !c.n) continue;
         let u = Math.floor(phase * 8),
             off = s % 2 === 1,
             reg = beat === 'Reggae',
@@ -231,6 +244,7 @@ function prepare() {
             if (j % phrase === phrase - 2) drum(45, .69)
         }
     }
+    readings = null;
     // Your own part, kept in columns of the alignment so that it follows the tempo.
     for (const n of take) {
         const i = Math.floor(n.at);

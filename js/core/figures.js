@@ -392,7 +392,7 @@
                 return `<< /Type /XObject /Subtype /Image /Width ${x.cols} /Height ${x.rows} /BitsPerComponent 8 /ColorSpace [/Indexed /DeviceRGB 255 <${x.palette.join('').replaceAll('#', '')}>] /Filter /ASCIIHexDecode /Length ${data.length} >>\nstream\n${data}\nendstream`
             },
             font = name => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`,
-            objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${pages.map((_, i) => 6 + 2 * i + ' 0 R').join(' ')}] /Count ${pages.length} >>`, font('Helvetica'), font('Helvetica-Bold'), `<< /Title ${latin(title)} /Creator (SONATAseq) >>`,
+            objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${pages.map((_, i) => 6 + 2 * i + ' 0 R').join(' ')}] /Count ${pages.length} >>`, font('Helvetica'), font('Helvetica-Bold'), `<< /Title ${latin(title)} /Creator (Nucleotune) >>`,
                 ...pages.flatMap((p, i) => [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(p.width)} ${n(p.height)}] /Contents ${7 + 2 * i} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${pictures(p)} >> >>`, `<< /Length ${p.stream.length} >>\nstream\n${p.stream}\nendstream`]), ...images.map(picture)];
         let file = '%PDF-1.4\n';
         const offsets = objects.map((o, i) => {

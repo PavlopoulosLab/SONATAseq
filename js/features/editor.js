@@ -40,7 +40,7 @@ function partVoice(src) {
     const row = /^Row (\d+)$/.exec(src)?.[1];
     if (row) {
         const r = rows[row - 1];
-        return r && isHeard(r) ? { sound: r.sound, v: r.level / 100, pan: r.pan / 100, ch: row - 1 } : null
+        return r && isHeard(r) ? { sound: r.sound, v: r.level / 100 / crowd, pan: r.pan / 100, ch: row - 1 } : null
     }
     const j = ['Harmony', 'Bass', 'Kit'].indexOf(src);
     if (j < 0 || val('mode') !== 'Arranged' || val('form') === 'Rows only') return null;
@@ -126,8 +126,11 @@ function applyEdit({ p, by = 0, long = 0, loud = 1, off }) {
     const to = clamp(e.i + by, A, B);
     if (chosen.kind === 'made') {
         const mode = val('mode'),
+            // A press past the loudest or softest counts only as far as it is heard.
+            most = e.v * loud,
+            heard = loud === 1 || most >= .01 && most <= 1.5 ? loud : clamp(most, .01, 1.5) / e.v,
             was = edits.changed.find(c => c.mode === mode && c.src === chosen.src && c.i === chosen.i && c.n === chosen.n) ?? {},
-            change = { up: (was.up ?? 0) + (p ?? e.p) - e.p, by: (was.by ?? 0) + to - e.i, long: Math.max((was.long ?? 0) + Math.max(long, (.025 - e.l) / dt), -64), loud: (was.loud ?? 1) * loud };
+            change = { up: p === undefined ? was.up ?? 0 : p - (e.from ?? e.p), by: (was.by ?? 0) + to - e.i, long: Math.max((was.long ?? 0) + Math.max(long, (.025 - e.l) / dt), -64), loud: +((was.loud ?? 1) * heard).toFixed(9) };
         if (off !== undefined) change.off = off;
         if (!long) change.long = was.long ?? 0;
         edits = { ...edits, changed: SS.changeNote(edits.changed, mode, chosen, change) }

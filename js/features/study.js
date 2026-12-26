@@ -11,6 +11,8 @@ $('p8').insertAdjacentHTML('beforeend', card('User study kit', '<p>For researche
 document.body.insertAdjacentHTML('beforeend', '<dialog id="kitBox" aria-labelledby="kxTitle"><div class="row"><span class="badge" id="kitStep"></span><button class="push" id="kitEnd">End session</button></div><div id="kitBody"></div></dialog>');
 
 let kitLog = [],
+    // When the results were last cleared, so that another tab does not bring them back.
+    kitCleared = '',
     kit = null,
     kitBus = null,
     kitTimer = null;
@@ -18,17 +20,39 @@ let kitLog = [],
 /* results and setup, kept apart from the visitor's own work so that opening an example cannot lose them */
 const isKitRow = r => !!r && typeof r === 'object' && Object.keys(r).length === KIT_COLUMNS.length && KIT_COLUMNS.every(k => typeof r[k] === 'number' || typeof r[k] === 'string' && r[k].length <= 2000);
 
-const kitState = () => JSON.stringify({ log: kitLog, setup: Object.fromEntries(KIT_SETUP.map(id => [id, $(id).type === 'checkbox' ? $(id).checked : val(id)])), person: val('kitPerson') }),
+const kitState = () => JSON.stringify({ log: kitLog, setup: Object.fromEntries(KIT_SETUP.map(id => [id, $(id).type === 'checkbox' ? $(id).checked : val(id)])), person: val('kitPerson'), cleared: kitCleared || undefined }),
     KIT_FRESH = kitState();
 
+const clearedAt = saved => typeof saved.cleared === 'string' && Number.isFinite(Date.parse(saved.cleared)) ? saved.cleared : '';
+// Rows that another tab has kept in the browser since. They are results as well, so they join the ones here.
+function joinKept() {
+    try {
+        const kept = JSON.parse(stored('localStorage', KIT));
+        if (!kept) return;
+        const cleared = clearedAt(kept),
+            before = kitLog.length;
+        // Only the side that has not heard of the last clearing still holds rows from before it.
+        if (cleared > kitCleared) {
+            kitLog = kitLog.filter(r => r.date > cleared);
+            kitCleared = cleared
+        }
+        const here = new Set(kitLog.map(r => JSON.stringify(r))),
+            more = (Array.isArray(kept.log) ? kept.log : []).filter(r => isKitRow(r) && !here.has(JSON.stringify(r)) && (cleared === kitCleared || r.date > kitCleared));
+        kitLog = [...more, ...kitLog];
+        if (more.length || kitLog.length !== before) showKit()
+    } catch {}
+}
 // Nothing is stored until the kit has been used.
 function saveKit() {
+    // Another tab may have ticked or unticked the box since.
+    const later = stored('localStorage', KEEP) !== null;
+    if (later) joinKept();
     const text = kitState(),
         write = area => storage(area, s => text === KIT_FRESH ? s.removeItem(KIT) : void s.setItem(KIT, text));
     let problem = write('sessionStorage');
-    if ($('keepWork').checked) problem ||= write('localStorage');
+    if (later) problem ||= write('localStorage');
     else storage('localStorage', s => s.removeItem(KIT));
-    $('kitNote').textContent = problem ? 'This browser could not keep the results. Save them after each participant.' : $('keepWork').checked ? 'Results stay in this browser until you clear them.' : 'Results stay in this tab only. Save them before you close it.'
+    $('kitNote').textContent = problem ? 'This browser could not keep the results. Save them after each participant.' : later ? 'Results stay in this browser until you clear them.' : 'Results stay in this tab only. Save them before you close it.'
 }
 
 function loadKit() {
@@ -37,6 +61,7 @@ function loadKit() {
         const saved = JSON.parse(text);
         if (!saved) return;
         kitLog = Array.isArray(saved.log) ? saved.log.filter(isKitRow) : [];
+        kitCleared = clearedAt(saved);
         for (const id of KIT_SETUP)
             if (saved.setup?.[id] != null) putControl($(id), saved.setup[id]);
         putControl($('kitPerson'), saved.person)
@@ -332,8 +357,13 @@ $('kitMaterial').onclick = () => {
     }).flat()).join('\n') + '\n')
 };
 $('kitClear').onclick = () => {
+    const shared = stored('localStorage', KEEP) !== null;
+    if (shared) joinKept();
     if (!kitLog.length || !confirm('Clear the results of all participants? This cannot be undone.')) return;
+    // Results that a tab keeps to itself are its own to clear.
+    if (shared) kitCleared = new Date(Math.max(Date.now(), (Date.parse(kitCleared) || 0) + 1)).toISOString();
     kitLog = [];
+    if (shared) storage('localStorage', s => s.removeItem(KIT));
     kitNextPerson()
 };
 for (const id of ['kitPerson', ...KIT_SETUP]) $(id).onchange = saveKit;

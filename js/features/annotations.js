@@ -264,7 +264,8 @@ function showKnown() {
     if (!known[val('knownOf')]) fillKnownRows();
     const { entry } = data,
         column = k => data.letters.indexOf(k),
-        stretch = f => (f.to > f.from ? f.start + ' to ' + (f.start + f.to - f.from) : f.start);
+        // The numbers of the first and last letter that the row really holds.
+        stretch = ({ from, to }) => entry.numbers[from] + (to > from ? ' to ' + entry.numbers[to] : '');
     $('knownKey').textContent = 'Tall bars are helices, thin ones strands and turns. Thin bars among the domains are regions. The height under Predicted is the average predicted harm of a change.';
     $('knownVariants').innerHTML = entry.variants.length ? table(['Change', 'Disease', 'Note in UniProt', 'Predicted', 'Column', ''], entry.variants.slice(0, 300).map((v, n) => {
         const share = entry.effects?.[v.at]?.[SS.RESIDUES.indexOf(v.to)] ?? null;
@@ -280,7 +281,7 @@ for (const id of ['markAt', 'domainLoud', 'effectRough', 'foldRhythm']) $(id).on
 $('knownCsv').onclick = () => {
     const { entry, letters } = knownColumns();
     csv('annotations', ['accession', 'kind', 'from', 'to', 'column', 'description', 'change', 'disease', 'predicted_effect'], [
-        ...entry.features.map(f => [entry.accession, f.type, f.start, f.start + f.to - f.from, letters.indexOf(f.from) + 1, f.text, '', '', '']),
+        ...entry.features.map(f => [entry.accession, f.type, entry.numbers[f.from], entry.numbers[f.to], letters.indexOf(f.from) + 1, f.text, '', '', '']),
         ...entry.variants.map(v => [entry.accession, 'Disease variant', v.start, v.start, letters.indexOf(v.at) + 1, v.text, v.from + v.start + v.to, v.disease, ((entry.effects?.[v.at]?.[SS.RESIDUES.indexOf(v.to)] ?? null) === null) ? '' : entry.effects[v.at][SS.RESIDUES.indexOf(v.to)] / 1000])
     ])
 };

@@ -103,3 +103,10 @@ test('Play first shows the scores, plays on confirmation, and can be told not to
     assert.equal(run('plays'), 2);
     assert.equal(openStudio({ localStorage: page.localStorage }).$('askFirst2').checked, false)
 });
+
+test('a long opening of the band alone does not hide the tune that follows', () => {
+    const { run, $ } = openStudio();
+    run("$('type').value = 'DNA'; load('>a\\n' + '-'.repeat(3000) + 'ACGT'.repeat(50) + '\\n>b\\n' + 'A'.repeat(3000) + 'ACGA'.repeat(50), 'x'); setView('music'); $('mode').value = 'Arranged'; rows[0].sound = 'Piano'; rows[1].sound = 'Drums'; refresh(); 1");
+    assert.ok(run("events().some(e => e.src === 'Row 1' && e.sound === 'Piano')"));
+    assert.doesNotMatch($('forecastLine').textContent, /^Only|Nothing/)
+});

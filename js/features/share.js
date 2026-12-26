@@ -2,10 +2,11 @@
 // Share links carry settings and the id of a bundled example, never sequences, names or variants.
 const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'groups', 'stretch', 'bioSpeed', 'mapBy', 'refTone', 'codonUse', 'bright', 'charge', 'rough', 'shapeLoud', 'shapeRough', 'shapeFar', 'shapeFit', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm', 'consLoud', 'fxBass', 'fxTreble', 'fxDrive', 'fxChorus', 'fxEcho', 'fxEchoTime', 'fxRepeats', 'fxReverb', 'fxRoom', 'fadeIn', 'fadeOut', 'frame', 'frameStop', 'frameVoices', 'shapePitch', 'palette', 'letters', 'rowOrder', 'logo', 'mapColor', 'folds', ...Object.keys(BAND_REST)];
 const PATTERNS = {
-    stops: /^[0-9, -]{0,200}$/,
+    stops: /^[0-9, -]{0,1000}$/,
     custom: /^[x!.]{0,64}$/i,
     groups: /^[A-Za-z0-9 ;-]{1,800}$/
 };
+for (const id of ['stops', 'custom']) $(id).setAttribute('maxlength', id === 'stops' ? 1000 : 64);
 // Which bundled example is loaded, or null for the visitor's own data.
 let source = null;
 
@@ -37,6 +38,12 @@ const safeSource = s => s?.t === 'demo' && within(s.i, demos) || s?.t === 'lib' 
 // Tone and effects are left out while they are at rest, which keeps links short.
 const rowMix = r => [r.sound, r.role, r.octave, r.level, r.pan, r.mute, r.solo, ...Object.keys(TONE).some(k => r[k]) ? Object.keys(TONE).map(k => r[k]) : []];
 
+// Typed by hand, these two may hold what the player skips. A link carries only what it plays.
+const TRAVEL = {
+    custom: x => x.replace(/[^x!.]/gi, ''),
+    stops: x => PATTERNS.stops.test(x) ? x : x.split(',').map(s => s.trim().split('-').map(Number)).filter(([a]) => a > 0).map(([a, b]) => [Math.ceil(a), Math.floor(b || a)]).filter(([a, b]) => b >= a).map(([a, b]) => b > a ? a + '-' + b : a).join(', ')
+};
+
 function collectState() {
     return {
         v: 1,
@@ -44,7 +51,7 @@ function collectState() {
         view,
         tab: page,
         style: val('style'),
-        c: Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, $(id).type === 'checkbox' ? $(id).checked : val(id)])),
+        c: Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, $(id).type === 'checkbox' ? $(id).checked : TRAVEL[id]?.(val(id)) ?? val(id)])),
         map,
         mix: rows.map(rowMix),
         r: [A, B]
@@ -131,6 +138,7 @@ function applyState(state) {
     for (const id of ['key', 'scale', 'mapBy']) setControl(id, state.c[id]);
     remap();
     for (const id of SHARED) setControl(id, state.c[id]);
+    const refused = Object.entries({ custom: 'Custom pattern', stops: 'Manual stops' }).filter(([id]) => state.c[id] !== undefined && !(typeof state.c[id] === 'string' && PATTERNS[id].test(state.c[id]))).map(x => x[1]);
     const notes = SS.safeMap(state.map);
     if (notes) Object.assign(map, notes);
     renderMap();
@@ -150,6 +158,7 @@ function applyState(state) {
     setView(view);
     // A panel of the other view would switch the view.
     if (VIEW_TABS[view].includes(state.tab)) tab(state.tab);
+    if (refused.length) tell('Part of this link could not be read and was left out: ' + refused.join(', ') + '.');
     return true
 }
 
@@ -192,9 +201,9 @@ $('shareCopy').onclick = async () => {
         $('shareDone').textContent = 'Press Ctrl C or Cmd C to copy the selected link.'
     }
 };
-$('shareSend').onclick = () => navigator.share({ title: 'SONATAseq', url: val('shareLink') }).catch(() => {});
+$('shareSend').onclick = () => navigator.share({ title: 'Nucleotune', url: val('shareLink') }).catch(() => {});
 $('qrSave').onclick = () => $('qr').toBlob(async blob => {
-    SS.download('sonataseq-link-code.png', await blob.arrayBuffer(), 'image/png');
+    SS.download('nucleotune-link-code.png', await blob.arrayBuffer(), 'image/png');
     $('shareDone').textContent = 'Code saved as a PNG image.'
 });
 $('shareClose').onclick = () => $('shareBox').close();

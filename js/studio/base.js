@@ -1,5 +1,6 @@
 'use strict';
 // Helpers, scales, styles and the settings panels.
+let readings = null;
 const $ = id => document.getElementById(id),
     esc = s => String(s).replace(/[&<>"']/g, x => ({
         '&': '&amp;',
@@ -13,8 +14,13 @@ const $ = id => document.getElementById(id),
     hz = n => 440 * 2 ** ((n - 69) / 12),
     names = 'C C# D D# E F F# G G# A A# B'.split(' '),
     pitch = n => names[n % 12] + (Math.floor(n / 12) - 1),
-    num = id => +$(id).value,
-    val = id => $(id).value,
+    num = id => +val(id),
+    // While `readings` is a map, each control is read once. A plan of many notes asks for the same few again and again.
+    val = id => {
+        if (!readings) return $(id).value;
+        if (!readings.has(id)) readings.set(id, $(id).value);
+        return readings.get(id)
+    },
     opts = a => a.map(x => '<option>' + esc(x) + '</option>').join(''),
     gap = x => '-.*'.includes(x);
 let toast;

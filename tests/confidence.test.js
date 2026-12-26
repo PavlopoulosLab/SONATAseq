@@ -33,9 +33,32 @@ test('a file that only mentions AlphaFold keeps its B-factors, because pLDDT nev
         [chain] = SS.readStructure(solved);
     assert.equal(chain.plddt, false);
     assert.deepEqual(chain.residues.map(r => r.b), [12.5, 44, 115]);
-    // The same marker over values that could all be pLDDT is believed.
+    // The same marker over values that could all be pLDDT is believed, as long as the file names no experiment.
     const [low] = SS.readStructure(solved.replace('115.00', ' 81.00'));
     assert.equal(low.plddt, true)
+});
+
+test('an experimental method in the file means B-factors, even when AlphaFold is named and no value passes 100', () => {
+    const model = '_pdbx_initial_refinement_model.source_name AlphaFold\n',
+        cif = method => SS.readStructure(CIF.replace('data_x', 'data_x\n' + model + method + '\n#'))[0].plddt,
+        pdb = method => SS.readStructure(method + '\nREMARK   4 PHASED WITH AN ALPHAFOLD MODEL\n' + PDB)[0].plddt;
+    for (const method of ['EXPDTA    X-RAY DIFFRACTION', 'EXPDTA    X-RAY DIFFRACTION; NEUTRON DIFFRACTION', 'EXPDTA    SOLUTION NMR\r'])
+        assert.equal(pdb(method), false, method);
+    for (const method of ["_exptl.method 'X-RAY DIFFRACTION'", '_exptl.entry_id 1ABC\n_exptl.method   "ELECTRON MICROSCOPY"', '_exptl.method EPR',
+        "_exptl.method\n'X-RAY DIFFRACTION'", '_exptl.method\n;X-RAY DIFFRACTION\n;', "_exptl.crystals_number 1\r\n_exptl.method 'X-RAY DIFFRACTION'\r",
+        "loop_\n_exptl.entry_id\n_exptl.method\n1ABC 'X-RAY DIFFRACTION'\n1ABC 'NEUTRON DIFFRACTION'",
+        "loop_\n_exptl.method\n_exptl.entry_id\n'SOLID-STATE NMR' 1ABC"])
+        assert.equal(cif(method), false, method)
+});
+
+test('a predicted model is still read as confidence when its method is missing or theoretical', () => {
+    // The records at the top of the files of the AlphaFold Database.
+    const title = 'HEADER                                            01-JUN-22\nTITLE     ALPHAFOLD MONOMER V2.0 PREDICTION FOR HEMOGLOBIN SUBUNIT BETA (P68871)\n',
+        head = "data_AF-P68871-F1\n#\n_entry.id AF-P68871-F1\n#\nloop_\n_ma_qa_metric.id\n_ma_qa_metric.mode\n_ma_qa_metric.name\n1 global pLDDT\n2 local pLDDT\n#";
+    for (const method of ['', 'EXPDTA    THEORETICAL MODEL\n', 'EXPDTA\n']) assert.equal(SS.readStructure(title + method + PDB)[0].plddt, true, method);
+    for (const method of ['', "\n_exptl.method 'THEORETICAL MODEL'\n#", '\n_exptl.method ?\n#', '\n_exptl.entry_id AF\n_exptl.method .\n#',
+        "\nloop_\n_exptl.entry_id\n_exptl.method\nX-RAY 'THEORETICAL MODEL'\n#", '\n_exptl.method_details none\n#', '\n_exptl_crystal.id 1\n#'])
+        assert.equal(SS.readStructure(CIF.replace('data_x', head + method))[0].plddt, true, method)
 });
 
 test('a chain fitted to a row carries its values letter by letter', () => {

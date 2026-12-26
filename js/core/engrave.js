@@ -225,7 +225,7 @@
                 text(SS.shorten(plan.title, 18, WIDTH - 2 * MARGIN), WIDTH / 2, MARGIN + 14, { size: 18, bold: true, anchor: 'middle' });
                 text(SS.shorten(subtitle, 10, WIDTH - 2 * MARGIN), WIDTH / 2, MARGIN + 31, { size: 10, anchor: 'middle', fill: SOFT })
             }
-            text('SONATAseq', MARGIN, HEIGHT - 26, { size: 8, fill: SOFT });
+            text('Nucleotune', MARGIN, HEIGHT - 26, { size: 8, fill: SOFT });
             text('Page ' + (number + 1) + ' of ' + pages.length, WIDTH - MARGIN, HEIGHT - 26, { size: 8, fill: SOFT, anchor: 'end' });
             for (const s of pages[number]) {
                 const right = s.x + (s.to - s.from) * s.barWidth,

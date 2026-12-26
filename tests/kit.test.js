@@ -181,3 +181,110 @@ test('the material can be saved with its answers', () => {
     assert.equal(heads.length, 3 + 3 * 5);
     assert.match(heads[0], /^>Repeat-1 seed \d+ target \d+-\d+$/)
 });
+
+test('the trials of the listening experiment do not share stretches of random letters', () => {
+    const page = openStudio();
+    for (const seed of [1, 47, 48, 9999]) {
+        page.$('trialSeed').value = seed;
+        page.$('beginStudy').onclick();
+        // Rows of different trials, compared in stretches longer than chance gives.
+        const trials = page.run('set.map(t => sampleTrial(t.seed, t.task, t.answer))'),
+            parts = trials.map(rows => new Set(rows.flatMap(r => Array.from({ length: 64 - 7 }, (_, i) => r.slice(i, i + 8)))));
+        for (let i = 0; i < 6; i++)
+            for (let j = 0; j < i; j++) assert.deepEqual([...parts[i]].filter(x => parts[j].has(x)), [], `seed ${seed}, trials ${j} and ${i}`)
+    }
+});
+
+test('unticking Keep my work in one tab also holds for study results in another', () => {
+    const a = openStudio(),
+        b = openStudio({ localStorage: a.localStorage });
+    for (const page of [a, b]) {
+        page.$('keepWork').checked = true;
+        page.$('keepWork').onchange()
+    }
+    b.$('kitSeed').value = 5;
+    b.run('saveKit(); 1');
+    assert.ok(a.localStorage.getItem('ss-kit'));
+    a.$('keepWork').checked = false;
+    a.$('keepWork').onchange();
+    a.localStorage.removeItem('ss-kit');
+    b.$('kitSeed').value = 6;
+    b.run('saveKit(); 1');
+    assert.equal(a.localStorage.getItem('ss-kit'), null);
+    assert.ok(b.sessionStorage.getItem('ss-kit'), 'the tab itself still keeps them');
+    // A copy written before the box was unticked goes with the next save.
+    a.localStorage.setItem('ss-kit', '{}');
+    b.run('saveWork(); 1');
+    assert.equal(a.localStorage.map.size, 0)
+});
+
+test('study results kept by one tab are not overwritten by another', () => {
+    const row = person => "(kitLog.push(Object.fromEntries(KIT_COLUMNS.map(k => [k, k === 'participant' ? '" + person + "' : 'x']))), saveKit(), 1)",
+        a = openStudio(),
+        b = openStudio({ localStorage: a.localStorage }),
+        people = () => JSON.parse(a.localStorage.getItem('ss-kit'))?.log.map(r => r.participant) ?? [];
+    a.$('keepWork').checked = true;
+    a.$('keepWork').onchange();
+    a.run(row('P1'));
+    b.$('kitPerson').value = 'P2';
+    b.run('saveKit(); 1');
+    assert.deepEqual(people(), ['P1']);
+    b.run(row('P2'));
+    assert.deepEqual(people(), ['P1', 'P2']);
+    a.run(row('P3'));
+    assert.deepEqual(people().sort(), ['P1', 'P2', 'P3']);
+    a.$('kitClear').onclick();
+    assert.deepEqual(people(), [])
+});
+
+test('results cleared in one tab do not come back from another', () => {
+    const add = (person, date) => "(kitLog.push(Object.fromEntries(KIT_COLUMNS.map(k => [k, k === 'participant' ? " + person + " : k === 'date' ? '" + date + "' : 'x']))), saveKit(), 1)",
+        people = page => page.run('kitLog.map(r => r.participant)'),
+        ahead = new Date(Date.now() + 60000).toISOString(),
+        a = openStudio();
+    a.$('keepWork').checked = true;
+    a.$('keepWork').onchange();
+    a.run(add(1, '2026-01-01T10:00:00.000Z'));
+    a.run(add(2, '2026-01-01T11:00:00.000Z'));
+    const b = openStudio({ localStorage: a.localStorage });
+    assert.deepEqual(people(b), [1, 2]);
+    a.$('kitClear').onclick();
+    b.run('saveKit(); 1');
+    assert.deepEqual(people(b), []);
+    a.run(add(1, ahead));
+    assert.deepEqual(people(a), [1]);
+    b.run('saveKit(); 1');
+    assert.deepEqual(people(b), [1]);
+    // A refresh of a tab that still holds the old rows gives the same.
+    const c = openStudio({ localStorage: a.localStorage });
+    c.sessionStorage.setItem('ss-kit', JSON.stringify({ log: [{ ...a.run('kitLog[0]'), participant: 9, date: '2026-01-01T10:00:00.000Z' }], setup: {}, person: '1' }));
+    const d = openStudio({ localStorage: a.localStorage, sessionStorage: c.sessionStorage });
+    assert.deepEqual(people(d), [1])
+});
+
+test('clearing in a tab that keeps its results to itself takes none from another', () => {
+    const add = person => "(kitLog.push(Object.fromEntries(KIT_COLUMNS.map(k => [k, k === 'participant' ? " + person + " : k === 'date' ? '2026-01-01T10:00:00.000Z' : 'x']))), saveKit(), 1)",
+        a = openStudio(),
+        b = openStudio({ localStorage: a.localStorage });
+    a.run(add(1));
+    b.run(add(2));
+    a.$('kitClear').onclick();
+    a.$('keepWork').checked = true;
+    a.$('keepWork').onchange();
+    a.run('saveKit(); 1');
+    b.run('saveKit(); 1');
+    assert.deepEqual(b.run('kitLog.map(r => r.participant)'), [2])
+});
+
+test('a clock set back after clearing loses no new result', () => {
+    const a = openStudio();
+    a.$('keepWork').checked = true;
+    a.$('keepWork').onchange();
+    const add = (person, date) => "(kitLog.push(Object.fromEntries(KIT_COLUMNS.map(k => [k, k === 'participant' ? " + person + " : k === 'date' ? '" + date + "' : 'x']))), saveKit(), 1)";
+    a.run(add(1, '2026-01-01T10:00:00.000Z'));
+    a.$('kitClear').onclick();
+    a.run(add(2, '2026-01-01T09:00:00.000Z'));
+    a.run('saveKit(); 1');
+    assert.deepEqual(a.run('kitLog.map(r => r.participant)'), [2]);
+    assert.deepEqual(openStudio({ localStorage: a.localStorage }).run('kitLog.map(r => r.participant)'), [2])
+});

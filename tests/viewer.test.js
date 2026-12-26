@@ -264,3 +264,53 @@ test('the outline of a stretch of the curve closes on itself', () => {
     }
     assert.equal(SS.hilbertOutline(0, 16, 2).length, 16)
 });
+
+// The Studio with the folded map open, and what is painted on the map from then on: color, strength and cell.
+const openMap = (type, text) => {
+        const page = openStudio();
+        // Every color of the stand-in page is the same, so the variants get one of their own.
+        page.run("pink = 'pink'; painted = []; mapPicture.getContext = () => ({ fillRect(x, y) { painted.push([this.fillStyle, this.globalAlpha ?? 1, x, y]) }, beginPath() {}, lineTo() {}, stroke() {} }); loadText = (type, text) => { $('type').value = type; load(text, 'Local alignment') }; 1");
+        page.run('loadText(' + JSON.stringify(type) + ', ' + JSON.stringify(text) + ')');
+        page.$('mapBox').open = true;
+        page.run('drawMap()');
+        return page
+    },
+    // One cell for each of the 16 columns.
+    pinkColumns = page => page.run('(() => { const at = {}; for (const [c, , x, y] of painted) at[x + " " + y] = c; const z = mapPicture.width / 4; return cols.map((_, i) => i).filter(i => { const [x, y] = SS.hilbertCell(i, 2); return at[x * z + " " + y * z] === pink }) })()'),
+    SIXTEEN = 'ACGTACGTACGTACGT';
+
+test('the folded map follows an edit that keeps the length', () => {
+    const page = openMap('DNA', '>a\n' + SIXTEEN + '\n>b\n' + SIXTEEN);
+    change(page, 'mapColor', 'Conservation');
+    const strengths = () => page.run('painted.splice(0).slice(1).map(p => p[1])');
+    assert.ok(strengths().every(s => s === 1));
+    page.run('loadText("DNA", ' + JSON.stringify('>a\n' + SIXTEEN + '\n>b\nTTTTTTTTTTTTTTTT') + ')');
+    const after = strengths();
+    assert.equal(after.length, 16, 'the map is painted again');
+    assert.equal(after.filter(s => s < 1).length, 12)
+});
+
+test('the folded map moves its variants with the first position and the contig', () => {
+    const page = openMap('DNA', '>a\n' + SIXTEEN + '\n>b\n' + SIXTEEN),
+        set = (id, value) => {
+            page.$(id).value = value;
+            page.$(id).onchange()
+        };
+    page.$('variants').value = 'CHROM,POS,REF,ALT\none,5,A,G\ntwo,6,C,T';
+    page.$('contig').value = 'one';
+    page.$('apply').click();
+    assert.deepEqual(pinkColumns(page), [4]);
+    set('origin', '5');
+    assert.deepEqual(pinkColumns(page), [0]);
+    set('contig', 'two');
+    assert.deepEqual(pinkColumns(page), [1])
+});
+
+test('variants typed while the folded map is in use appear on it once they are applied', () => {
+    const page = openMap('DNA', '>a\n' + SIXTEEN + '\n>b\n' + SIXTEEN);
+    page.$('variants').value = 'POS,REF,ALT\n5,A,G';
+    page.run('seek(3)');
+    assert.deepEqual(pinkColumns(page), []);
+    page.$('apply').click();
+    assert.deepEqual(pinkColumns(page), [4])
+});

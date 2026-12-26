@@ -153,3 +153,35 @@ test('only accessions are asked for, from the two databases', async () => {
     }
     assert.match($('knownMsg').textContent, /Annotations for/)
 });
+
+test('a row that holds part of a domain shows and exports the positions it really holds', () => {
+    // Letters 50 to 147, without 80 to 85 and with four extra letters after 120.
+    const { run, $, downloads } = open('', '>part P68871\n' + HBB.slice(49, 79) + HBB.slice(85, 120) + 'GSGS' + HBB.slice(120)),
+        spans = [[50, 147]],
+        cells = s => s.replace(/<[^>]*>/g, '|').split('|').filter(Boolean),
+        shown = cells($('knownFeatures').innerHTML).filter(x => /^\d+ to \d+$/.test(x));
+    $('knownCsv').onclick();
+    const csv = downloads.at(-1).text.split(/\r?\n/).filter(l => l.includes('"Domain"')).map(l => l.split('","').slice(2, 4).map(Number));
+    assert.deepEqual(shown, spans.map(([a, b]) => a + ' to ' + b));
+    assert.deepEqual(csv, spans);
+    // The printed ends are the numbers of the letters at both ends, as the spoken text counts them.
+    assert.deepEqual(run("known[0].features.filter(f => f.type === 'Domain').map(f => [known[0].numbers[f.from], known[0].numbers[f.to]])"), spans);
+    // Sessions saved before positions were right hold the same letter numbers.
+    const again = openStudio();
+    again.give('saved', run("({ ...projectState(), known: known.map(k => k && { ...k, features: k.features.map(f => ({ ...f, start: 3 })) }) })"));
+    again.run('openProject(saved); refresh(); 1');
+    assert.match(again.$('knownFeatures').innerHTML, /50 to 147/)
+});
+
+test('a letter inserted in a domain still belongs to it', () => {
+    const { run } = open("$('domainLoud').value = 'Louder'; refresh()", '>more P68871\n' + HBB.slice(0, 70) + 'G' + HBB.slice(70));
+    assert.match(run('knownText(70)'), /Domain, Globin/)
+});
+
+test('the sickle cell tour names every place where its bell rings', () => {
+    const { run, $ } = openStudio();
+    run("startTour(0); while (touring.at < touring.steps.length - 1) $('tourNext').click(); 1");
+    const rung = run("[...new Set(events().filter(e => e.src === 'Marker').map(e => cols[e.i].coord))]");
+    assert.ok(rung.length > 1);
+    for (const n of rung) assert.match($('tourText').textContent, new RegExp('\\b' + n + '\\b'))
+});

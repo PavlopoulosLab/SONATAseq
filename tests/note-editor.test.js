@@ -247,3 +247,82 @@ test('the menu of parts is left alone while the music moves on', () => {
     assert.equal(run("$('editPart').options[0] === option"), true);
     assert.equal($('editWhere').textContent, 'Columns 33 to 64')
 });
+
+test('an added note is as loud as the notes of its part, however many sequences sound', () => {
+    const { run, $ } = open(),
+        ratio = mode => run(`(() => {
+            edits = { changed: [], added: [] };
+            $('mode').value = '${mode}';
+            refresh();
+            const made = events().find(e => e.src === 'Row 2');
+            $('editPart').value = 'Row 2';
+            addNote(made.i, 60);
+            return events().find(e => e.src === 'Row 2' && e.hand).v / events().find(e => e.src === 'Row 2' && !e.hand).v
+        })()`);
+    $('type').value = 'DNA';
+    run("(load(Array.from({ length: 32 }, (_, i) => '>s' + i + '\\n' + (i % 2 ? 'TTGACCAT' : 'ACGTACGT')).join('\\n'), 'Many'), 1)");
+    for (const mode of ['Direct', 'Differences']) {
+        assert.ok(Math.abs(ratio(mode) - .8) < 1e-9, mode + ' ' + ratio(mode));
+        run('(chooseRows([1, 3, 5, 7, 9, 11, 13, 15]), 1)');
+        assert.ok(Math.abs(ratio(mode) - .8) < 1e-9, mode + ' with 8 of the rows');
+        run('(chooseRows(rows.map((_, j) => j)), 1)')
+    }
+    run("($('mode').value = 'Arranged', edits = { changed: [], added: [] }, refresh(), $('editPart').value = 'Row 2', addNote(0, 60), 1)");
+    assert.ok(Math.abs(run("events().find(e => e.hand).v - rows[1].level / 100 * .8")) < 1e-9, 'Arranged stays as it was')
+});
+
+test('a moved drum stays a drum of the kit when the style changes', () => {
+    const { run } = open(), drums = run('SS.DRUM_NOTES.map(d => d[0])');
+    run("$('editPart').value = 'Kit'; refresh(); for (const { tag } of editable().slice(0, 40)) { chooseNote(tag); editNote('up') } 1");
+    assert.ok(run('edits.changed.length') > 20);
+    for (let i = 0; i < run('styles.length'); i++) {
+        run(`preset(${i}); 1`);
+        const odd = run("events().filter(e => e.sound === 'Drums' && e.hand).map(e => e.p)").filter(p => !drums.includes(p));
+        assert.deepEqual(odd, [], run(`styles[${i}][0]`))
+    }
+});
+
+test('Softer works at once after Louder has reached the limit', () => {
+    const { run } = open(), v = () => run('chosenEvent().v');
+    first(run);
+    const start = v();
+    run("for (let k = 0; k < 12; k++) editNote('louder'); 1");
+    assert.equal(v(), 1.5);
+    run("editNote('softer'); 1");
+    assert.ok(Math.abs(v() - 1.2) < 1e-9, String(v()));
+    run("for (let k = 0; k < 40; k++) editNote('softer'); 1");
+    const least = v();
+    run("editNote('louder'); 1");
+    assert.ok(v() > least * 1.2, 'the same at the quiet end');
+    assert.ok(start > least)
+});
+
+test('an edit taken back by hand leaves nothing behind', () => {
+    const { run } = open('?lib=0&tab=14&mode=Direct');
+    for (const level of [90, 1]) {
+        run(`rows.forEach(r => r.level = ${level}); refresh(); 1`);
+        for (const [there, back] of [['louder', 'softer'], ['softer', 'louder'], ['up', 'down'], ['later', 'earlier']]) {
+            if (level === 1 && there !== 'up' && there !== 'later') continue;
+            const left = run(`editable().slice(0, 25).map(x => x.tag).filter(tag => { edits = { changed: [], added: [] }; refresh(); chooseNote(tag); editNote('${there}'); editNote('${back}'); return edits.changed.length }).length`);
+            assert.equal(left, 0, there + ' and ' + back + ' at level ' + level)
+        }
+    }
+});
+
+test('after a change of rhythm every press still moves a drum by one line', () => {
+    const { run } = open(), drums = run('SS.DRUM_NOTES.map(d => d[0])');
+    run("$('from').value = 1; $('to').value = 24; range(); $('beat').value = 'Reggae'; $('editPart').value = 'Kit'; refresh(); globalThis.kitTags = editable().map(x => x.tag); 1");
+    let tried = 0;
+    for (let k = 0; k < run('kitTags.length'); k++)
+        for (const beat of ['Bossa', 'House', 'Swing'])
+            for (const [press, way] of [['up', 1], ['down', -1]]) {
+                run(`edits = { changed: [], added: [] }; $('beat').value = 'Reggae'; refresh(); chooseNote(kitTags[${k}]); editNote('up'); $('beat').value = '${beat}'; refresh(); 1`);
+                const before = run('chosenEvent()?.p ?? null');
+                if (before === null) continue;
+                tried++;
+                run(`editNote('${press}'); 1`);
+                const want = drums[Math.max(0, Math.min(drums.length - 1, drums.indexOf(before) + way))];
+                assert.equal(run('chosenEvent().p'), want, `${beat}, note ${k}, ${press} from ${before}`)
+            }
+    assert.ok(tried > 30, String(tried))
+});

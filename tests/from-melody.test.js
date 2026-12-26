@@ -77,3 +77,16 @@ test('what was played in can be used instead of typing', () => {
     $('tuneTake').onclick();
     assert.equal(run("SS.readNotes($('tuneNotes').value).length"), 2)
 });
+
+test('a tune made during a tour is still that tune once the tour has ended', () => {
+    const { run, $ } = open();
+    run("$('key').value = 'C'; $('scale').value = $('scale').options[0].value; $('scale').onchange?.(); refresh(); remember(); startTour(1); 1");
+    $('tourNext').click();
+    $('tuneNotes').value = 'C4 D4 E4 G4 A4 C5';
+    $('tuneMake').onclick();
+    $('tuneLoad').onclick();
+    assert.equal($('tour').hidden, true);
+    const off = run("(() => { const own = Object.values(map).filter(p => p >= 0), far = (p, q) => Math.abs(((p - q) % 12 + 18) % 12 - 6); return SS.readNotes('C4 D4 E4 G4 A4 C5').map((p, i) => far(p, map[rows[0].seq[i]]) - Math.min(...own.map(q => far(p, q)))) })()");
+    assert.deepEqual(off, [0, 0, 0, 0, 0, 0]);
+    assert.equal(run("$('tuneOut').textContent.split('\\n')[1]"), run('rows[0].seq'))
+});

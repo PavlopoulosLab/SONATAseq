@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openStudio, read } from './helpers/studio.js';
 import { Storage } from './helpers/dom.js';
+import { FakeAudio } from './helpers/audio.js';
 
 const open = (options = {}) => {
     const page = openStudio({ file: 'explore.html', ...options }),
@@ -217,4 +218,37 @@ test('every control has a name, headings step by one, and ids are unique', () =>
         assert.ok(page.includes(`for="${id}"`) || new RegExp(`<label><input[^>]*id="${id}"`).test(page), tag + ' ' + id)
     }
     assert.ok(run('Object.keys(KEYS).length') > 8)
+});
+
+test('stopping the overview silences its reference tones and variant ticks too', () => {
+    const { key, $, run, give, said } = open(),
+        ctx = new FakeAudio(),
+        voices = [];
+    give('AudioContext', function() { return ctx });
+    const make = ctx.createOscillator;
+    ctx.createOscillator = () => {
+        const o = make();
+        o.start = at => voices.push({ o, at });
+        return o
+    };
+    // A voice is heard when a way to the speakers passes no gain that was faded out for good.
+    const reaches = n => n === ctx.destination || !(n.gain.steps.length === 1 && n.gain.steps[0][0] === 'target' && n.gain.steps[0][1] === 0) && n.to.some(reaches),
+        due = () => voices.filter(v => v.at > ctx.currentTime && reaches(v.o)).length;
+    $('seconds').value = '32';
+    // The tone of the column where it stops is wanted, and is not counted here.
+    $('stepSound').checked = false;
+    run("al.columns[100].v = [{}]; 1");
+    key('p');
+    ctx.currentTime = 2;
+    const ahead = due();
+    assert.ok(ahead > 25, 'tones are still to come: ' + ahead);
+    key('p');
+    assert.match(said(), /^Stopped/);
+    assert.equal(due(), 0, 'nothing of the stopped overview is left to hear');
+    // A new overview is heard, and only that one.
+    key('p');
+    assert.ok(due() > ahead);
+    const first = voices[0].o;
+    first.onended();
+    assert.equal($('play').textContent, 'Stop here', 'the end of the old one does not stop the new one')
 });
