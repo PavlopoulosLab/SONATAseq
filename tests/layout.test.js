@@ -201,7 +201,7 @@ test('the overview button is in sight, and the rest is under one fold', () => {
     const { run, $ } = openStudio();
     assert.equal($('moreBox').open, false);
     assert.ok(!inside(run, 'moreBox', 'glide'));
-    for (const id of ['glideList', 'treeBox', 'toolsBox', 'mapBox']) assert.ok(inside(run, 'moreBox', id), id)
+    for (const id of ['glideList', 'treeBox', 'toolsBox']) assert.ok(inside(run, 'moreBox', id), id)
 });
 
 test('codon settings are beside the listening mode, only while it reads codons', () => {

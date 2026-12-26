@@ -115,7 +115,13 @@ function drawMap() {
     }
 }
 
-$('mapBox').ontoggle = drawMap;
+// The map is under the letters, so this leads there from the live score.
+$('mapShow').onclick = () => {
+    $('mapBox').open = true;
+    // Drawn first, so that the page knows how tall the map is.
+    drawMap();
+    $('mapBox').scrollIntoView({ block: 'start' })
+};
 for (const id of ['mapColor', 'folds']) $(id).addEventListener('change', drawMap);
 $('map2').onclick = e => {
     const box = $('map2').getBoundingClientRect(),

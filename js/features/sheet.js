@@ -176,7 +176,7 @@ $('pdfScore').onclick = savePdf;
 
 // Lists the folds that are not as they are at first: these four start open, the others closed.
 const FOLDED = 'ss-folded';
-for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'moreBox', 'glideBox', 'treeBox', 'toolsBox']) {
+for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'mapBox', 'moreBox', 'glideBox', 'treeBox', 'toolsBox']) {
     const folded = () => (stored('localStorage', FOLDED) ?? '').split(' ').filter(Boolean);
     const atFirst = ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox'].includes(id);
     $(id).open = folded().includes(id) !== atFirst;
@@ -185,8 +185,7 @@ for (const id of ['scoreBox', 'alongBox', 'pianoBox', 'rowsBox', 'moreBox', 'gli
         storage('localStorage', s => s.setItem(FOLDED, ($(id).open === atFirst ? rest : [...rest, id]).join(' ')));
         if (!$(id).open) return;
         if (id === 'scoreBox') drawScore();
-        // The folded map measures its own width, so it waits until it can be seen.
-        if (id === 'moreBox' && cols.length) draw();
+        if (id === 'mapBox' && cols.length) drawMap();
         if (id === 'pianoBox') $('keysBox').scrollLeft = $('keysBox').scrollWidth / 3
     }
 }

@@ -67,7 +67,7 @@
 </section>
 <div id="notes" role="group" aria-label="Live score">
   <details id="scoreBox" open><summary><h2>Live score</h2></summary>
-  <div class="row compact"><div class="views" role="group" aria-label="How to show the score"><button id="showMoving" aria-pressed="true">Moving notes</button><button id="showSheet" aria-pressed="false">Sheet music</button></div><button id="scoreSave">Save the score</button></div>
+  <div class="row compact"><div class="views" role="group" aria-label="How to show the score"><button id="showMoving" aria-pressed="true">Moving notes</button><button id="showSheet" aria-pressed="false">Sheet music</button></div><button id="scoreSave">Save the score</button><button id="mapShow">Folded map</button></div>
   <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
   <div id="sheetView" hidden>
     <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button><span class="push"></span><label>Paper <select id="sheetColor" title="The PDF is always black on white, for printing"><option>Same as the app</option><option value="Light page">Light</option><option value="Dark page">Dark</option></select></label></div>
@@ -89,7 +89,8 @@
   <div class="row compact" id="hearTools"><button id="hearAll">All</button><button id="hearNone">None</button><button id="hearInvert">Invert</button><button data-do="open 1">Band mixer</button></div>
   </details>
   <div class="row compact" id="hearRow"><button id="glide" aria-describedby="glideNote">▶︎ Preview in 8 seconds</button><span class="hint" id="glideNote"><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. To hear the music, press Play at the bottom.</span></div>
-  <details id="moreBox" class="fold"><summary>More: conserved stretches, tree, tools, folded map</summary>
+  <details id="mapBox" class="fold"><summary>Folded map (Hilbert curve)</summary><div id="mapLayout"><canvas id="map2" role="img" aria-label="The alignment folded into a square"></canvas><div><p>The whole alignment, folded into a square from the top left. Neighboring columns stay close together, so a region shows as a patch. The curve runs from Start to End. The outlined part is what the alignment above shows, and the ring marks the current column. Click to go there.</p><p id="mapView"></p><label>Color by <select id="mapColor"><option>Conservation</option><option>Reference letters</option><option>Gaps</option></select></label><label>Folds <select id="folds"><option>Automatic</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><p id="mapInfo"></p></div></div></details>
+  <details id="moreBox" class="fold"><summary>More: conserved stretches, tree, tools</summary>
   <details id="glideBox" class="fold"><summary>Conserved stretches</summary>
   <div id="glideList"></div>
   </details>
@@ -110,7 +111,6 @@
   </div>
   <p class="hint">An underlined letter differs from the reference. <span class="mouse-only">Click to seek. Shift + click twice selects a range. Space plays.</span><span class="touch-only">Tap to seek. Swipe to move along. Type From and To for a range.</span></p>
   </details>
-  <details id="mapBox" class="fold"><summary>Folded map (Hilbert curve)</summary><div id="mapLayout"><canvas id="map2" role="img" aria-label="The alignment folded into a square"></canvas><div><p>The whole alignment, folded into a square from the top left. Neighboring columns stay close together, so a region shows as a patch. The curve runs from Start to End. The outlined part is what the alignment above shows, and the ring marks the current column. Click to go there.</p><p id="mapView"></p><label>Color by <select id="mapColor"><option>Conservation</option><option>Reference letters</option><option>Gaps</option></select></label><label>Folds <select id="folds"><option>Automatic</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label><p id="mapInfo"></p></div></div></details>
   </details>
 </section>
 <nav id="tabs" aria-label="Studio panels"></nav>
