@@ -12,6 +12,8 @@ const keepFrame = () => storage('localStorage', s => s.setItem(FRAME, JSON.strin
 
 // The letters stay in sight in all three. The score or the sheet music stands above them.
 function showStage(what) {
+    // The moving score has no button that would lead back.
+    if (document.body.dataset.show !== what) enlarge(false);
     kept[view] = what;
     sheetShown = what === 'sheet';
     document.body.dataset.show = what;

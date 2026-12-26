@@ -57,6 +57,9 @@ SS.TIPS = {
     sheetScroll: 'The full score. The upright line shows where the music is.',
     pageBack: 'Turns the sheet music back one page.',
     pageOn: 'Turns the sheet music on one page.',
+    sheetWhole: 'Gives the sheet music the whole window. Press Escape to go back.',
+    sheetSmaller: 'Makes the sheet music smaller.',
+    sheetLarger: 'Makes the sheet music larger.',
     sheetColor: 'Light or dark paper on the screen. The saved PDF is always black on white, for printing.',
 
     /* the alignment */

@@ -235,3 +235,34 @@ test('the drawn sheet shows a crash above the staff with a cross, not a snare', 
     assert.ok(china.above > crash.above && crash.above > 0);
     assert.ok(Math.abs(bell.above) < 1e-9, 'on the top line')
 });
+
+test('the sheet music expands to the whole window, and Escape, another view or a menu word brings the rest back', () => {
+    const page = openStudio({ url: '?lib=0' }), { run, $ } = page, big = () => run("document.body.classList.contains('bigView')");
+    $('showSheet').click();
+    $('sheetWhole').click();
+    assert.deepEqual([big(), $('sheetWhole').getAttribute('aria-pressed'), $('sheetWhole').textContent], [true, 'true', 'Back to normal']);
+    page.fire('keydown', { key: 'Escape', target: $('sheetWhole'), preventDefault() {}, stopImmediatePropagation() {} });
+    assert.deepEqual([big(), $('sheetWhole').getAttribute('aria-pressed'), $('sheetWhole').textContent], [false, 'false', 'Expand']);
+    $('sheetWhole').click();
+    $('showMoving').click();
+    assert.equal(big(), false, 'the score has no button to leave it');
+    $('showSheet').click();
+    $('sheetWhole').click();
+    run('(ACTIONS.open(1), 1)');
+    assert.equal(big(), false, 'a button that leads to a section shows it')
+});
+
+test('the sheet music can be made larger and smaller, within limits, and is found as it was left', () => {
+    const page = openStudio({ url: '?lib=0' }), { run, $ } = page;
+    $('showSheet').click();
+    $('pageOn').click();
+    assert.equal($('sheetSize').textContent, '100%');
+    $('sheetLarger').click();
+    assert.equal($('sheetSize').textContent, '125%');
+    assert.match($('pageNow').textContent, /^Page 2/, 'a page turned by hand stays');
+    assert.equal(openStudio({ localStorage: page.localStorage }).$('sheetSize').textContent, '125%');
+    for (let i = 0; i < 9; i++) $('sheetLarger').click();
+    assert.deepEqual([$('sheetSize').textContent, $('sheetLarger').disabled], ['300%', true]);
+    for (let i = 0; i < 9; i++) $('sheetSmaller').click();
+    assert.deepEqual([$('sheetSize').textContent, $('sheetSmaller').disabled, $('sheetLarger').disabled], ['50%', true, false])
+});

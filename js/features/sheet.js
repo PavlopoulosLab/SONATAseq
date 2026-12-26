@@ -73,6 +73,37 @@ $('sheetColor').onchange = () => {
 };
 document.addEventListener('themechange', recolorSheet);
 
+// How large the page is, in percent of the width that fits.
+const SHEET_SIZE = 'ss-sheet-size',
+    SIZES = [50, 75, 100, 125, 150, 200, 300];
+let sheetSize = SIZES.includes(+stored('localStorage', SHEET_SIZE)) ? +stored('localStorage', SHEET_SIZE) : 100;
+function resizeSheet(percent) {
+    const box = $('sheetScroll'),
+        down = box.scrollTop / box.scrollHeight || 0;
+    sheetSize = percent;
+    $('sheetPaper').style.width = 'calc(clamp(640px, 100%, var(--fit, 1000px)) * ' + percent / 100 + ')';
+    $('sheetSize').textContent = percent + '%';
+    $('sheetSmaller').disabled = percent === SIZES[0];
+    $('sheetLarger').disabled = percent === SIZES.at(-1);
+    // The notes that sound now stay in sight, or the same part of a page turned by hand.
+    if (!sheetShown || $('sheetCursor').hidden) return box.scrollTop = down * box.scrollHeight;
+    const spot = engravedScore().place(soundingColumn());
+    toLine(spot);
+    alongLine(spot)
+}
+const toLine = spot => $('sheetScroll').scrollTop = spot.y / spot.pageHeight * $('sheetPaper').clientHeight - 24;
+// A page wider than its box moves along with the notes.
+function alongLine(spot) {
+    const box = $('sheetScroll'),
+        x = spot.x / spot.width * $('sheetPaper').clientWidth - box.scrollLeft;
+    if (x < box.clientWidth * .1 || x > box.clientWidth * .85) box.scrollLeft += x - box.clientWidth * .25
+}
+for (const [id, step] of [['sheetSmaller', -1], ['sheetLarger', 1]]) $(id).onclick = () => {
+    resizeSheet(SIZES[clamp(SIZES.indexOf(sheetSize) + step, 0, SIZES.length - 1)]);
+    storage('localStorage', s => s.setItem(SHEET_SIZE, sheetSize))
+};
+resizeSheet(sheetSize);
+
 function turnTo(page) {
     const score = engravedScore();
     shownPage = clamp(page, 0, score.count - 1);
@@ -110,8 +141,11 @@ function followSheet() {
     cursor.hidden = spot.page !== shownPage;
     Object.assign(cursor.style, { left: spot.x / spot.width * 100 + '%', top: spot.y / spot.pageHeight * 100 + '%', height: spot.height / spot.pageHeight * 100 + '%' });
     const line = spot.page + ' ' + spot.y;
-    if (moved && line !== lastLine) $('sheetScroll').scrollTop = spot.y / spot.pageHeight * $('sheetPaper').clientHeight - 24;
-    if (moved) lastLine = line;
+    if (moved && line !== lastLine) toLine(spot);
+    if (moved) {
+        lastLine = line;
+        alongLine(spot)
+    }
     lastColumn = column
 }
 $('pageBack').onclick = () => {

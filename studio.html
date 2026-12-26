@@ -51,7 +51,7 @@
   <div id="notes" role="group" aria-label="Score">
   <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
   <div id="sheetView" hidden>
-    <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button><span class="push"></span><label>Paper <select id="sheetColor"><option>Same as the app</option><option value="Light page">Light</option><option value="Dark page">Dark</option></select></label></div>
+    <div class="row compact"><button id="pageBack" aria-label="Previous page">◀︎</button><span id="pageNow" class="mono" role="status"></span><button id="pageOn" aria-label="Next page">▶︎</button><span class="push"></span><span class="pair" role="group" aria-label="Size of the sheet music"><button id="sheetSmaller" aria-label="Smaller">−</button><span id="sheetSize" class="mono" role="status"></span><button id="sheetLarger" aria-label="Larger">+</button></span><button id="sheetWhole" aria-pressed="false">Expand</button><label>Paper <select id="sheetColor"><option>Same as the app</option><option value="Light page">Light</option><option value="Dark page">Dark</option></select></label></div>
     <div id="sheetScroll" tabindex="0" role="group" aria-label="Sheet music"><div id="sheetPaper"><img id="sheetPage" alt=""><div id="sheetCursor" hidden></div></div></div>
   </div>
   <p id="scoreNote" class="hint"></p>

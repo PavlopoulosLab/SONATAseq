@@ -23,6 +23,7 @@ function markMenu() {
 }
 // Without the panel the score and the letters have its room. Every visit starts with the panel open.
 function foldPanel(on) {
+    if (!on) enlarge(false);
     if (folded === on) return;
     folded = on;
     document.body.classList.toggle('folded', on);

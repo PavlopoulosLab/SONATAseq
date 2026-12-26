@@ -214,13 +214,19 @@ $('grid').addEventListener('pointermove', e => {
 });
 $('grid').addEventListener('pointerleave', () => $('cellInfo').textContent = '');
 
+// The alignment or the sheet music on the whole window. The bar with Play stays.
 function enlarge(on) {
+    if (on === document.body.classList.contains('bigView')) return;
     document.body.classList.toggle('bigView', on);
-    $('enlarge').setAttribute('aria-pressed', String(on));
-    $('enlarge').textContent = on ? 'Back to normal' : 'Enlarge';
-    draw()
+    for (const [id, word] of [['enlarge', 'Enlarge'], ['sheetWhole', 'Expand']]) {
+        $(id).setAttribute('aria-pressed', String(on));
+        $(id).textContent = on ? 'Back to normal' : word
+    }
+    draw();
+    drawScore();
+    resizeSheet(sheetSize)
 }
-$('enlarge').onclick = () => enlarge(!document.body.classList.contains('bigView'));
+$('enlarge').onclick = $('sheetWhole').onclick = () => enlarge(!document.body.classList.contains('bigView'));
 window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.body.classList.contains('bigView') && !document.querySelector('dialog[open]')) enlarge(false)
 });

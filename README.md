@@ -120,7 +120,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - CSV and FASTA export
 
 **Everywhere**
-- The score, the sheet music and the alignment in both views
+- The score, the sheet music and the alignment in both views. The sheet music and the alignment expand to the whole window, and the sheet zooms from 50% to 300%
 - An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in the Menu, also on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
 - 34 examples to start from: single proteins, DNA and RNA, and alignments of several species, with links to their sources

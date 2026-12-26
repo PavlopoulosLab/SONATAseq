@@ -95,7 +95,8 @@ body:not([data-show=rows]) :is(#overview, #trackKey) { display: none; }
 #trackKey { font-size: 14px; margin: 6px 0 0; }
 /* on the whole window */
 .bigView main { grid-template-columns: minmax(0, 1fr); }
-.bigView :is(#rail, #panel) { display: none; }
+.bigView :is(#rail, #panel), .bigView[data-show=sheet] #screen > #aligncard { display: none; }
+.bigView #sheetPaper { --fit: 1500px; }
 
 /* the panel: a heading for every section, one of them open */
 #panel { min-width: 0; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); }
@@ -345,7 +346,7 @@ body:has(#manual[open]) { overflow: hidden; }
     #rail { order: 3; flex: none; border: 0; border-top: 1px solid var(--line); }
     #slim { display: none; }
     nav#tabs { flex-direction: row; gap: 0; padding: 3px 4px; }
-    .folded #screen { flex: 1 1 0; }
+    :is(.folded, .bigView) #screen { flex: 1 1 0; }
     nav#tabs button { flex: 1 1 0; min-width: 0; padding: 5px 1px; font-size: 13px; }
     #widen, #paneHead { display: none; }
     #screenTop > div:first-child { flex-basis: 100%; }
@@ -458,7 +459,8 @@ body:has(#manual[open]) { overflow: hidden; }
 #sheetScroll { max-height: 620px; overflow: auto; border-radius: 6px; background: #fff; border: 1px solid var(--line); }
 #sheetScroll.night { background: #0f1d33; }
 #sheetScroll.night #sheetCursor { background: #ffab6b; }
-#sheetPaper { position: relative; min-width: 640px; max-width: 1000px; margin: auto; }
+#sheetPaper { position: relative; margin: auto; } /* its width: resizeSheet */
+#sheetSize { min-width: 3.2em; text-align: center; }
 #sheetPage { display: block; width: 100%; height: auto; }
 #sheetCursor { position: absolute; width: 3px; margin-left: -1px; border-radius: 2px; background: #d9480f; opacity: .75; pointer-events: none; }
 #engraving { position: fixed; z-index: 30; left: 50%; bottom: calc(var(--bar, 75px) + 16px); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: 92vw; padding: 12px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); box-shadow: 0 8px 30px rgb(0 0 0 / .3); }
